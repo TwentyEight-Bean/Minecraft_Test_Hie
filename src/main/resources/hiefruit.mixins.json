@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hiefruit.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "hiefruit.refmap.json",
+  "mixins": [
+    "HieLivingEntityMixin"
+  ],
+  "client": [
+    "client.HieHumanoidModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

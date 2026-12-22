@@ -1,0 +1,17 @@
+{
+  "item.hiefruit.hie_hie_no_mi": "Hie Hie no Mi (Chilly-Chilly Fruit)",
+  "item.hiefruit.ice_saber": "Ice Saber (Kuzan's Glacial Blade)",
+  "key.categories.hiefruit": "Hie Hie no Mi (Admiral Kuzan)",
+  "key.hiefruit.hie_z": "[Z] Ice Partisan",
+  "key.hiefruit.hie_x": "[X] Pheasant Beak",
+  "key.hiefruit.hie_c": "[C] Ice Time Capsule",
+  "key.hiefruit.hie_g": "[G] Ice Glove (Haki)",
+  "key.hiefruit.hie_v": "[V] Ice Ball",
+  "key.hiefruit.hie_r": "[R] Ice Age (Ultimate)",
+  "key.hiefruit.hie_f": "[F] Glacial Glide",
+  "key.hiefruit.hie_config": "[K] Hie Hie Control Panel",
+  "entity.hiefruit.hie_projectile": "Glacial Construct",
+  "entity.hiefruit.hie_prison": "Ice Time Prison",
+  "entity.hiefruit.hie_spire": "Glacier Spire",
+  "entity.hiefruit.hie_debris": "Shattered Ice Shard"
+}
