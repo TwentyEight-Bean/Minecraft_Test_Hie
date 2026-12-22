@@ -120,6 +120,11 @@ public final class HieClientVfxState {
                 if (dist < 56.0) impactFrameTicks = 3;
                 ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
             }
+            case HieEffectS2C.FX_ICE_AGE_CATACLYSM -> {
+                triggerShake(3.2F * falloff, 28);
+                if (dist < 80.0) impactFrameTicks = 3;
+                ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
+            }
             case HieEffectS2C.FX_ICE_AGE_WAVE -> {
                 triggerShake(3.0F * falloff, 26);
                 if (dist < 72.0) {

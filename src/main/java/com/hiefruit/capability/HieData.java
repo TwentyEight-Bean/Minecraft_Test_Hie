@@ -13,6 +13,8 @@ public class HieData implements IHieData {
     private int zChargeTicks, partisanVolleyLeft, partisanVolleyMax = 16, partisanVolleyTimer;
     private int pheasantTicks;
     private int glovePhase, gloveTicks;
+    private int meteorPhase, meteorTicks;
+    private float meteorChargeRatio;
     private int iceAgeCastTicks, iceAgeDomainTicks, iceAgeCollapseTicks;
     private double iceAgeX, iceAgeY, iceAgeZ;
     private boolean glideActive;
@@ -74,6 +76,13 @@ public class HieData implements IHieData {
     @Override public int getGloveTicks() { return gloveTicks; }
     @Override public void setGloveTicks(int t) { this.gloveTicks = Math.max(0, t); }
 
+    @Override public int getMeteorPhase() { return meteorPhase; }
+    @Override public void setMeteorPhase(int p) { this.meteorPhase = p; }
+    @Override public int getMeteorTicks() { return meteorTicks; }
+    @Override public void setMeteorTicks(int t) { this.meteorTicks = Math.max(0, t); }
+    @Override public float getMeteorChargeRatio() { return meteorChargeRatio; }
+    @Override public void setMeteorChargeRatio(float r) { this.meteorChargeRatio = Math.max(0.0F, Math.min(1.0F, r)); }
+
     @Override public int getIceAgeCastTicks() { return iceAgeCastTicks; }
     @Override public void setIceAgeCastTicks(int t) { this.iceAgeCastTicks = Math.max(0, t); }
     @Override public int getIceAgeDomainTicks() { return iceAgeDomainTicks; }
@@ -106,6 +115,7 @@ public class HieData implements IHieData {
         partisanVolleyLeft = 0; partisanVolleyMax = 16; partisanVolleyTimer = 0;
         pheasantTicks = 0;
         glovePhase = 0; gloveTicks = 0;
+        meteorPhase = 0; meteorTicks = 0; meteorChargeRatio = 0.0F;
         iceAgeCastTicks = 0; iceAgeDomainTicks = 0; iceAgeCollapseTicks = 0;
         glideActive = false; glideTicks = 0; glideJumpCd = 0; fallImmuneTicks = 0;
     }
@@ -126,6 +136,7 @@ public class HieData implements IHieData {
         this.partisanVolleyTimer = o.getPartisanVolleyTimer();
         this.pheasantTicks = o.getPheasantTicks();
         this.glovePhase = o.getGlovePhase(); this.gloveTicks = o.getGloveTicks();
+        this.meteorPhase = o.getMeteorPhase(); this.meteorTicks = o.getMeteorTicks(); this.meteorChargeRatio = o.getMeteorChargeRatio();
         this.iceAgeCastTicks = o.getIceAgeCastTicks(); this.iceAgeDomainTicks = o.getIceAgeDomainTicks();
         this.iceAgeCollapseTicks = o.getIceAgeCollapseTicks();
         this.iceAgeX = o.getIceAgeX(); this.iceAgeY = o.getIceAgeY(); this.iceAgeZ = o.getIceAgeZ();

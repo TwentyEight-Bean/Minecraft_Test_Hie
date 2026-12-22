@@ -161,11 +161,22 @@ public final class HieClientEvents {
             p.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                 if (!d.hasFruit()) return;
 
-                // [F] Glacial Flash-Skate: Xoay Bao Tuyet Logia + 2 Luoi Truot Bang 3D!
+                // [F] Glacial Slipstream: Song luot bang 3D sat mat dat + ranh truot aurora (KHONG che chan!)
                 if (d.isGlideActive()) {
                     ps.pushPose();
                     ps.translate(pPos.x, pPos.y, pPos.z);
-                    HieProceduralMeshes.renderGlacialSkateVortex(ps, buffers, time, p.getYRot());
+                    HieProceduralMeshes.renderGlacialSurfWake(ps, buffers, time, p.getYRot());
+                    ps.popPose();
+                }
+
+                // [V] Glacial Meteor Pha 1 (Tu cau bang khong lo tren troi + hut khoi bang/khi lanh!) & Pha 2 (Chuan bi nem!)
+                if (d.getMeteorPhase() == 1) {
+                    HieProceduralMeshes.renderGatheringGlacialMeteor(ps, buffers, pPos, d.getMeteorChargeRatio(), time);
+                } else if (d.getMeteorPhase() == 2 && d.getMeteorTicks() < 9) {
+                    float orbR = 2.0F + d.getMeteorChargeRatio() * 3.4F;
+                    ps.pushPose();
+                    ps.translate(pPos.x, pPos.y + 7.2, pPos.z);
+                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * 1.6F);
                     ps.popPose();
                 }
 
@@ -189,7 +200,7 @@ public final class HieClientEvents {
                 // [R] ICE AGE — Persistent 36-Block Eternal Glacial Domain & Collapse Obelisk!
                 if (d.getIceAgeDomainTicks() > 0) {
                     Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
-                    HieProceduralMeshes.renderIceAgeDomainFloor(ps, buffers, domCenter, (float) HieSkillManager.ICE_AGE_RADIUS, time);
+                    HieProceduralMeshes.renderVolumetricDomainBlizzard(ps, buffers, domCenter, (float) HieSkillManager.ICE_AGE_RADIUS, time);
                 }
                 if (d.getIceAgeCollapseTicks() > 0) {
                     Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
@@ -217,6 +228,8 @@ public final class HieClientEvents {
                         HieProceduralMeshes.renderGlacierPillar(ps, buffers, b.pos, b.scale, prog, b.age + pt);
                 case HieEffectS2C.FX_SKATE_FIN_TRAIL ->
                         HieProceduralMeshes.renderSkateFinTrail(ps, buffers, b.pos, b.scale, prog, b.yaw);
+                case HieEffectS2C.FX_ICE_AGE_CATACLYSM ->
+                        HieProceduralMeshes.renderIceAgeCataclysm(ps, buffers, b.pos, b.scale, prog, b.seed);
                 case HieEffectS2C.FX_ICE_AGE_WAVE -> {
                     HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos, b.scale, prog, 0.0F);
                     HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos.add(0, 0.06, 0), b.scale * 0.94F, prog, 180.0F);

@@ -32,6 +32,8 @@ public final class HieClientPacketHandler {
             d.setPartisanVolleyMax(m.partisanVolleyMax);
             d.setPheasantTicks(m.pheasantTicks);
             d.setGlovePhase(m.glovePhase); d.setGloveTicks(m.gloveTicks);
+            d.setMeteorPhase(m.meteorPhase); d.setMeteorTicks(m.meteorTicks);
+            d.setMeteorChargeRatio(m.meteorChargeRatio);
             d.setIceAgeCastTicks(m.iceAgeCastTicks);
             d.setIceAgeDomainTicks(m.iceAgeDomainTicks);
             d.setIceAgeCollapseTicks(m.iceAgeCollapseTicks);

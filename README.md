@@ -1,22 +1,25 @@
-# Hie Hie no Mi v2.0.0 — Awakened Absolute Zero Edition (Forge 1.20.1)
+# Hie Hie no Mi v3.0.0 — Arctic Prism Total Rework (Forge 1.20.1)
 
-Bản nâng cấp lớn **v2.0.0** cho **Trái Băng Giá (`Hie Hie no Mi`)** trên **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)** — thiết kế lại toàn diện độ dày VFX, sức nặng kỹ năng, cơ chế tích nội tại `Absolute Zero (0–100%)` và Lãnh Địa Kỷ Băng Hà 36 block để sánh ngang sức mạnh với **Magu Magu** và **Gura Gura**.
+Bản **Total Rework v3.0.0** thiết kế lại toàn bộ đồ họa 3D, texture băng và cơ chế combo của **Trái Băng Giá (`Hie Hie no Mi`)** theo đúng **phong cách đa sắc 5 tông Arctic Prism** của icon 2D `hie_hie_no_mi.png` (**Frost White · Aurora Mint-Cyan · Glacial Azure · Arctic Violet · Midnight Navy**), chấm dứt hoàn toàn lỗi nhấp nháy Z-fighting và đơn sắc.
 
-## Những nâng cấp cốt lõi ở v2.0.0
-1. **Hệ thống tích nội tại `ABSOLUTE ZERO (0% → 100%)` (giống Core Heat của Magu):**
-   - Đánh trúng địch bằng `[M1]`–`[V]`, phá Lồng Băng (`+12%`) hoặc kích Logia Reflex (`+10%`) sẽ tích `Absolute Zero`. Đạt **`100%`** mới mở khóa được Ultimate **`[R] ICE AGE`** (có lệnh `/hie freeze 100` và nút `100% Abs. Zero` trong bảng `[K]` để test ngay).
-2. **`[R] ICE AGE` — Lãnh Địa Kỷ Băng Hà 36 Block tồn tại 12 giây + Recast Vỡ Nát:**
-   - Rộng `36` block, dựng **28 cụm trụ băng khổng lồ (7–17 block)** tạo **vành đai rào chắn** đẩy ngược kẻ địch cố chạy trốn vào trong, liên tục gây Slowness IV + Mining Fatigue III + Frostbite DoT và **mọc trụ băng dưới chân kẻ địch mỗi 1.6s**; trong lãnh địa Kuzan giảm 30% hồi chiêu và tự đóng băng địch khi đánh.
-   - Bấm **`R` lần 2** (hoặc hết 12s) kích **`ABSOLUTE ZERO: ETERNAL SHATTER`**: hút gom kẻ địch, triệu hồi Đại Trụ Băng khổng lồ trên trời rơi xuống rồi **vỡ tan toàn bộ 36 block** kèm 2-Pass Haki Burst + 3-Tick Impact Frame + 32 mảnh băng 3D!
-3. **`[Z] Ice Partisan` — Loạt Bắn Liên Thanh 3.2s – 4.0s + Vòng Hào Quang Thương Băng sau vai:**
-   - **Tap:** Phóng liên tục **16 thương băng** trong **`3.2s`**.
-   - **Hold (`0.4s–1.2s`):** Phóng **28 thương băng** trong **`4.0s`** (4 thương cuối là **Đại Thương Băng Kết Liễu** nổ thành 3 trụ băng + đóng băng mục tiêu), kèm **7 thương băng 3D lơ lửng phía sau vai** theo dõi tâm ngắm trực tiếp.
-4. **Lăng Mộ Băng 5 Lớp Dày Đặc (`[C]` & `[R]`):**
-   - Thay ống kính mỏng 1 lớp thành khối băng 5 lớp cầu kỳ: **Bệ chân băng bám đất + Khối bát giác sâu lõi sapphire (`ice_deep_core.png`) + 7 gai pha lê nghiêng chồng chéo quanh thân + Vương miện 3 đỉnh nhọn + Vết rạn căng tăng dần**; đánh vỡ kích **+45% True Shatter + AoE Frost Shrapnel `5.5b`**.
-5. **`[F] Glacial Flash-Skate` — Rework hoàn toàn (KHÔNG `setNoGravity`):**
-   - Ẩn phần chân dưới thay bằng **Xoáy Bão Tuyết Logia + Cặp Lưỡi Trượt Băng 3D + Vây Băng 3D mọc sau đường trượt**; lướt qua kẻ địch tự đóng băng & gây sát thương; **bấm `Space` khi đang lướt** dựng **Dốc Băng 3D** phóng vọt qua núi/vực; bấm **`F` hoặc `M1`** kết thúc bằng **Glacial Drift Finish** nổ lưỡi liềm `9.5b` + 5 gai băng!
-6. **Nâng quy mô toàn bộ chiêu còn lại:** `[X]` Trĩ Băng 3D khổng lồ `3.8F` (bay 46b, 9 trụ băng cuối đường), `[G]` Haki 2-Pass `18b` + Cột Băng 28b, `[V]` Cầu Băng Supernova `6.2F` mọc 12 gai rồi nổ 12 cụm trụ băng, `[M1]` Finisher 5 cụm trụ băng liên tiếp.
+## Tổng hợp nâng cấp cốt lõi ở v3.0.0
+1. **Đồ họa 5-Tone Arctic Prism & Diệt tận gốc lỗi nhấp nháy (Zero Z-Fighting):**
+   - Viết lại toàn bộ `ice_crystal.png` & `ice_deep_core.png` (bỏ nhiễu Voronoi đơn sắc), chuyển toàn bộ tinh thể 3D sang **lưới mặt đơn hướng ra ngoài (single-sided outward normals)** tô màu 5 tông phẳng theo từng mặt vát (1 pass duy nhất, không chồng 3 lớp `1.00/1.02/1.03` gây nháy hình).
+2. **`[Z]` Ice Partisan — Ngọn Thương Pha Lê Mảnh Sắc Nhọn 2 Đầu:**
+   - Thay khối trụ mập thô thành **thương kim cương thanh mảnh vuốt nhọn cả 2 đầu** xếp xòe rộng sau vai, xả liên thanh **16 thương (3.2s) / 28 thương (4.0s + 4 Đại Thương kết liễu)**.
+3. **`[X]` Pheasant Beak — Chim Trĩ Băng 3D Đúng Nghĩa (Không còn giống máy bay):**
+   - Tạo hình chim chuẩn giải phẫu: thân thuôn khí động học + **cổ cong chữ S + đầu có 3 lông mào + mỏ nhọn phát sáng + mắt sáng** + **đôi cánh 2 khớp xòe 6 lông sơ cấp tách rời** + **5 dải đuôi uốn lượn**.
+4. **`[C]` Ice Time Capsule → Combo `[V]` Glacial Meteor (Thiên Thạch Băng 2 Nhịp):**
+   - **`[C]`:** Dựng **14 đại tảng băng khổng lồ chồng chéo chụm nghiêng vào tâm** khóa cứng kẻ địch ngay chính giữa.
+   - **`[V]` (Nhịp 1 — Tụ lực trên trời tối đa 4.5s):** Giơ 2 tay lên trời tụ **Quả Cầu Thiên Thạch Băng** lớn dần từ **`0.85b → 5.4b`** trên độ cao `+9.5b`, hút **18 khối băng 3D và 6 luồng không khí lạnh** từ mặt đất xoáy lên nhập vào cầu!
+   - **`[V]` (Nhịp 2 — Bấm `V` lần 2 hoặc đầy 4.5s):** Nhân vật **nhảy vút lên không trung và ném thẳng** quả cầu băng khổng lồ về mục tiêu (ưu tiên khóa nhẹ vào kẻ địch đang bị `[C]` trói) → kích nổ Thiên Thạch Băng + phá vỡ mọi Lăng Mộ `[C]` gây **+45% True Shatter Combo**!
+5. **`[F]` Glacial Slipstream (Xóa bỏ hoàn toàn phễu băng úp ngược):**
+   - Giữ chân nhân vật hiện rõ trong tư thế trượt băng nghiêng người; vẽ **sóng trượt băng 3D & rãnh băng aurora sát mặt đất** dưới gót giày, bấm `Space` dựng Dốc Băng phóng cao, bấm `F`/`M1` Drift nổ băng.
+6. **`[R]` ICE AGE — Rừng Pha Lê 56 Cụm Từ Bé Đến Lớn + Bão Tuyết 3D Thực Sự + Đại Nổ Cataclysm Độc Bản:**
+   - Cần `100% Absolute Zero` (`/hie freeze 100` để test nhanh).
+   - **56 cụm pha lê** mọc dày đặc theo **4 tầng đồng tâm từ bé ở tâm (`2.0–3.6b`) lớn dần ra thành lũy ngoài cùng (`12.5–18.5b`)**.
+   - **Bão Tuyết 3D thực sự bên trong toàn bộ lãnh địa 36 block** (`96` tia tuyết bay chéo + `4` dải sương lốc xoay bên trong).
+   - **Đại nổ kết thúc độc bản (`FX_ICE_AGE_CATACLYSM`):** Không tái sử dụng Haki cũ — thay bằng **3 vòng Prismatic Cryo Shock-Lens (Trắng → Xanh Ngọc → Tím Bắc Cực) + 36 đại lăng kính pha lê vỡ tung từ vòm trời**.
 
-## Lệnh test nhanh & Build `.jar`
-- Build `.jar` (`hie-hie-stylized-mod-2.0.0-1.20.1.jar`): đẩy lên GitHub (Actions tự build) hoặc chạy `build_windows.bat` (JDK 17).
-- Trong game: `/hie give`, `/hie freeze 100`, `/hie cooldown reset`, `/hie gui` / phím **`K`**, `/hie clear` (hoặc uống Xô Sữa).
+## Build `.jar` (`hie-hie-stylized-mod-3.0.0-1.20.1.jar`)
+- Đẩy lên GitHub (tab **Actions** tự build `reobfJar` & kiểm tra `jar tf`) hoặc chạy `build_windows.bat` trên PC có JDK 17.

@@ -59,6 +59,12 @@ public final class HieHudOverlay {
             cur = d.getPheasantTicks() + pt;
             max = HieSkillManager.PHEASANT_WINDUP;
             label = "[X] Pheasant Beak...";
+        } else if (d.getMeteorPhase() == 1) {
+            cur = d.getMeteorTicks() + pt;
+            max = HieSkillManager.METEOR_MAX_CHARGE;
+            thresh = HieSkillManager.METEOR_MIN_THROW / max;
+            label = cur >= HieSkillManager.METEOR_MIN_THROW ? "[V] BAM LAN 2 DE NEM!" : "[V] Dang Tu Cau Bang...";
+            accent = 0xFF56EEE6;
         } else if (d.getGlovePhase() > 0) {
             cur = d.getGloveTicks() + pt;
             max = HieSkillManager.GLOVE_END;
@@ -143,7 +149,11 @@ public final class HieHudOverlay {
             drawRow(gg, mc, sx, sy + 60, pw, rh, "G", "Ice Glove (Haki)", d.getCdG(), HieSkillManager.CD_G,
                     d.getGlovePhase() > 0 ? d.getGloveTicks() / (float) HieSkillManager.GLOVE_END : 0F, false, null);
 
-            drawRow(gg, mc, sx, sy + 80, pw, rh, "V", "Ice Ball", d.getCdV(), HieSkillManager.CD_V, 0F, false, null);
+            boolean vCharging = d.getMeteorPhase() == 1;
+            boolean vReadyThrow = vCharging && d.getMeteorTicks() >= HieSkillManager.METEOR_MIN_THROW;
+            String vName = vReadyThrow ? "THROW METEOR! [V]" : (vCharging ? "Gathering Ice..." : "Glacial Meteor");
+            drawRow(gg, mc, sx, sy + 80, pw, rh, "V", vName, d.getCdV(), HieSkillManager.CD_V,
+                    vCharging ? d.getMeteorChargeRatio() : 0F, vReadyThrow, vReadyThrow ? "THROW!" : null);
 
             boolean domActive = d.getIceAgeDomainTicks() > 0;
             String rName = d.getIceAgeCollapseTicks() > 0 ? "ETERNAL SHATTER!"

@@ -16,7 +16,7 @@ public class HiePrisonRenderer extends EntityRenderer<HiePrisonEntity> {
         float time = e.getAgeTicks() + pt;
         float prog = Mth.clamp(time / Math.max(1.0F, e.getMaxLife()), 0.0F, 1.0F);
         ps.pushPose();
-        HieProceduralMeshes.renderMultiLayerIcePrison(ps, buffers, e.getPrisonWidth(), e.getPrisonHeight(), e.getPrisonSeed(), prog, time);
+        HieProceduralMeshes.renderConvergingGlacierTomb(ps, buffers, e.getPrisonWidth(), e.getPrisonHeight(), e.getPrisonSeed(), prog, time);
         ps.popPose();
     }
 

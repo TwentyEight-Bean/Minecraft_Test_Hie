@@ -5,7 +5,6 @@ import net.minecraft.nbt.CompoundTag;
 public interface IHieData {
     boolean hasFruit(); void setHasFruit(boolean v);
 
-    // Noi tai tich diem ABSOLUTE ZERO (0% -> 100%, bat buoc 100% moi kich hoat duoc [R] ICE AGE!)
     float getAbsoluteZero(); void setAbsoluteZero(float v);
     int getCombatIdleTicks(); void setCombatIdleTicks(int t);
 
@@ -20,12 +19,11 @@ public interface IHieData {
     int getCdReflex(); void setCdReflex(int t);
     int getReflexFlashTicks(); void setReflexFlashTicks(int t);
 
-    // [M1] 3-hit combo
     int getM1Combo(); void setM1Combo(int c);
     int getM1ResetTicks(); void setM1ResetTicks(int t);
     int getM1AnimTicks(); void setM1AnimTicks(int t);
 
-    // [Z] Ice Partisan — 3.2s..4.0s Continuous Glacial Barrage!
+    // [Z] Ice Partisan (3.2s..4.0s Barrage)
     boolean isChargingZ(); void setChargingZ(boolean v);
     int getZChargeTicks(); void setZChargeTicks(int t);
     boolean isPartisanOvercharged(); void setPartisanOvercharged(boolean v);
@@ -33,21 +31,26 @@ public interface IHieData {
     int getPartisanVolleyMax(); void setPartisanVolleyMax(int m);
     int getPartisanVolleyTimer(); void setPartisanVolleyTimer(int t);
 
-    // [X] Pheasant Beak wind-up
+    // [X] Pheasant Beak
     int getPheasantTicks(); void setPheasantTicks(int t);
 
-    // [G] Ice Glove (Conqueror's Frost)
+    // [G] Ice Glove
     int getGlovePhase(); void setGlovePhase(int p);
     int getGloveTicks(); void setGloveTicks(int t);
 
-    // [R] ICE AGE — Persistent 36-Block Eternal Glacial Domain (12s) + Recast Shatter Collapse!
-    int getIceAgeCastTicks(); void setIceAgeCastTicks(int t);       // 1..36 (1.8s gong & dam dat)
-    int getIceAgeDomainTicks(); void setIceAgeDomainTicks(int t);   // 1..240 (12.0s lanh dia ton tai!)
-    int getIceAgeCollapseTicks(); void setIceAgeCollapseTicks(int t); // 1..34 (1.7s thu gom & vo tan!)
+    // [V] Glacial Meteor (1 = Tu Cau Bang Tren Troi 0..90t, 2 = Nhay Len & Nem 0..14t!)
+    int getMeteorPhase(); void setMeteorPhase(int p);
+    int getMeteorTicks(); void setMeteorTicks(int t);
+    float getMeteorChargeRatio(); void setMeteorChargeRatio(float r);
+
+    // [R] ICE AGE Domain
+    int getIceAgeCastTicks(); void setIceAgeCastTicks(int t);
+    int getIceAgeDomainTicks(); void setIceAgeDomainTicks(int t);
+    int getIceAgeCollapseTicks(); void setIceAgeCollapseTicks(int t);
     double getIceAgeX(); double getIceAgeY(); double getIceAgeZ();
     void setIceAgeCenter(double x, double y, double z);
 
-    // [F] Glacial Flash-Skate (Toggle + Aerial Ice Ramp Jump, ZERO setNoGravity!)
+    // [F] Glacial Slipstream (ZERO setNoGravity!)
     boolean isGlideActive(); void setGlideActive(boolean v);
     int getGlideTicks(); void setGlideTicks(int t);
     int getGlideJumpCd(); void setGlideJumpCd(int t);
@@ -55,7 +58,8 @@ public interface IHieData {
 
     default boolean hasSuperArmor() {
         return isChargingZ() || getPartisanVolleyLeft() > 0 || getPheasantTicks() > 0
-                || getGlovePhase() > 0 || getIceAgeCastTicks() > 0 || getIceAgeCollapseTicks() > 0;
+                || getGlovePhase() > 0 || getMeteorPhase() > 0
+                || getIceAgeCastTicks() > 0 || getIceAgeCollapseTicks() > 0;
     }
 
     default boolean isInvulnerableCast() {

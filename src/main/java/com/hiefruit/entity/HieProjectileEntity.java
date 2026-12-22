@@ -33,7 +33,7 @@ import java.util.UUID;
 public class HieProjectileEntity extends Entity {
     public static final int TYPE_PARTISAN = 0;     // Thuong bang [Z]
     public static final int TYPE_PHEASANT = 1;     // Tri Bang 3D khong lo 3.8F [X]
-    public static final int TYPE_ICE_BALL = 2;     // Cau bang supernova 6.2F [V]
+    public static final int TYPE_GLACIAL_METEOR = 2; // Thien Thach Bang Khong Lo nem xuong tu [V]!
     public static final int TYPE_HEAVY_LANCE = 3;  // Dai Thuong Bang Ket Lieu o cuoi loat [Z] Overcharge!
 
     private static final EntityDataAccessor<Integer> P_TYPE =
@@ -104,15 +104,20 @@ public class HieProjectileEntity extends Entity {
 
         ServerPlayer owner = ownerUuid != null ? sl.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
-        if (pType == TYPE_ICE_BALL) {
-            float prog = ageTicks / (float) Math.max(1, getMaxLife());
-            if (ageTicks % 6 == 0) {
-                sl.playSound(null, next.x, next.y, next.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.7F, 0.56F + prog * 0.78F);
-                sl.playSound(null, next.x, next.y, next.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.5F, 0.62F + prog * 0.65F);
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 20, 3.2, 3.2, 3.2, 0.05);
+        if (pType == TYPE_GLACIAL_METEOR) {
+            // Thien thach bang khong lo bay nhanh xuong muc tieu kem bao tuyet & manh bang!
+            float sc = getProjScale();
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 26, sc * 0.65, sc * 0.65, sc * 0.65, 0.08);
+            sl.sendParticles(ParticleTypes.CLOUD, next.x, next.y, next.z, 10, sc * 0.5, sc * 0.5, sc * 0.5, 0.06);
+            if (ageTicks % 4 == 0) {
+                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, next.x, next.y, next.z, sc * 1.4F, 14), sl, next, 160.0);
             }
-            if (ageTicks >= getMaxLife()) {
-                explodeIceBall(sl, owner, next);
+            // Va cham truc tiep voi block ran, muc tieu hoac het gio -> NO THIEN THACH BANG!
+            BlockState hitStM = sl.getBlockState(BlockPos.containing(next.x, next.y - sc * 0.45, next.z));
+            boolean hitMob = !sl.getEntitiesOfClass(LivingEntity.class, new AABB(next, next).inflate(sc * 0.85),
+                    en -> en.isAlive() && (owner == null || HieSkillManager.isEnemyTarget(owner, en))).isEmpty();
+            if (hitStM.blocksMotion() || hitMob || ageTicks >= getMaxLife()) {
+                explodeGlacialMeteor(sl, owner, next, sc);
                 this.discard();
             }
             return;
@@ -229,10 +234,11 @@ public class HieProjectileEntity extends Entity {
         }
     }
 
-    private void explodeIceBall(ServerLevel sl, ServerPlayer owner, Vec3 pos) {
+    private void explodeGlacialMeteor(ServerLevel sl, ServerPlayer owner, Vec3 pos, float meteorScale) {
         BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(pos.x, pos.y + 2.0, pos.z));
         Vec3 ground = new Vec3(pos.x, g.getY() + 1.0, pos.z);
-        GlacialTerrainFreezer.freezeArea(sl, ground, 13.0, false);
+        double rad = 9.0 + meteorScale * 1.35;
+        GlacialTerrainFreezer.freezeArea(sl, ground, rad, false);
 
         HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 13.5F, 28), sl, pos, 160.0);
         HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GLACIER_PILLAR, ground.x, ground.y, ground.z, 6.2F, 26), sl, ground, 160.0);
@@ -252,10 +258,10 @@ public class HieProjectileEntity extends Entity {
             HieIceDebrisEntity.spawn(sl, pos, new Vec3(Math.cos(a) * 0.72, 0.72 + sl.random.nextDouble() * 0.45, Math.sin(a) * 0.72), 0.80F, 48);
         }
 
-        AABB aoe = new AABB(pos, pos).inflate(13.5);
+        AABB aoe = new AABB(pos, pos).inflate(rad + 1.5);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe,
                 en -> en.isAlive() && (owner == null || HieSkillManager.isEnemyTarget(owner, en)))) {
-            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, 28.0F, true);
+            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, damage, true);
             else e.hurt(sl.damageSources().freeze(), 28.0F);
             Vec3 out = e.position().subtract(pos);
             if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);

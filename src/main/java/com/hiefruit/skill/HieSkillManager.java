@@ -77,6 +77,8 @@ public final class HieSkillManager {
     public static final double ICE_AGE_RADIUS = 36.0;
 
     public static final int GLIDE_MAX_TICKS = 320;   // 16.0s
+    public static final int METEOR_MAX_CHARGE = 90;  // 4.5s tu cau bang khong lo tren troi
+    public static final int METEOR_MIN_THROW = 16;   // 0.8s toi thieu truoc khi nem
 
     private static final UUID GLIDE_STEP_UUID = UUID.fromString("92f6c114-50e4-43c1-a9e8-2381c041e777");
 
@@ -107,7 +109,7 @@ public final class HieSkillManager {
                 case HieInputC2S.ACTION_X_PRESS -> startPheasantBeak(player, data);
                 case HieInputC2S.ACTION_C_PRESS -> triggerIceTimeCapsule(player, data);
                 case HieInputC2S.ACTION_G_PRESS -> startIceGlove(player, data);
-                case HieInputC2S.ACTION_V_PRESS -> triggerIceBall(player, data);
+                case HieInputC2S.ACTION_V_PRESS -> handleGlacialMeteorInput(player, data);
                 case HieInputC2S.ACTION_R_PRESS -> triggerOrDetonateIceAge(player, data);
                 case HieInputC2S.ACTION_F_TOGGLE -> toggleGlacialGlide(player, data);
                 default -> {}
@@ -478,24 +480,125 @@ public final class HieSkillManager {
     }
 
     // =========================================================================
-    // 6. [V] ICE BALL — GLACIAL SUPERNOVA (6.2B Growing Globe 1.8s -> 12 Giant Spires!)
+    // 6. [V] GLACIAL METEOR — 2-PHASE SPIRIT ICE SPHERE (COMBO VOI [C] ICE TIME CAPSULE!)
+    //    Bam V lan 1: Tu cau bang tu be -> cuc to tren troi (+9.5b), hut khoi bang & khi lanh tu mat dat!
+    //    Bam V lan 2 (hoac max 4.5s): Nhay vot len khong trung & NEM THANG vao muc tieu!
     // =========================================================================
-    private static void triggerIceBall(ServerPlayer player, IHieData data) {
-        if (data.getCdV() > 0) return;
-        ServerLevel sl = player.serverLevel();
-        data.setCdV(scaledCooldown(CD_V, isInsideOwnDomain(player, data)));
-
-        Vec3 aim = raycastPoint(sl, player, 24.0);
-        BlockPos g = findGround(sl, BlockPos.containing(aim.x, aim.y + 2.0, aim.z));
-        Vec3 center = new Vec3(aim.x, g.getY() + 3.0, aim.z);
-
-        HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_ICE_BALL, center, new Vec3(0, 1, 0), 0.0, 6.2F, 28.0F, 36);
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.55F);
-
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(6.8), en -> isEnemyTarget(player, en))) {
-            HiePrisonEntity.encase(sl, player, e, 44);
+    private static void handleGlacialMeteorInput(ServerPlayer player, IHieData data) {
+        if (data.getMeteorPhase() == 0) {
+            if (data.getCdV() > 0) return;
+            data.setMeteorPhase(1);
+            data.setMeteorTicks(0);
+            data.setMeteorChargeRatio(0.0F);
+            ServerLevel sl = player.serverLevel();
+            sl.playSound(null, player.getX(), player.getY() + 4.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.9F, 0.62F);
+            sl.playSound(null, player.getX(), player.getY() + 4.0, player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.8F, 0.58F);
+        } else if (data.getMeteorPhase() == 1 && data.getMeteorTicks() >= METEOR_MIN_THROW) {
+            beginMeteorThrowLeap(player, data);
         }
-        addAbsoluteZero(player, 16.0F);
+    }
+
+    private static void beginMeteorThrowLeap(ServerPlayer player, IHieData data) {
+        ServerLevel sl = player.serverLevel();
+        float ratio = Math.min(1.0F, data.getMeteorTicks() / (float) METEOR_MAX_CHARGE);
+        data.setMeteorChargeRatio(ratio);
+        data.setMeteorPhase(2);
+        data.setMeteorTicks(0);
+        data.setFallImmuneTicks(110);
+
+        if (player.getAbilities().flying) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+        player.setOnGround(false);
+        player.fallDistance = 0;
+
+        // Nhay vot len khong trung chuan bi nem qua cau bang khong lo!
+        Vec3 leapVel = new Vec3(0.0, 1.12, 0.0);
+        player.setDeltaMovement(leapVel);
+        player.hurtMarked = true;
+        HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 5.5F, 14, player.getYRot()), sl, player.position(), 80.0);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.9F, 0.65F);
+        HieCapabilityEvents.syncToAll(player);
+    }
+
+    private static void tickGlacialMeteor(ServerPlayer player, IHieData data) {
+        int phase = data.getMeteorPhase();
+        if (phase <= 0) return;
+
+        ServerLevel sl = player.serverLevel();
+        int t = data.getMeteorTicks() + 1;
+        data.setMeteorTicks(t);
+
+        if (phase == 1) {
+            // Pha 1: Dung tai cho (di chuyen cham) tu cau bang tu 0.85 -> 5.4 block tren troi (+9.5b)!
+            float ratio = Math.min(1.0F, t / (float) METEOR_MAX_CHARGE);
+            data.setMeteorChargeRatio(ratio);
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 3, false, false));
+
+            Vec3 orbCenter = player.position().add(0, 9.5, 0);
+            // Hat tuyet & khong khi hut nguoc tu mat dat bay len vao qua cau bang!
+            if (t % 3 == 0) {
+                for (int k = 0; k < 4; k++) {
+                    double a = sl.random.nextDouble() * Math.PI * 2.0;
+                    double rad = 4.0 + sl.random.nextDouble() * 9.0;
+                    double sx = player.getX() + Math.cos(a) * rad;
+                    double sz = player.getZ() + Math.sin(a) * rad;
+                    double sy = player.getY() + 0.3 + sl.random.nextDouble() * 3.0;
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, sx, sy, sz, 2, 0.2, 0.2, 0.2, 0.02);
+                    sl.sendParticles(ParticleTypes.CLOUD, orbCenter.x + (sl.random.nextDouble() - 0.5) * 4.0,
+                            orbCenter.y + (sl.random.nextDouble() - 0.5) * 3.0,
+                            orbCenter.z + (sl.random.nextDouble() - 0.5) * 4.0, 2, 0.3, 0.3, 0.3, 0.02);
+                }
+            }
+            if (t % 10 == 0) {
+                sl.playSound(null, orbCenter.x, orbCenter.y, orbCenter.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.5F, 0.62F + ratio * 0.65F);
+                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.35F + ratio * 0.55F, 8), sl, player.position(), 48.0);
+            }
+            // Dat max charge (4.5s) -> tu dong nhay len nem!
+            if (t >= METEOR_MAX_CHARGE) {
+                beginMeteorThrowLeap(player, data);
+            }
+            return;
+        }
+
+        if (phase == 2) {
+            // Pha 2: Dang nhay len dinh (ticks 1..9) -> Tai tick 9 NEM MANH QUA CAU BANG VE MUC TIEU!
+            player.fallDistance = 0;
+            if (t == 9) {
+                float ratio = data.getMeteorChargeRatio();
+                float meteorRadius = 2.0F + ratio * 3.4F; // 2.0b -> 5.4b khong lo!
+                float dmg = 22.0F + ratio * 18.0F;        // 22 -> 40 true shatter combo damage!
+
+                Vec3 launchOrigin = player.position().add(0, 7.2, 0);
+                Vec3 aimTarget = raycastPoint(sl, player, 46.0);
+                // Uu tien khoa nhe vao muc tieu dang bi dong bang boi [C] gan tam ngam!
+                final Vec3 lookDir = player.getLookAngle().normalize();
+                final Vec3 eyePos = player.getEyePosition();
+                List<HiePrisonEntity> frozenTombs = sl.getEntitiesOfClass(HiePrisonEntity.class, player.getBoundingBox().inflate(44.0),
+                        p -> p.isAlive() && p.position().subtract(eyePos).normalize().dot(lookDir) > 0.78);
+                if (!frozenTombs.isEmpty()) {
+                    aimTarget = frozenTombs.get(0).position().add(0, 1.2, 0);
+                }
+                Vec3 throwDir = aimTarget.subtract(launchOrigin).normalize();
+
+                HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_GLACIAL_METEOR,
+                        launchOrigin, throwDir, 1.75, meteorRadius, dmg, 45);
+
+                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, launchOrigin.x, launchOrigin.y, launchOrigin.z, 1.8F, 12), sl, launchOrigin, 96.0);
+                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.2F, 0.58F);
+                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.55F);
+
+                addAbsoluteZero(player, 18.0F + ratio * 8.0F);
+                data.setCdV(scaledCooldown(CD_V, isInsideOwnDomain(player, data)));
+            }
+            if (t >= 15) {
+                data.setMeteorPhase(0);
+                data.setMeteorTicks(0);
+                HieCapabilityEvents.syncToAll(player);
+            }
+        }
     }
 
     // =========================================================================
@@ -573,17 +676,26 @@ public final class HieSkillManager {
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.8F, 0.36F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.6F, 0.38F);
 
-                // 28 Cum Tru Bang Khong Lo tao Vanh Dai Khoa Lanh Dia (perimeter 32b + noi dia!)
-                for (int i = 0; i < 28; i++) {
-                    boolean perimeter = i < 18;
-                    double a = perimeter ? (Math.PI * 2.0 * i / 18.0) : (Math.PI * 2.0 * (i - 18) / 10.0 + 0.25);
-                    double rad = perimeter ? (30.0 + sl.random.nextDouble() * 3.5) : (9.0 + sl.random.nextDouble() * 14.0);
-                    Vec3 p = center.add(Math.cos(a) * rad, 0, Math.sin(a) * rad);
-                    BlockPos sg = findGround(sl, BlockPos.containing(p.x, p.y + 6.0, p.z));
-                    float h = perimeter ? (11.0F + sl.random.nextFloat() * 6.5F) : (7.0F + sl.random.nextFloat() * 5.0F);
-                    float pitch = perimeter ? -18.0F : (16.0F + sl.random.nextFloat() * 20.0F); // Vanh dai uon vao trong nhu long bang!
-                    HieSpireEntity.spawn(sl, new Vec3(p.x, sg.getY() + 0.4, p.z), h, perimeter ? 2.1F : 1.4F,
-                            (float) Math.toDegrees(Math.atan2(Math.cos(a), Math.sin(a))), pitch, ICE_AGE_DOMAIN_DURATION + 30);
+                // 56 CUM TINH THE BANG DAY DAC DI TU BE DEN LON TU TAM RA NGOAI DUONG KINH 36 BLOCK!
+                int[] ringCounts = {10, 12, 16, 18};
+                double[] rMin    = { 5.0, 11.5, 19.0, 27.5};
+                double[] rMax    = {10.5, 18.0, 26.5, 34.0};
+                float[] hMin     = { 2.0F,  4.2F,  7.8F, 12.5F};
+                float[] hMax     = { 3.6F,  6.8F, 11.2F, 18.5F};
+                float[] bRad     = { 0.72F, 1.05F, 1.48F,  2.15F};
+                for (int ring = 0; ring < 4; ring++) {
+                    int cnt = ringCounts[ring];
+                    for (int i = 0; i < cnt; i++) {
+                        double a = (Math.PI * 2.0 * i) / cnt + (sl.random.nextDouble() - 0.5) * 0.28 + ring * 0.31;
+                        double rad = rMin[ring] + sl.random.nextDouble() * (rMax[ring] - rMin[ring]);
+                        Vec3 p = center.add(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+                        BlockPos sg = findGround(sl, BlockPos.containing(p.x, p.y + 6.0, p.z));
+                        float h = hMin[ring] + sl.random.nextFloat() * (hMax[ring] - hMin[ring]);
+                        // Vong ngoai uon vao trong nhu thanh luy bang; vong trong moc xoè tu nhien!
+                        float pitch = (ring == 3) ? (-16.0F - sl.random.nextFloat() * 10.0F) : (14.0F + sl.random.nextFloat() * 22.0F);
+                        HieSpireEntity.spawn(sl, new Vec3(p.x, sg.getY() + 0.35, p.z), h, bRad[ring],
+                                (float) Math.toDegrees(Math.atan2(Math.cos(a), Math.sin(a))), pitch, ICE_AGE_DOMAIN_DURATION + 32);
+                    }
                 }
 
                 // Dong bang lan dau toan bo ke dich trong 36 block!
@@ -676,10 +788,8 @@ public final class HieSkillManager {
                 data.setIceAgeCollapseTicks(0);
                 data.setCdR(scaledCooldown(CD_R, false));
 
-                // DAI NO VO NAT TOAN BO LANH DIA 36 BLOCK!
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_HAKI_FROST_BURST, center.x, center.y + 3.0, center.z, 26.0F, 40), sl, center, 192.0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GLACIER_PILLAR, center.x, center.y, center.z, 10.0F, 38), sl, center, 192.0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, center.x, center.y + 3.0, center.z, 30.0F, 36), sl, center, 192.0);
+                // DAI NO KY BANG HA DOC BAN (Prismatic Cryo Shock-Lens + Cathedral Ice Shatter — KHONG dung lai VFX Haki cu!)
+                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_CATACLYSM, center.x, center.y + 2.5, center.z, 34.0F, 46), sl, center, 192.0);
                 HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, center.x, center.y + 2.0, center.z, 24.0F, 42), sl, center, 192.0);
 
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.8F, 0.38F);
@@ -897,11 +1007,12 @@ public final class HieSkillManager {
             tickIcePartisan(player, data);
             tickPheasantBeak(player, data);
             tickIceGlove(player, data);
+            tickGlacialMeteor(player, data);
             tickIceAge(player, data);
             tickGlacialGlideAndWalker(player, data);
 
             boolean activeCast = data.isChargingZ() || data.getPartisanVolleyLeft() > 0
-                    || data.getPheasantTicks() > 0 || data.getGlovePhase() > 0
+                    || data.getPheasantTicks() > 0 || data.getGlovePhase() > 0 || data.getMeteorPhase() > 0
                     || data.getIceAgeCastTicks() > 0 || data.getIceAgeDomainTicks() > 0
                     || data.getIceAgeCollapseTicks() > 0 || data.isGlideActive();
             if (dirty || activeCast || player.tickCount % 5 == 0) {

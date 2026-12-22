@@ -19,6 +19,8 @@ public class SyncHieDataS2C {
     public final int zChargeTicks, partisanVolleyLeft, partisanVolleyMax;
     public final int pheasantTicks;
     public final int glovePhase, gloveTicks;
+    public final int meteorPhase, meteorTicks;
+    public final float meteorChargeRatio;
     public final int iceAgeCastTicks, iceAgeDomainTicks, iceAgeCollapseTicks;
     public final double iceAgeX, iceAgeY, iceAgeZ;
     public final boolean glideActive;
@@ -39,6 +41,8 @@ public class SyncHieDataS2C {
         this.partisanVolleyMax = d.getPartisanVolleyMax();
         this.pheasantTicks = d.getPheasantTicks();
         this.glovePhase = d.getGlovePhase(); this.gloveTicks = d.getGloveTicks();
+        this.meteorPhase = d.getMeteorPhase(); this.meteorTicks = d.getMeteorTicks();
+        this.meteorChargeRatio = d.getMeteorChargeRatio();
         this.iceAgeCastTicks = d.getIceAgeCastTicks();
         this.iceAgeDomainTicks = d.getIceAgeDomainTicks();
         this.iceAgeCollapseTicks = d.getIceAgeCollapseTicks();
@@ -61,6 +65,8 @@ public class SyncHieDataS2C {
         this.partisanVolleyMax = b.readVarInt();
         this.pheasantTicks = b.readVarInt();
         this.glovePhase = b.readVarInt(); this.gloveTicks = b.readVarInt();
+        this.meteorPhase = b.readVarInt(); this.meteorTicks = b.readVarInt();
+        this.meteorChargeRatio = b.readFloat();
         this.iceAgeCastTicks = b.readVarInt();
         this.iceAgeDomainTicks = b.readVarInt();
         this.iceAgeCollapseTicks = b.readVarInt();
@@ -83,6 +89,8 @@ public class SyncHieDataS2C {
         b.writeVarInt(m.partisanVolleyMax);
         b.writeVarInt(m.pheasantTicks);
         b.writeVarInt(m.glovePhase); b.writeVarInt(m.gloveTicks);
+        b.writeVarInt(m.meteorPhase); b.writeVarInt(m.meteorTicks);
+        b.writeFloat(m.meteorChargeRatio);
         b.writeVarInt(m.iceAgeCastTicks);
         b.writeVarInt(m.iceAgeDomainTicks);
         b.writeVarInt(m.iceAgeCollapseTicks);

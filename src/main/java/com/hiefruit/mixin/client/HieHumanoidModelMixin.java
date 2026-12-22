@@ -28,17 +28,12 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                                      float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         if (!(entity instanceof Player player)) return;
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
-            if (!d.hasFruit()) {
-                this.rightLeg.visible = true;
-                this.leftLeg.visible = true;
-                return;
-            }
-            // Hoa Logia: an 2 chan duoi luc luot [F] Glacial Flash-Skate de thay bang Xoay Bao Tuyet + Luoi Truot Bang!
-            boolean skating = d.isGlideActive();
-            this.rightLeg.visible = !skating;
-            this.leftLeg.visible = !skating;
+            if (!d.hasFruit()) return;
+            // Luon giu chan nhan vat hien ro dep mat (KHONG an chan vao pheu nhua!)
+            this.rightLeg.visible = true;
+            this.leftLeg.visible = true;
 
-            // [R] ICE AGE: Cast (Quy goi ap 2 ban tay xuong dat) & Collapse (Gio tay bop vo lanh dia!)
+            // [R] ICE AGE: Cast & Collapse
             if (d.getIceAgeCastTicks() > 0) {
                 float p = Mth.clamp(d.getIceAgeCastTicks() / 16.0F, 0.0F, 1.0F);
                 this.body.xRot = 0.56F * p;
@@ -58,6 +53,33 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                 this.rightArm.zRot = 0.45F;
                 this.leftArm.zRot = -0.45F;
                 this.head.xRot = -0.30F;
+                return;
+            }
+
+            // [V] Glacial Meteor: Pha 1 gio cao 2 tay len troi tu qua cau bang -> Pha 2 nhay len & nem manh ve truoc!
+            if (d.getMeteorPhase() == 1) {
+                float tremor = Mth.sin(ageInTicks * 1.8F) * 0.05F;
+                this.rightArm.xRot = -2.85F + tremor;
+                this.leftArm.xRot = -2.85F - tremor;
+                this.rightArm.zRot = 0.36F;
+                this.leftArm.zRot = -0.36F;
+                this.head.xRot = -0.32F;
+                this.rightLeg.zRot = 0.16F;
+                this.leftLeg.zRot = -0.16F;
+                return;
+            } else if (d.getMeteorPhase() == 2) {
+                int mt = d.getMeteorTicks();
+                if (mt < 9) {
+                    this.rightArm.xRot = -2.95F;
+                    this.leftArm.xRot = -2.95F;
+                    this.rightLeg.xRot = -0.45F;
+                    this.leftLeg.xRot = 0.35F;
+                } else {
+                    float p = Mth.clamp((mt - 8) / 5.0F, 0.0F, 1.0F);
+                    this.rightArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
+                    this.leftArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
+                    this.body.xRot = 0.38F * p;
+                }
                 return;
             }
 
@@ -83,23 +105,27 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [Z] Ice Partisan (Charging & 3.2..4.0s Continuous Barrage!)
+            // [Z] Ice Partisan Barrage
             if (d.isChargingZ() || d.getPartisanVolleyLeft() > 0) {
-                float sway = Mth.sin(ageInTicks * 0.9F) * 0.14F;
-                this.rightArm.xRot = -1.45F + sway;
-                this.leftArm.xRot = -1.45F - sway;
-                this.rightArm.zRot = 0.62F;
-                this.leftArm.zRot = -0.62F;
+                float sway = Mth.sin(ageInTicks * 0.9F) * 0.12F;
+                this.rightArm.xRot = -1.42F + sway;
+                this.leftArm.xRot = -1.42F - sway;
+                this.rightArm.zRot = 0.56F;
+                this.leftArm.zRot = -0.56F;
                 return;
             }
 
-            // [F] Glacial Flash-Skate pose
-            if (skating) {
-                this.body.xRot = 0.28F;
-                this.rightArm.xRot = 0.58F;
-                this.rightArm.zRot = 0.32F;
-                this.leftArm.xRot = -0.78F;
-                this.leftArm.zRot = -0.25F;
+            // [F] Glacial Slipstream: Tu the truot bang / luot song nghieng nguoi cuc ngau (chan van hien ro!)
+            if (d.isGlideActive()) {
+                float glideSway = Mth.sin(ageInTicks * 0.35F) * 0.14F;
+                this.body.xRot = 0.32F;
+                this.body.yRot = 0.25F + glideSway * 0.4F;
+                this.rightArm.xRot = 0.65F;
+                this.rightArm.zRot = 0.48F;
+                this.leftArm.xRot = -0.82F;
+                this.leftArm.zRot = -0.35F;
+                this.rightLeg.xRot = -0.45F + glideSway;
+                this.leftLeg.xRot = 0.52F - glideSway;
                 return;
             }
 

@@ -18,7 +18,8 @@ public class HieEffectS2C {
     public static final int FX_CAMERA_SHAKE = 7;
     public static final int FX_PLAYER_VELOCITY = 8;
     public static final int FX_GLACIER_PILLAR = 9;      // Cot bang dong cuc khong lo (28..36b) cho [G] & [R]!
-    public static final int FX_SKATE_FIN_TRAIL = 10;    // Vay bang 3D nhap nho moc sau chan luc luot [F]!
+    public static final int FX_SKATE_FIN_TRAIL = 10;
+    public static final int FX_ICE_AGE_CATACLYSM = 11;  // Dai No Ky Bang Ha doc ban (Prismatic Cryo Shock-Lens + Cathedral Shatter!)    // Vay bang 3D nhap nho moc sau chan luc luot [F]!
 
     public final int effectType;
     public final double x, y, z;
