@@ -948,9 +948,9 @@ public final class MaguSkillManager {
             if (!enemies.isEmpty()) {
                 for (int i = 0; i < 2; i++) {
                     LivingEntity chosen = enemies.get(sl.random.nextInt(enemies.size()));
-                    int volIdx = sl.random.nextInt(7);
-                    double ang = (Math.PI * 2.0 * volIdx) / 7.0;
-                    Vec3 mouth = new Vec3(center.x + Math.cos(ang) * 19.5, center.y + 8.8, center.z + Math.sin(ang) * 19.5);
+                    int volIdx = sl.random.nextInt(8);
+                    double ang = (Math.PI * 2.0 * volIdx) / 8.0;
+                    Vec3 mouth = new Vec3(center.x + Math.cos(ang) * 19.5, center.y + 11.8, center.z + Math.sin(ang) * 19.5);
                     Vec3 targetPos = chosen.position().add(0, 0.8, 0);
                     Vec3 vel = targetPos.subtract(mouth).normalize().scale(1.45);
                     MaguProjectileEntity.spawn(sl, player, MaguProjectileEntity.TYPE_VOLCANO_ORB,

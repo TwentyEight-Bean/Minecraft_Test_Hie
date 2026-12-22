@@ -18,6 +18,13 @@ import com.yonkofruits.core.YonkoCoreProvider;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -53,14 +60,31 @@ public final class YonkoModernHudOverlay {
     };
 
     public static final IGuiOverlay HUD_IMPACT_FRAME = (gui, gg, pt, w, h) -> {
-        // 1) Hieu ung MAU AM BANG (True Inverted Screen Color) trong 0.2 giay (4 ticks) khi Mui Khoan Bang [R] tiep dat!
-        if (MaguClientVfxState.negativeFrameTicks > 0) {
+        // 1) Hieu ung MAU AM BANG THAT (True Inverted Screen Color) dung 0.2s (200ms) — ve truc tiep bang Tesselator de RenderType.gui() KHONG ghi de blendFunc thanh trang xoa!
+        if (MaguClientVfxState.isNegativeFrameActive()) {
             gg.flush();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ZERO);
-            gg.fill(0, 0, w, h, 0xFFFFFFFF);
-            gg.flush();
+            // RGB = 1.0 - DST_COLOR (dao mau am ban that), Alpha = DST_ALPHA (giu nguyen framebuffer alpha!)
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                    GlStateManager.DestFactor.ZERO,
+                    GlStateManager.SourceFactor.ZERO,
+                    GlStateManager.DestFactor.ONE
+            );
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Matrix4f mat = gg.pose().last().pose();
+            BufferBuilder buf = Tesselator.getInstance().getBuilder();
+            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            buf.vertex(mat, 0.0F, (float) h, 0.0F).color(235, 245, 255, 255).endVertex();
+            buf.vertex(mat, (float) w, (float) h, 0.0F).color(235, 245, 255, 255).endVertex();
+            buf.vertex(mat, (float) w, 0.0F, 0.0F).color(235, 245, 255, 255).endVertex();
+            buf.vertex(mat, 0.0F, 0.0F, 0.0F).color(235, 245, 255, 255).endVertex();
+            BufferUploader.drawWithShader(buf.end());
             RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
             return;
         }
         // 2) 3-Tick Anime Impact Frame cho cac don no lon khac

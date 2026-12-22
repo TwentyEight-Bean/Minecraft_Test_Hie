@@ -997,108 +997,150 @@ public final class GuraProceduralMeshes {
     }
 
     /**
-     * VU NO CHAN DONG 6 LOP PHAN RA THEO THOI GIAN (Dong bo chuan dep ngang Hie & Magu — 0% trang xoa!):
-     *  Layer 1 (0..18%) : Prismatic Core Star Flash (Premultiplied Black!)
-     *  Layer 2 (3..54%) : Inner Swirling Seismic Pressure Ring (entityTranslucent)
-     *  Layer 3 (5..68%) : 18 Fast Prismatic Crystal Shards
-     *  Layer 4 (4..60%) : 8 Outward Quake Wedges
-     *  Layer 5 (14..86%): Outer Counter-Rotating Shockwave Ring (entityTranslucent)
-     *  Layer 6 (18..100%): Translucent Pressure Dust Mist (lingers longest!)
+     * VU NO SONG CHAN DONG 3D KHONG GIAN CHUAN GURA GURA NO MI (Rework v5.2 — BO SACH STICKER PHANG GIA TAO!):
+     *  - Layer 1 (0..16%) : Loi chan khong den-trang co rut + chop sang sao nho (TEX_GURA_CORE_STAR).
+     *  - Layer 2 (0..64%) : VOM AP SUAT CHAN DONG 3D BAN CAU (Refractive Seismic Pressure Hemisphere) phinh rong 3D muot ma!
+     *  - Layer 3 (4..74%) : 2 Vong ap suat chan khong dong tam 3D sat mat dat (renderSmoothCircularShockwave + ranh ap suat).
+     *  - Layer 4 (5..76%) : 20 Manh kinh pha le 3D co chieu day that (extruded crystal prisms) vang xoay 360°.
+     *  - Layer 5 (18..100%): Bui ap suat mem mong (alpha <= 0.34, khong bao gio nhin nhu sticker!).
      */
     public static void renderLayeredQuakeExplosion(PoseStack ps, MultiBufferSource buffers,
                                                    Vec3 center, float radius, float progress, long seed) {
         Random rand = new Random(seed);
         VertexConsumer starGlow = buffers.getBuffer(RenderType.eyes(TEX_GURA_CORE_STAR));
-        VertexConsumer ringVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_GURA_SWIRL_RING));
+        VertexConsumer domeTrans = buffers.getBuffer(RenderType.entityTranslucent(TEX_QUAKE_WAVE));
+        VertexConsumer glassTrans = buffers.getBuffer(RenderType.entityTranslucent(TEX_QUAKE_CRACK));
+        VertexConsumer ringTrans = buffers.getBuffer(RenderType.entityTranslucent(TEX_GURA_SWIRL_RING));
         VertexConsumer mistVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_GURA_MIST));
-        VertexConsumer shardVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_QUAKE_CRACK));
         VertexConsumer voidSolid = solidWhite(buffers);
 
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
 
-        // Layer 1: Core Star Flash
-        if (progress < 0.18F) {
-            float p1 = progress / 0.18F;
-            float sz = radius * (0.28F + 0.56F * Mth.sin(p1 * (float) Math.PI));
-            float a1 = (1.0F - p1 * p1) * 0.92F;
-            for (int k = 0; k < 3; k++) {
+        // Layer 1: Short sharp Vacuum Collapse Core Flash (0..16%)
+        if (progress < 0.16F) {
+            float p1 = progress / 0.16F;
+            float sz = radius * (0.20F + 0.36F * Mth.sin(p1 * (float) Math.PI));
+            float a1 = (1.0F - p1 * p1) * 0.85F;
+            for (int k = 0; k < 2; k++) {
                 ps.pushPose();
-                ps.translate(0, 0.5F, 0);
-                if (k == 0) ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-                else ps.mulPose(Axis.YP.rotationDegrees(k * 60.0F));
+                ps.translate(0, 0.55F, 0);
+                ps.mulPose(Axis.YP.rotationDegrees(k * 90.0F));
                 emitFlatQuakeQuad(starGlow, ps, sz, 0.92F, 0.98F, 1.0F, a1);
                 ps.popPose();
             }
         }
 
-        // Layer 2: Inner Seismic Swirl Ring
-        if (progress >= 0.03F && progress < 0.54F) {
-            float p2 = (progress - 0.03F) / 0.51F;
-            float rIn = radius * (0.20F + 0.68F * Mth.sin(p2 * (float) (Math.PI * 0.5)));
-            float a2 = Mth.sin(Math.min(1.0F, p2 * 1.15F) * (float) Math.PI) * 0.88F;
+        // Layer 2: 3D VOLUMETRIC SEISMIC PRESSURE HEMISPHERE DOME (0..64%) — authentic Whitebeard air-compression shock dome!
+        if (progress < 0.64F) {
+            float p2 = progress / 0.64F;
+            float ease = 1.0F - (1.0F - p2) * (1.0F - p2);
+            float domeR = radius * (0.18F + 0.86F * ease);
+            float domeAlpha = (1.0F - p2) * (1.0F - p2) * 0.52F;
+            if (domeAlpha > 0.03F) {
+                renderSeismicPressureDome(ps, domeTrans, domeR, domeAlpha, p2);
+            }
+            // Inner crisp rim collar around base of the expanding dome
+            float rimR = domeR * 0.96F;
+            renderSmoothCircularShockwave(ps, buffers, new Vec3(0, 0.12, 0), rimR, (1.0F - p2) * 0.88F, 0.90F, 0.99F, 1.0F);
+        }
+
+        // Layer 3: Offset Secondary Ground Shock Ring + Subtle Vacuum Distortion Collar (10..78%)
+        if (progress >= 0.10F && progress < 0.78F) {
+            float p3 = (progress - 0.10F) / 0.68F;
+            float ease = 1.0F - (1.0F - p3) * (1.0F - p3);
+            float r2 = radius * (0.28F + 0.82F * ease);
+            float a3 = (1.0F - p3) * 0.72F;
+            renderSmoothCircularShockwave(ps, buffers, new Vec3(0, 0.24, 0), r2, a3, 0.78F, 0.95F, 1.0F);
+            // Very subtle inner pressure ring (low alpha 0.26 so it adds wind depth without sticker look)
             ps.pushPose();
-            ps.translate(0, 0.14F, 0);
+            ps.translate(0, 0.08F, 0);
             ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-            ps.mulPose(Axis.ZP.rotationDegrees(p2 * 110.0F));
-            emitFlatQuakeQuad(ringVc, ps, rIn, 0.86F, 0.97F, 1.0F, a2);
+            ps.mulPose(Axis.ZP.rotationDegrees(-p3 * 65.0F));
+            emitFlatQuakeQuad(ringTrans, ps, r2 * 0.84F, 0.85F, 0.96F, 1.0F, a3 * 0.28F);
             ps.popPose();
         }
 
-        // Layer 3 & 4: Outward Prismatic Glass Wedges + Fast Shards
-        if (progress >= 0.05F && progress < 0.68F) {
-            float p3 = (progress - 0.05F) / 0.63F;
-            float drag = 1.0F - (1.0F - p3) * (1.0F - p3);
-            float sFade = p3 > 0.65F ? (1.0F - p3) / 0.35F : 1.0F;
-            for (int i = 0; i < 18; i++) {
-                double yaw = (Math.PI * 2.0 * i / 18.0) + (rand.nextDouble() - 0.5) * 0.3;
-                double elev = 0.08 + rand.nextDouble() * 0.68;
-                float spd = radius * (0.42F + rand.nextFloat() * 0.62F);
-                float sz = (0.42F + rand.nextFloat() * 0.45F) * sFade;
+        // Layer 4: 20 True 3D Extruded Prismatic Glass Shards (5..76%)
+        if (progress >= 0.04F && progress < 0.76F) {
+            float p4 = (progress - 0.04F) / 0.72F;
+            float drag = 1.0F - (1.0F - p4) * (1.0F - p4);
+            float sFade = p4 > 0.65F ? (1.0F - p4) / 0.35F : 1.0F;
+            for (int i = 0; i < 20; i++) {
+                double yaw = (Math.PI * 2.0 * i / 20.0) + (rand.nextDouble() - 0.5) * 0.28;
+                double elev = 0.10 + rand.nextDouble() * 0.72;
+                float spd = radius * (0.40F + rand.nextFloat() * 0.62F);
+                float sz = (0.36F + rand.nextFloat() * 0.42F) * sFade;
                 if (sz <= 0.05F) continue;
                 ps.pushPose();
                 ps.translate(Math.cos(yaw) * Math.cos(elev) * spd * drag,
-                        Math.max(0.1, 0.45 + Math.sin(elev) * spd * drag - p3 * p3 * 2.0),
+                        Math.max(0.15, 0.5 + Math.sin(elev) * spd * drag - p4 * p4 * 2.4),
                         Math.sin(yaw) * Math.cos(elev) * spd * drag);
-                ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(yaw) + p3 * 240.0F));
-                ps.mulPose(Axis.XP.rotationDegrees(45.0F + p3 * 200.0F));
-                emitFlatQuakeQuad(i % 4 == 0 ? voidSolid : shardVc, ps, sz,
-                        i % 4 == 0 ? 0.03F : 0.88F, i % 4 == 0 ? 0.04F : 0.97F, i % 4 == 0 ? 0.06F : 1.0F,
-                        i % 4 == 0 ? 1.0F : sFade * 0.85F);
+                ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(yaw) + p4 * 280.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(40.0F + p4 * 240.0F));
+                // 3D diamond crystal prism sliver (front + angled side bevel + dark void edge)
+                emitExtrudedCrystalPrism(glassTrans, starGlow, ps,
+                        0, sz * 1.4F, sz * 0.55F, 0, 0, -sz * 0.85F, -sz * 0.55F, 0,
+                        sz * 0.28F, 0.86F, 0.97F, 1.0F, sFade * 0.48F, sFade * 0.62F);
+                if (i % 4 == 0 && sFade > 0.25F) {
+                    emitTaperedCrackZ(voidSolid, ps, 0, -sz * 0.7F, 0, sz * 1.2F, 0.04F, 0.07F, 0.02F, 0.02F, 0.03F, 0.05F, 1.0F);
+                }
                 ps.popPose();
             }
         }
 
-        // Layer 5: Outer Counter-Rotating Pressure Ring
-        if (progress >= 0.14F && progress < 0.86F) {
-            float p5 = (progress - 0.14F) / 0.72F;
-            float rOut = radius * (0.36F + 0.78F * Mth.sin(p5 * (float) (Math.PI * 0.5)));
-            float a5 = (p5 < 0.20F ? p5 / 0.20F : (1.0F - p5) / 0.80F) * 0.80F;
-            ps.pushPose();
-            ps.translate(0, 0.26F + p5 * 0.32F, 0);
-            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-            ps.mulPose(Axis.ZP.rotationDegrees(-p5 * 95.0F));
-            emitFlatQuakeQuad(ringVc, ps, rOut, 0.76F, 0.95F, 1.0F, a5);
-            ps.popPose();
-        }
-
-        // Layer 6: Seismic Air-Dust Pressure Mist
+        // Layer 5: Soft Low-Alpha Ground Pressure Dust (20..100%)
         if (progress >= 0.18F) {
-            float p6 = (progress - 0.18F) / 0.82F;
-            float mA = (p6 < 0.18F ? p6 / 0.18F : (1.0F - p6) / 0.82F) * 0.58F;
-            for (int i = 0; i < 8; i++) {
-                float a = (float) (2.0 * Math.PI * i / 8.0) + (rand.nextFloat() - 0.5F) * 0.4F;
-                float dist = radius * (0.28F + p6 * 0.62F);
-                float pr = Math.min(5.6F, radius * (0.24F + p6 * 0.15F));
+            float p5 = (progress - 0.18F) / 0.82F;
+            float mA = (p5 < 0.18F ? p5 / 0.18F : (1.0F - p5) / 0.82F) * 0.34F;
+            for (int i = 0; i < 6; i++) {
+                float a = (float) (2.0 * Math.PI * i / 6.0) + (rand.nextFloat() - 0.5F) * 0.45F;
+                float dist = radius * (0.35F + p5 * 0.58F);
+                float pr = Math.min(4.8F, radius * (0.20F + p5 * 0.14F));
                 ps.pushPose();
-                ps.translate(Mth.cos(a) * dist, 0.38F + p6 * 1.4F + (i % 3) * 0.3F, Mth.sin(a) * dist);
-                ps.mulPose(Axis.YP.rotationDegrees(i * 45.0F + p6 * 20.0F));
-                ps.mulPose(Axis.XP.rotationDegrees(62.0F));
-                emitFlatQuakeQuad(mistVc, ps, pr, 0.92F, 0.98F, 1.0F, mA);
+                ps.translate(Mth.cos(a) * dist, 0.30F + p5 * 1.1F, Mth.sin(a) * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(i * 60.0F + p5 * 18.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(72.0F));
+                emitFlatQuakeQuad(mistVc, ps, pr, 0.90F, 0.96F, 1.0F, mA);
                 ps.popPose();
             }
         }
         ps.popPose();
+    }
+
+    private static void renderSeismicPressureDome(PoseStack ps, VertexConsumer vc, float radius, float baseAlpha, float progress) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int l = LightTexture.FULL_BRIGHT;
+        int stacks = 6;
+        int slices = 20;
+        float vScroll = progress * 1.2F;
+
+        for (int st = 0; st < stacks; st++) {
+            // Hemisphere from base (pi/2) up to pole (0)
+            float phi0 = (float) (Math.PI * 0.5 * (1.0 - st / (double) stacks));
+            float phi1 = (float) (Math.PI * 0.5 * (1.0 - (st + 1) / (double) stacks));
+            float y0 = Mth.cos(phi0) * radius * 0.68F, r0 = Mth.sin(phi0) * radius;
+            float y1 = Mth.cos(phi1) * radius * 0.68F, r1 = Mth.sin(phi1) * radius;
+            // Fresnel-like rim: bright crisp edge near base & silhouette, transparent crown so player sees through!
+            float a0 = baseAlpha * (1.0F - (st / (float) stacks) * 0.72F);
+            float a1 = baseAlpha * (1.0F - ((st + 1) / (float) stacks) * 0.72F);
+
+            for (int sl = 0; sl < slices; sl++) {
+                float th0 = (float) (2.0 * Math.PI * sl / slices);
+                float th1 = (float) (2.0 * Math.PI * (sl + 1) / slices);
+                float u0 = (sl / (float) slices) * 3.0F, u1 = ((sl + 1) / (float) slices) * 3.0F;
+                float x00 = Mth.cos(th0) * r0, z00 = Mth.sin(th0) * r0;
+                float x10 = Mth.cos(th1) * r0, z10 = Mth.sin(th1) * r0;
+                float x11 = Mth.cos(th1) * r1, z11 = Mth.sin(th1) * r1;
+                float x01 = Mth.cos(th0) * r1, z01 = Mth.sin(th0) * r1;
+
+                vc.vertex(m, x00, y0, z00).color(0.86F, 0.97F, 1.0F, a0).uv(u0, vScroll).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+                vc.vertex(m, x10, y0, z10).color(0.86F, 0.97F, 1.0F, a0).uv(u1, vScroll).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+                vc.vertex(m, x11, y1, z11).color(0.92F, 0.99F, 1.0F, a1).uv(u1, vScroll + 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+                vc.vertex(m, x01, y1, z01).color(0.92F, 0.99F, 1.0F, a1).uv(u0, vScroll + 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            }
+        }
     }
 
     private static void emitFlatQuakeQuad(VertexConsumer vc, PoseStack ps, float r, float cr, float cg, float cb, float a) {

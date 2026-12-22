@@ -643,112 +643,136 @@ public final class MaguProceduralMeshes {
     // -------------------------------------------------------------------------
     // 5. VOLCANIC PILLAR & SCULPTED MULTI-TIER MINI VOLCANO ([X] & [R] Punk Hazard)
     // -------------------------------------------------------------------------
+    /**
+     * COT DUNG NHAM PHUN TRAO NANG CAP v5.2 ([X] & [R] Punk Hazard):
+     *  - Loi dung nham dac nong chay (entitySolid) + 4 dai vo da obsidian xoan boc ngoai + tan may tro den!
+     */
     public static void renderVolcanicPillar(PoseStack ps, MultiBufferSource buffers,
                                             float radius, float height, float progress, float timeTicks) {
-        VertexConsumer magmaVc = translucentTex(buffers, TEX_MAGMA_FLOW);
-        VertexConsumer glowVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
-        VertexConsumer auraVc = emissiveGlow(buffers, TEX_MAGMA_AURA);
-        VertexConsumer basaltVc = translucentTex(buffers, TEX_BASALT_CRACKED);
+        VertexConsumer magmaSolid = buffers.getBuffer(RenderType.entitySolid(TEX_MAGMA_FLOW));
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entitySolid(TEX_BASALT_CRACKED));
+        VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_CORE));
+        VertexConsumer swirlRing = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
+        VertexConsumer ashMist = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_ASH_MIST));
 
-        float rise = progress < 0.18F ? progress / 0.18F : 1.0F;
-        float fade = progress > 0.74F ? (1.0F - progress) / 0.26F : 0.96F;
+        float rise = progress < 0.16F ? progress / 0.16F : 1.0F;
+        float fade = progress > 0.74F ? (1.0F - progress) / 0.26F : 1.0F;
         float h = height * rise;
-        float vScroll = -(timeTicks * 0.11F) % 1.0F;
+        if (h <= 0.2F || fade <= 0.05F) return;
+        float vScroll = -(timeTicks * 0.14F) % 1.0F;
+        float rScale = 0.35F + 0.65F * fade;
 
-        // Loi sieu nhiet vang-cam phat sang manh ben trong
-        renderScrollingCylinderY(ps, glowVc, 0.0F, h, radius * 0.62F, radius * 0.42F, 12,
-                1.0F, 0.88F, 0.48F, fade * 0.95F, vScroll * 1.4F, 2.5F);
+        renderScrollingCylinderY(ps, magmaSolid, 0.0F, h, radius * 0.78F * rScale, radius * 0.44F * rScale, 12,
+                1.0F, 0.88F, 0.45F, 1.0F, vScroll * 1.4F, 2.6F);
+        renderScrollingCylinderY(ps, coreVc, 0.0F, h * 0.96F, radius * 1.08F * rScale, radius * 0.68F * rScale, 12,
+                1.0F, 0.56F, 0.14F, fade * 0.62F, vScroll, 2.0F);
 
-        // Lop than nham thach cuon soi go ghe (magma_flow.png)
-        int slices = 7;
-        for (int s = 0; s < slices; s++) {
-            float f0 = s / (float) slices;
-            float f1 = (s + 1) / (float) slices;
-            float y0 = h * f0;
-            float y1 = h * f1;
-            float bulge0 = 1.0F + 0.14F * Mth.sin(timeTicks * 0.45F - s * 1.2F);
-            float bulge1 = 1.0F + 0.14F * Mth.sin(timeTicks * 0.45F - (s + 1) * 1.2F);
-            float r0 = radius * (1.05F - 0.30F * f0) * bulge0;
-            float r1 = radius * (1.05F - 0.30F * f1) * bulge1;
-            ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 9.0F + s * 18.0F));
-            renderScrollingCylinderY(ps, magmaVc, y0, y1, r0, r1, 14,
-                    1.0F, 0.96F, 0.92F, fade * 0.92F, vScroll + f0, 0.6F);
-            ps.popPose();
+        for (int rib = 0; rib < 4; rib++) {
+            float baseA = (float) (Math.PI * 0.5 * rib) + timeTicks * 0.12F;
+            Vec3 prev = null;
+            for (int seg = 0; seg <= 6; seg++) {
+                float f = seg / 6.0F;
+                float a = baseA + f * 3.2F;
+                float rr = radius * (1.08F - 0.38F * f) * rScale;
+                Vec3 pt = new Vec3(Mth.cos(a) * rr, h * f, Mth.sin(a) * rr);
+                if (prev != null) {
+                    renderTaperedLightningSegment(ps, basaltSolid, prev, pt,
+                            radius * 0.18F * rScale, radius * 0.12F * rScale, 0.85F, 0.75F, 0.72F, 1.0F);
+                }
+                prev = pt;
+            }
         }
 
-        // Vong lua boc ngoai phun trao len troi (magma_aura.png)
-        renderScrollingCylinderY(ps, auraVc, 0.0F, h * 1.06F, radius * 1.28F, radius * 0.92F, 16,
-                1.0F, 0.65F, 0.18F, fade * 0.72F, vScroll * 1.8F, 2.0F);
+        ps.pushPose();
+        ps.translate(0, 0.18F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 6.0F));
+        emitFlatQuadBoth(swirlRing, ps, radius * 2.1F * rScale, 1.0F, 0.72F, 0.32F, fade * 0.78F);
+        ps.popPose();
 
-        // Cac tang da bazan den xoay vong len theo cot phun trao + vong mieng phun o chan
-        for (int i = 0; i < 6; i++) {
-            float a = timeTicks * 0.18F + i * 1.047F;
-            float rockY = ((timeTicks * 0.25F + i * 1.9F) % Math.max(1.5F, h));
-            float rockR = radius * (1.08F + 0.15F * Mth.sin(i * 2.1F));
-            ps.pushPose();
-            ps.translate(Mth.cos(a) * rockR, rockY, Mth.sin(a) * rockR);
-            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 12.0F + i * 50F));
-            ps.mulPose(Axis.XP.rotationDegrees(timeTicks * 8.0F));
-            renderTexturedBox(ps, basaltVc, radius * 0.34F, radius * 0.28F, radius * 0.32F,
-                    1.0F, 0.92F, 0.88F, fade, LightTexture.FULL_BRIGHT, i * 0.2F, i * 0.3F);
-            ps.popPose();
-        }
+        ps.pushPose();
+        ps.translate(0, h * 0.94F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(78.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(-timeTicks * 4.0F));
+        emitFlatQuadBoth(ashMist, ps, radius * 2.35F, 1.0F, 1.0F, 1.0F, fade * 0.75F);
+        ps.popPose();
     }
 
     /**
-     * Ngon Nui Lua 3D Da Tang chi tiet cao cho [R] Punk Hazard:
-     *  - 2 tang suon nui da bazan nut go ghe (basalt_cracked.png)
-     *  - Vanh rang nanh da obsidian quanh mieng nui lua
-     *  - 4 dong song dung nham phat sang chay tran xuong suon nui (magma_flow.png scrolling xuong!)
-     *  - Ho nham thach soi trong mieng + cot khoi lua boc len troi!
+     * NUI LUA 3D PUNK HAZARD NANG CAP v5.2:
+     *  - 3 tang da Bazan-Obsidian dac khoi (entitySolid -> tuong phan cuc manh, 0% mo/nhap nhay!).
+     *  - 8 dong song dung nham phat sang chay do xuong suon nui + 10 rang da mieng nui lua.
+     *  - Dai Phun Nham Thach phun trao len troi + 3 Dam May Tro Nui Lua den cuon xoay tren dinh!
      */
     public static void renderMiniVolcano(PoseStack ps, MultiBufferSource buffers,
                                          float baseR, float height, float progress, float timeTicks) {
-        VertexConsumer basaltVc = translucentTex(buffers, TEX_BASALT_CRACKED);
-        VertexConsumer lavaRiverVc = emissiveGlow(buffers, TEX_MAGMA_FLOW);
-        VertexConsumer coreVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
-        VertexConsumer auraVc = emissiveGlow(buffers, TEX_MAGMA_AURA);
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entitySolid(TEX_BASALT_CRACKED));
+        VertexConsumer lavaFlowSolid = buffers.getBuffer(RenderType.entitySolid(TEX_MAGMA_FLOW));
+        VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_CORE));
+        VertexConsumer ashMist = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_ASH_MIST));
+        VertexConsumer swirlRing = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
 
         float grow = progress < 0.08F ? progress / 0.08F : (progress > 0.90F ? (1.0F - progress) / 0.10F : 1.0F);
         float h = height * grow;
         if (h <= 0.25F) return;
-        float downScroll = (timeTicks * 0.045F) % 1.0F;
+        float upScroll = -(timeTicks * 0.12F) % 1.0F;
 
-        // Tang 1: Chan nui rong go ghe (0 -> 45% chieu cao)
-        renderRuggedVolcanoTier(ps, basaltVc, 0.0F, h * 0.45F, baseR * 1.15F, baseR * 0.72F, 12, 1.0F, 0.92F, 0.88F, 1.0F, 11);
-        // Tang 2: Than tren doc dung den mieng nui lua (45% -> 100%)
-        renderRuggedVolcanoTier(ps, basaltVc, h * 0.45F, h, baseR * 0.72F, baseR * 0.38F, 12, 1.0F, 0.92F, 0.88F, 1.0F, 23);
+        // 1) 3 Tang nui lua da Bazan-Obsidian go ghe dac khoi!
+        renderRuggedVolcanoTier(ps, basaltSolid, 0.0F, h * 0.36F, baseR * 1.24F, baseR * 0.86F, 12, 0.82F, 0.72F, 0.68F, 1.0F, 11);
+        renderRuggedVolcanoTier(ps, basaltSolid, h * 0.36F, h * 0.72F, baseR * 0.86F, baseR * 0.56F, 12, 0.90F, 0.78F, 0.74F, 1.0F, 23);
+        renderRuggedVolcanoTier(ps, basaltSolid, h * 0.72F, h, baseR * 0.56F, baseR * 0.36F, 12, 0.96F, 0.82F, 0.76F, 1.0F, 37);
 
-        // 8 Rang da obsidian nhon dung quanh vanh mieng nui lua
-        for (int i = 0; i < 8; i++) {
-            float ang = (float) (2.0 * Math.PI * i / 8.0);
-            float rimR = baseR * 0.39F;
+        // 2) 10 Rang da nui lua nhon dung quanh vanh mieng nui
+        for (int i = 0; i < 10; i++) {
+            float ang = (float) (2.0 * Math.PI * i / 10.0);
+            float rimR = baseR * 0.38F;
             ps.pushPose();
-            ps.translate(Mth.cos(ang) * rimR, h * 0.94F, Mth.sin(ang) * rimR);
+            ps.translate(Mth.cos(ang) * rimR, h * 0.92F, Mth.sin(ang) * rimR);
             ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(-ang)));
-            ps.mulPose(Axis.ZP.rotationDegrees(-16.0F));
-            renderTexturedPyramidSpike(ps, basaltVc, baseR * 0.14F, baseR * (0.28F + (i % 2) * 0.14F), 1.0F, 0.9F, 0.88F, 1.0F, LightTexture.FULL_BRIGHT);
+            ps.mulPose(Axis.ZP.rotationDegrees(-20.0F));
+            renderTexturedPyramidSpike(ps, basaltSolid, baseR * 0.16F, h * (0.20F + (i % 2) * 0.09F), 0.90F, 0.76F, 0.70F, 1.0F);
             ps.popPose();
         }
 
-        // 4 Dong song dung nham phat sang chay tran tu mieng xuong chan nui (cuon UV xuong duoi!)
-        for (int r = 0; r < 4; r++) {
-            float ang = (float) (2.0 * Math.PI * r / 4.0) + 0.35F;
-            ps.pushPose();
-            ps.mulPose(Axis.YP.rotation(ang));
-            renderLavaRiverStrip(ps, lavaRiverVc, baseR * 0.38F, h * 0.97F, baseR * 1.14F, 0.05F, baseR * 0.22F, downScroll);
-            ps.popPose();
+        // 3) 8 Dong song dung nham nong chay do doc theo suon nui!
+        for (int i = 0; i < 8; i++) {
+            float ang = (float) (2.0 * Math.PI * i / 8.0) + 0.18F;
+            float c = Mth.cos(ang), s = Mth.sin(ang);
+            Vec3 topPt = new Vec3(c * baseR * 0.42F, h * 0.95F, s * baseR * 0.42F);
+            Vec3 midPt = new Vec3(c * baseR * 0.76F, h * 0.48F, s * baseR * 0.76F);
+            Vec3 botPt = new Vec3(c * baseR * 1.18F, 0.08F, s * baseR * 1.18F);
+            renderTaperedLightningSegment(ps, lavaFlowSolid, topPt, midPt, baseR * 0.08F, baseR * 0.12F, 1.0F, 0.78F, 0.35F, 1.0F);
+            renderTaperedLightningSegment(ps, lavaFlowSolid, midPt, botPt, baseR * 0.12F, baseR * 0.17F, 1.0F, 0.62F, 0.22F, 1.0F);
         }
 
-        // Ho dung nham soi ruc trong mieng caldera + luong lua phun len troi
-        float pulse = 0.88F + 0.12F * Mth.sin(timeTicks * 0.32F);
+        // 4) Dai Phun Nham Thach phun trao len troi tu mieng nui lua!
+        float pulse = 0.85F + 0.25F * Mth.sin(timeTicks * 0.45F + baseR);
+        float fountH = h * (0.48F + 0.22F * pulse);
+        renderScrollingCylinderY(ps, lavaFlowSolid, h * 0.88F, h + fountH * 0.65F, baseR * 0.28F, baseR * 0.16F, 10,
+                1.0F, 0.86F, 0.44F, 1.0F, upScroll * 1.6F, 1.8F);
+        renderScrollingCylinderY(ps, coreVc, h * 0.90F, h + fountH, baseR * 0.34F, baseR * 0.56F, 12,
+                1.0F, 0.68F, 0.22F, 0.78F, upScroll * 1.2F, 1.4F);
+
+        // 5) Vong lua nong + 3 Dam May Tro Nui Lua den bay cuon len tren mieng nui!
         ps.pushPose();
-        ps.translate(0, h * 0.96F, 0);
-        renderSphere(ps, coreVc, baseR * 0.34F * pulse, 8, 10, 1.0F, 0.82F, 0.35F, 0.96F, LightTexture.FULL_BRIGHT);
-        renderScrollingCylinderY(ps, auraVc, 0.0F, h * 0.45F, baseR * 0.34F, baseR * 0.56F, 12,
-                1.0F, 0.65F, 0.20F, 0.78F, -(timeTicks * 0.08F) % 1.0F, 1.2F);
+        ps.translate(0, h + 0.22F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 3.5F));
+        emitFlatQuadBoth(swirlRing, ps, baseR * 0.78F, 1.0F, 0.72F, 0.35F, 0.62F);
         ps.popPose();
+
+        for (int k = 0; k < 3; k++) {
+            float cyc = ((timeTicks * 0.028F + k * 0.333F) % 1.0F);
+            float py = h + fountH * 0.55F + cyc * (h * 0.75F);
+            float pr = baseR * (0.45F + cyc * 0.85F);
+            float pa = Mth.sin(cyc * (float) Math.PI) * 0.72F;
+            ps.pushPose();
+            ps.translate(Mth.cos(timeTicks * 0.08F + k * 2.1F) * 0.45F, py, Mth.sin(timeTicks * 0.08F + k * 2.1F) * 0.45F);
+            ps.mulPose(Axis.XP.rotationDegrees(72.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 2.0F + k * 60F));
+            emitFlatQuadBoth(ashMist, ps, pr, 1.0F, 1.0F, 1.0F, pa);
+            ps.popPose();
+        }
     }
 
     private static void renderRuggedVolcanoTier(PoseStack ps, VertexConsumer vc, float y0, float y1,
@@ -1144,75 +1168,69 @@ public final class MaguProceduralMeshes {
      *  - 10 dai lua & set Haki do-den xoan oc cuon hut tu vanh ngoai 22 block vao mat bao trung tam.
      *  - Qua cau plasma sieu nhiet o tam phong to ruc chay chuan bi phat no!
      */
+    /**
+     * [R] PUNK HAZARD RECAST PULL VORTEX (Nang cap v5.2 — 0% ong nhua sang trang!):
+     *  - 3 Vong xoan dung nham thu hep (entityTranslucent) + 20 Khoi da/nham thach hut xoay len troi + 14 tia Haki 2-Pass!
+     */
     public static void renderDomainPullVortex(PoseStack ps, MultiBufferSource buffers,
                                               Vec3 center, float progress, float timeTicks) {
-        VertexConsumer auraVc = emissiveGlow(buffers, TEX_MAGMA_AURA);
-        VertexConsumer coreVc = emissiveGlow(buffers, TEX_MAGMA_CORE);
-        VertexConsumer redGlow = emissiveGlow(buffers, TEX_HAKI_GLOW);
+        VertexConsumer swirlRing = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
+        VertexConsumer ashMist = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_ASH_MIST));
+        VertexConsumer magmaSolid = buffers.getBuffer(RenderType.entitySolid(TEX_MAGMA_FLOW));
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entitySolid(TEX_BASALT_CRACKED));
+        VertexConsumer redGlow = buffers.getBuffer(RenderType.eyes(TEX_HAKI_GLOW));
         VertexConsumer blackSolid = solid(buffers);
-
-        float scrollIn = (timeTicks * 0.14F) % 1.0F;
-        float outerR = Mth.lerp(progress, 19.5F, 5.2F);
-        float innerR = Mth.lerp(progress, 9.5F, 2.2F);
 
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
 
-        // 1) 3 lop phieu loc xoai lua thu hep xoay cuc nhanh quanh mat bao
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * (16.0F + progress * 20.0F)));
-        renderScrollingCylinderY(ps, auraVc, 0.1F, 9.5F + progress * 5.0F, outerR * 0.45F, outerR, 24,
-                1.0F, 0.56F, 0.14F, 0.62F, scrollIn, 1.8F);
-        ps.popPose();
-
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(-timeTicks * (22.0F + progress * 24.0F)));
-        renderScrollingCylinderY(ps, auraVc, 0.1F, 12.5F + progress * 6.5F, innerR * 0.42F, innerR * 1.15F, 20,
-                1.0F, 0.78F, 0.28F, 0.78F, scrollIn * 1.4F, 2.0F);
-        ps.popPose();
-
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 32.0F));
-        renderScrollingCylinderY(ps, coreVc, 0.1F, 15.0F + progress * 7.5F, 1.1F + progress * 1.5F, 3.2F + progress * 2.4F, 16,
-                1.0F, 0.92F, 0.55F, 0.85F, -scrollIn * 1.8F, 2.2F);
-        ps.popPose();
-
-        // 2) Loi plasma nen nhiet ruc sang ngay trung tam mat bao
-        float orbR = 1.1F + progress * 2.8F + 0.25F * Mth.sin(timeTicks * 0.9F);
-        ps.pushPose();
-        ps.translate(0, 1.65, 0);
-        renderSphere(ps, redGlow, orbR * 1.45F, 10, 14, 1.0F, 0.12F, 0.08F, 0.55F, LightTexture.FULL_BRIGHT);
-        renderSphere(ps, coreVc, orbR, 10, 14, 1.0F, 0.92F, 0.55F, 0.95F, LightTexture.FULL_BRIGHT);
-        ps.popPose();
-
-        ps.popPose();
-
-        // 3) 10 dai lua / set Haki xoan oc cuon hut tu bien 21 block vao tam!
-        int streams = 10;
-        for (int s = 0; s < streams; s++) {
-            double baseAng = (Math.PI * 2.0 * s) / streams + timeTicks * 0.18;
-            Vec3 prev = null;
-            int segs = 7;
-            for (int k = 0; k <= segs; k++) {
-                float f = k / (float) segs; // 0 (ngoai ria) -> 1 (trung tam)
-                double r = Mth.lerp(f, 21.5 * (1.0 - progress * 0.45), 1.0);
-                double swirlAng = baseAng + f * 2.2;
-                double y = 0.5 + (1.0 - f) * 1.2 + Math.sin(f * Math.PI) * (2.5 + progress * 3.0);
-                Vec3 pt = center.add(Math.cos(swirlAng) * r, y, Math.sin(swirlAng) * r);
-                if (prev != null) {
-                    float w = 0.28F * (0.45F + f * 0.65F);
-                    if (s % 2 == 0) {
-                        renderTaperedLightningSegment(ps, coreVc, prev, pt, w, w * 0.85F, 1.0F, 0.65F, 0.18F, 0.82F);
-                    } else {
-                        renderTaperedLightningSegment(ps, redGlow, prev, pt, w * 1.4F, w * 1.2F, 1.0F, 0.04F, 0.16F, 0.88F);
-                        renderTaperedLightningSegment(ps, blackSolid, prev, pt, w * 0.45F, w * 0.40F, 0.02F, 0.0F, 0.03F, 1.0F);
-                    }
-                }
-                prev = pt;
-            }
+        for (int k = 0; k < 3; k++) {
+            float r = Mth.lerp(progress, 21.0F - k * 5.0F, 4.5F + k * 1.8F);
+            ps.pushPose();
+            ps.translate(0, 0.22F + k * 0.55F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * (k % 2 == 0 ? 1 : -1) * (8.0F + progress * 14.0F)));
+            emitFlatQuadBoth(swirlRing, ps, r, 1.0F, 0.80F - k * 0.12F, 0.45F, 0.78F);
+            ps.popPose();
         }
-    }
 
+        float coreR = 1.4F + progress * 2.4F;
+        renderScrollingCylinderY(ps, magmaSolid, 0.0F, 14.0F + progress * 10.0F, coreR, coreR * 0.55F, 12,
+                1.0F, 0.85F, 0.42F, 1.0F, -(timeTicks * 0.18F) % 1.0F, 2.5F);
+
+        for (int i = 0; i < 20; i++) {
+            float cyc = ((timeTicks * 0.055F + i * 0.13F) % 1.0F);
+            float ang = (float) (2.0 * Math.PI * i / 20.0) + cyc * 5.0F;
+            float r = (1.0F - cyc) * 16.0F + coreR;
+            float y = 0.5F + cyc * 15.0F;
+            float sz = (0.55F + (i % 3) * 0.25F) * Mth.sin(cyc * (float) Math.PI);
+            if (sz <= 0.05F) continue;
+            ps.pushPose();
+            ps.translate(Mth.cos(ang) * r, y, Mth.sin(ang) * r);
+            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 16.0F + i * 33F));
+            ps.mulPose(Axis.XP.rotationDegrees(timeTicks * 12.0F + i * 21F));
+            renderBox(ps, (i % 2 == 0) ? basaltSolid : magmaSolid, sz, sz, sz, 1.0F, 0.88F, 0.75F, 1.0F, LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
+
+        for (int b = 0; b < 14; b++) {
+            float a = (float) (2.0 * Math.PI * b / 14.0) + timeTicks * 0.14F;
+            Vec3 p0 = new Vec3(Mth.cos(a) * (coreR + 3.5F), 0.4F, Mth.sin(a) * (coreR + 3.5F));
+            Vec3 p1 = new Vec3(Mth.cos(a + 0.6F) * (coreR + 1.5F), 6.0F + (b % 3) * 2.5F, Mth.sin(a + 0.6F) * (coreR + 1.5F));
+            Vec3 p2 = new Vec3(Mth.cos(a + 1.2F) * coreR, 12.0F + progress * 6.0F, Mth.sin(a + 1.2F) * coreR);
+            renderTaperedLightningSegment(ps, redGlow, p0, p1, 0.34F, 0.26F, 1.0F, 0.06F, 0.16F, 0.82F);
+            renderTaperedLightningSegment(ps, redGlow, p1, p2, 0.26F, 0.14F, 1.0F, 0.06F, 0.16F, 0.82F);
+            renderTaperedLightningSegment(ps, blackSolid, p0, p1, 0.15F, 0.11F, 0.02F, 0.01F, 0.02F, 1.0F);
+            renderTaperedLightningSegment(ps, blackSolid, p1, p2, 0.11F, 0.06F, 0.02F, 0.01F, 0.02F, 1.0F);
+        }
+
+        ps.pushPose();
+        ps.translate(0, 0.35F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        emitFlatQuadBoth(ashMist, ps, Mth.lerp(progress, 18.0F, 8.0F), 1.0F, 1.0F, 1.0F, 0.58F);
+        ps.popPose();
+        ps.popPose();
+    }
 
     /**
      * Hieu ung kich no nhiet Thermal Ignition (+20% dame combo lua / superheat vung dung nham):

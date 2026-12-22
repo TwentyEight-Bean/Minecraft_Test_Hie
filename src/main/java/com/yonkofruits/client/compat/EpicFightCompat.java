@@ -8,37 +8,50 @@ import com.hiefruit.capability.IHieData;
 import com.hiefruit.registry.HieItems;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
+import com.mojang.logging.LogUtils;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
+import org.slf4j.Logger;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Tich hop Hoat Anh Khung Xuong Thuc Su cho Epic Fight 20.14.17 (Soft Dependency — 0 hard imports, 0% crash khi khong cai!):
- *  - Quet & cache toan bo StaticAnimation / AssetAccessor tu yesman.epicfight.gameasset.Animations 1 lan duy nhat luc init.
- *  - Tu dong phat animation chuan Epic Fight tren bo xuong Battle Mode cho toan bo M1, Z, X, C, G, V, R, F & Vu Khi cua Magu, Gura, Hie!
- *  - Giu tinh tuong thich 100% voi CustomPlayerModels & PlayerAnimator o Mining Mode (HumanoidModelMixin chi nhuong xuong khi Battle Mode ON).
+ * Tich hop Hoat Anh Khung Xuong cho Epic Fight 20.14.17 (Forge 1.20.1 — Soft Dependency 100%):
+ *  - Co log chan doan ro rang bang SLF4J (khong nuot loi im lang!), kem rate-limit tranh spam console.
+ *  - Ho tro dong thoi ca 2 kieu signature tren Epic Fight 20.9 - 20.14.17:
+ *      + Animator.playAnimation(AssetAccessor<? extends StaticAnimation>, float)
+ *      + Animator.playAnimation(StaticAnimation, float) (tu dong unwrap AssetAccessor.get() neu can!)
  */
 public final class EpicFightCompat {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final long WARN_RATE_LIMIT_MS = 5000L;
+
     private static boolean initialized = false;
     private static boolean loaded = false;
+    private static boolean animCacheScannedLate = false;
 
     private static Class<?> playerPatchClass = null;
+    private static Class<?> assetAccessorClass = null;
+    private static Class<?> staticAnimationClass = null;
+
     private static Method getEntityPatchMethod = null;
     private static Method isBattleModeMethod = null;
     private static Method getAnimatorMethod = null;
-    private static Method playAnimationMethod = null;
+    private static Method playAnimationAccessorMethod = null;
+    private static Method playAnimationStaticMethod = null;
+    private static Method accessorGetMethod = null;
 
-    // Cache ten field -> Object (StaticAnimation hoac AssetAccessor<StaticAnimation> trong Epic Fight 20.14.x)
     private static final Map<String, Object> ANIM_CACHE = new HashMap<>();
-    // Theo doi trang thai chieu cuoi cung cua moi player de phat animation dung luc chuyen pha (khong spam moi tick!)
     private static final Map<Integer, String> LAST_PLAYED_STATE = new HashMap<>();
+    private static final Map<String, Long> LAST_WARN_TIME = new HashMap<>();
 
     private EpicFightCompat() {}
 
@@ -46,50 +59,132 @@ public final class EpicFightCompat {
         if (initialized) return;
         initialized = true;
         loaded = ModList.get().isLoaded("epicfight");
-        if (!loaded) return;
+        if (!loaded) {
+            LOGGER.info("[YonkoFruits][EpicFight] Epic Fight mod not installed; running in standalone vanilla/mixin animation mode.");
+            return;
+        }
 
+        // 1) Resolve EpicFightCapabilities & PlayerPatch
         try {
             Class<?> capsClass = Class.forName("yesman.epicfight.world.capabilities.EpicFightCapabilities");
             getEntityPatchMethod = capsClass.getMethod("getEntityPatch", Entity.class, Class.class);
+        } catch (Throwable t) {
+            LOGGER.warn("[YonkoFruits][EpicFight] Failed to resolve EpicFightCapabilities.getEntityPatch(Entity, Class)", t);
+        }
+
+        try {
             playerPatchClass = Class.forName("yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch");
             isBattleModeMethod = playerPatchClass.getMethod("isBattleMode");
-
-            // Tim getAnimator() tren LivingEntityPatch (cha cua PlayerPatch)
             getAnimatorMethod = playerPatchClass.getMethod("getAnimator");
+        } catch (Throwable t) {
+            LOGGER.warn("[YonkoFruits][EpicFight] Failed to resolve PlayerPatch / isBattleMode / getAnimator", t);
+        }
 
-            // Quet toan bo StaticAnimation / AssetAccessor trong yesman.epicfight.gameasset.Animations
-            Class<?> animsClass = Class.forName("yesman.epicfight.gameasset.Animations");
-            for (Field f : animsClass.getFields()) {
-                try {
-                    Object val = f.get(null);
-                    if (val != null) {
-                        ANIM_CACHE.put(f.getName().toUpperCase(Locale.ROOT), val);
-                    }
-                } catch (Throwable ignored) {}
-            }
+        // 2) Resolve AssetAccessor & StaticAnimation types (Epic Fight 20.14.17)
+        try {
+            assetAccessorClass = Class.forName("yesman.epicfight.api.asset.AssetAccessor");
+            accessorGetMethod = assetAccessorClass.getMethod("get");
+        } catch (Throwable t) {
+            LOGGER.warn("[YonkoFruits][EpicFight] AssetAccessor class not found (may be older Epic Fight build): {}", t.toString());
+        }
 
-            // Tim overload playAnimation(AssetAccessor/StaticAnimation, float) tren Animator
+        try {
+            staticAnimationClass = Class.forName("yesman.epicfight.api.animation.types.StaticAnimation");
+        } catch (Throwable t) {
+            LOGGER.warn("[YonkoFruits][EpicFight] StaticAnimation class not found: {}", t.toString());
+        }
+
+        // 3) Scan Animations fields (both AssetAccessor<StaticAnimation> and StaticAnimation)
+        scanAnimationsClass();
+
+        // 4) Resolve Animator.playAnimation overloads (check both AssetAccessor and StaticAnimation params!)
+        if (getAnimatorMethod != null) {
             Class<?> animatorClass = getAnimatorMethod.getReturnType();
-            for (Method meth : animatorClass.getMethods()) {
-                if (!meth.getName().equals("playAnimation")) continue;
-                Class<?>[] params = meth.getParameterTypes();
-                if (params.length == 2 && params[1] == float.class) {
-                    if (!ANIM_CACHE.isEmpty()) {
-                        Object sample = ANIM_CACHE.values().iterator().next();
-                        if (params[0].isInstance(sample)) {
-                            playAnimationMethod = meth;
-                            break;
-                        }
-                    }
-                    if (playAnimationMethod == null) {
-                        playAnimationMethod = meth;
-                    }
+            resolveAnimatorPlayMethods(animatorClass);
+            if (playAnimationAccessorMethod == null && playAnimationStaticMethod == null) {
+                try {
+                    Class<?> clientAnimator = Class.forName("yesman.epicfight.api.client.animation.ClientAnimator");
+                    resolveAnimatorPlayMethods(clientAnimator);
+                } catch (Throwable t) {
+                    LOGGER.warn("[YonkoFruits][EpicFight] Failed to inspect ClientAnimator playAnimation overloads", t);
                 }
             }
-        } catch (Throwable ignored) {
-            getEntityPatchMethod = null;
-            isBattleModeMethod = null;
-            playAnimationMethod = null;
+        }
+
+        String sampleType = ANIM_CACHE.isEmpty() ? "NONE" : ANIM_CACHE.values().iterator().next().getClass().getName();
+        LOGGER.info(
+                "[YonkoFruits][EpicFight] Init summary: loaded={}, playerPatchFound={}, isBattleModeFound={}, animCacheSize={}, sampleAnimType={}, playAnimAccessor={}, playAnimStatic={}",
+                loaded,
+                playerPatchClass != null && getEntityPatchMethod != null,
+                isBattleModeMethod != null,
+                ANIM_CACHE.size(),
+                sampleType,
+                formatMethod(playAnimationAccessorMethod),
+                formatMethod(playAnimationStaticMethod)
+        );
+    }
+
+    private static void scanAnimationsClass() {
+        ANIM_CACHE.clear();
+        try {
+            Class<?> animsClass = Class.forName("yesman.epicfight.gameasset.Animations");
+            for (Field f : animsClass.getFields()) {
+                if (!Modifier.isStatic(f.getModifiers())) continue;
+                try {
+                    Object val = f.get(null);
+                    if (val == null) continue;
+                    boolean isAcc = assetAccessorClass != null && assetAccessorClass.isInstance(val);
+                    boolean isStatic = staticAnimationClass != null && staticAnimationClass.isInstance(val);
+                    if (isAcc || isStatic || val.getClass().getName().toLowerCase(Locale.ROOT).contains("anim")) {
+                        ANIM_CACHE.put(f.getName().toUpperCase(Locale.ROOT), val);
+                    }
+                } catch (Throwable t) {
+                    warnRateLimited("scan_field_" + f.getName(),
+                            "[YonkoFruits][EpicFight] Failed reading Animations." + f.getName() + ": " + t);
+                }
+            }
+        } catch (Throwable t) {
+            LOGGER.warn("[YonkoFruits][EpicFight] Failed to scan yesman.epicfight.gameasset.Animations", t);
+        }
+    }
+
+    private static void resolveAnimatorPlayMethods(Class<?> animatorClass) {
+        StringBuilder foundSignatures = new StringBuilder();
+        for (Method meth : animatorClass.getMethods()) {
+            if (!meth.getName().equals("playAnimation")) continue;
+            Class<?>[] params = meth.getParameterTypes();
+            foundSignatures.append(meth.getName()).append("(").append(Arrays.toString(params)).append("); ");
+            if (params.length != 2 || params[1] != float.class) continue;
+
+            if (assetAccessorClass != null && params[0].isAssignableFrom(assetAccessorClass)) {
+                playAnimationAccessorMethod = meth;
+            } else if (staticAnimationClass != null && params[0].isAssignableFrom(staticAnimationClass)) {
+                playAnimationStaticMethod = meth;
+            } else if (params[0].getSimpleName().contains("Accessor")) {
+                playAnimationAccessorMethod = meth;
+            } else if (params[0].getSimpleName().contains("Animation")) {
+                playAnimationStaticMethod = meth;
+            }
+        }
+        if (playAnimationAccessorMethod == null && playAnimationStaticMethod == null) {
+            LOGGER.warn("[YonkoFruits][EpicFight] No matching 2-arg playAnimation(..., float) found on {}. Available overloads: {}",
+                    animatorClass.getName(), foundSignatures.toString());
+        }
+    }
+
+    private static String formatMethod(Method m) {
+        if (m == null) return "NULL";
+        return m.getDeclaringClass().getSimpleName() + "." + m.getName() + "("
+                + Arrays.stream(m.getParameterTypes()).map(Class::getSimpleName).reduce((a, b) -> a + ", " + b).orElse("")
+                + ")";
+    }
+
+    private static void warnRateLimited(String key, String message) {
+        long now = System.currentTimeMillis();
+        Long prev = LAST_WARN_TIME.get(key);
+        if (prev == null || (now - prev) >= WARN_RATE_LIMIT_MS) {
+            LAST_WARN_TIME.put(key, now);
+            LOGGER.warn(message);
         }
     }
 
@@ -107,7 +202,9 @@ public final class EpicFightCompat {
             if (patch != null) {
                 return Boolean.TRUE.equals(isBattleModeMethod.invoke(patch));
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            warnRateLimited("battle_mode_err", "[YonkoFruits][EpicFight] isInBattleMode reflection error: " + t);
+        }
         return false;
     }
 
@@ -116,34 +213,75 @@ public final class EpicFightCompat {
     }
 
     /**
-     * Phat 1 hoat anh thuc su tren khung xuong Epic Fight (tim theo danh sach uu tien ten animation -> keyword fallback!).
+     * Phat hoat anh thuc su tren khung xuong Epic Fight 20.14.17:
+     *  - Uu tien goi playAnimation(AssetAccessor, float) neu animObj la AssetAccessor;
+     *  - Neu chi co overload playAnimation(StaticAnimation, float) thi tu dong goi accessor.get() de unwrap!
+     *  - Log 1 dong canh bao co rate-limit (5s) neu tim khong ra animation hoac goi that bai.
      */
     public static boolean playSkillAnimation(Player player, float transitionTime, String... preferredNames) {
-        if (!isInBattleMode(player) || getAnimatorMethod == null || playAnimationMethod == null || ANIM_CACHE.isEmpty()) {
+        if (!isInBattleMode(player) || getAnimatorMethod == null) {
             return false;
         }
+        if (ANIM_CACHE.isEmpty() && !animCacheScannedLate) {
+            animCacheScannedLate = true;
+            scanAnimationsClass();
+            LOGGER.info("[YonkoFruits][EpicFight] Late animation re-scan complete: animCacheSize={}", ANIM_CACHE.size());
+        }
+        if (playAnimationAccessorMethod == null && playAnimationStaticMethod == null) {
+            warnRateLimited("no_play_method", "[YonkoFruits][EpicFight] Cannot play animation: no Animator.playAnimation method resolved.");
+            return false;
+        }
+
         Object animObj = resolveAnimation(preferredNames);
-        if (animObj == null) return false;
+        if (animObj == null) {
+            warnRateLimited("missing_anim_" + String.join("_", preferredNames),
+                    "[YonkoFruits][EpicFight] Animation not found in ANIM_CACHE (size=" + ANIM_CACHE.size()
+                            + ") for candidates=" + Arrays.toString(preferredNames));
+            return false;
+        }
+
         try {
             Object patch = getEntityPatchMethod.invoke(null, player, playerPatchClass);
             if (patch == null) return false;
             Object animator = getAnimatorMethod.invoke(patch);
             if (animator == null) return false;
-            if (playAnimationMethod.getParameterTypes()[0].isInstance(animObj)) {
-                playAnimationMethod.invoke(animator, animObj, transitionTime);
+
+            // 1) Direct AssetAccessor overload (standard in Epic Fight 20.14.17!)
+            if (playAnimationAccessorMethod != null && playAnimationAccessorMethod.getParameterTypes()[0].isInstance(animObj)) {
+                playAnimationAccessorMethod.invoke(animator, animObj, transitionTime);
                 return true;
             }
-        } catch (Throwable ignored) {}
+            // 2) Direct StaticAnimation overload
+            if (playAnimationStaticMethod != null && playAnimationStaticMethod.getParameterTypes()[0].isInstance(animObj)) {
+                playAnimationStaticMethod.invoke(animator, animObj, transitionTime);
+                return true;
+            }
+            // 3) Unwrap AssetAccessor.get() -> StaticAnimation overload
+            if (playAnimationStaticMethod != null && accessorGetMethod != null && assetAccessorClass != null && assetAccessorClass.isInstance(animObj)) {
+                Object unwrapped = accessorGetMethod.invoke(animObj);
+                if (unwrapped != null && playAnimationStaticMethod.getParameterTypes()[0].isInstance(unwrapped)) {
+                    playAnimationStaticMethod.invoke(animator, unwrapped, transitionTime);
+                    return true;
+                }
+            }
+
+            warnRateLimited("type_mismatch_" + animObj.getClass().getSimpleName(),
+                    "[YonkoFruits][EpicFight] playAnimation parameter mismatch: animObj=" + animObj.getClass().getName()
+                            + ", animator=" + animator.getClass().getName()
+                            + ", accessorMethod=" + formatMethod(playAnimationAccessorMethod)
+                            + ", staticMethod=" + formatMethod(playAnimationStaticMethod));
+        } catch (Throwable t) {
+            warnRateLimited("invoke_fail_" + (preferredNames.length > 0 ? preferredNames[0] : "unknown"),
+                    "[YonkoFruits][EpicFight] playAnimation invocation failed for " + Arrays.toString(preferredNames) + ": " + t);
+        }
         return false;
     }
 
     private static Object resolveAnimation(String... names) {
-        // 1) Tim chinh xac ten field
         for (String name : names) {
             Object exact = ANIM_CACHE.get(name.toUpperCase(Locale.ROOT));
             if (exact != null) return exact;
         }
-        // 2) Fallback tim theo tu khoa (ben vung qua moi ban cap nhat 20.14.x!)
         for (String name : names) {
             String key = name.toUpperCase(Locale.ROOT);
             for (Map.Entry<String, Object> e : ANIM_CACHE.entrySet()) {
@@ -153,10 +291,6 @@ public final class EpicFightCompat {
         return null;
     }
 
-    /**
-     * Theo doi trang thai ky nang cua tung Player moi client tick ->
-     * Tu dong kich hoat dung hoat anh khung xuong Epic Fight cho ca 3 Trai (Magu, Gura, Hie) khi o Battle Mode!
-     */
     public static void tickPlayerBattleAnimations(Player player) {
         if (!isInBattleMode(player)) {
             LAST_PLAYED_STATE.remove(player.getId());
@@ -169,52 +303,43 @@ public final class EpicFightCompat {
         LAST_PLAYED_STATE.put(player.getId(), stateKey);
         if (stateKey.equals("IDLE")) return;
 
-        // Anh xa chinh xac tung pha chieu -> bo animation chien dau cua Epic Fight 20.14.17!
         switch (stateKey) {
-            // --- M1 COMBOS ---
             case "MAGU_M1_1", "GURA_M1_1", "HIE_M1_1" -> playSkillAnimation(player, 0.05F, "FIST_AUTO1", "SWORD_AUTO1");
             case "MAGU_M1_2", "GURA_M1_2", "HIE_M1_2" -> playSkillAnimation(player, 0.05F, "FIST_AUTO2", "SWORD_AUTO2");
             case "MAGU_M1_3", "GURA_M1_3", "HIE_M1_3" -> playSkillAnimation(player, 0.05F, "FIST_AUTO3", "SWORD_AUTO3");
-            case "SABER_M1_1" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO1", "KATANA_AUTO1", "LONGSWORD_AUTO1");
-            case "SABER_M1_2" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO2", "KATANA_AUTO2", "LONGSWORD_AUTO2");
-            case "SABER_M1_3" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO3", "KATANA_AUTO3", "SWEEPING_EDGE");
+            case "SABER_M1_1" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO1", "UCHIGATANA_AUTO1", "LONGSWORD_AUTO1");
+            case "SABER_M1_2" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO2", "UCHIGATANA_AUTO2", "LONGSWORD_AUTO2");
+            case "SABER_M1_3" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO3", "UCHIGATANA_AUTO3", "SWEEPING_EDGE");
             case "BISENTO_M1_1" -> playSkillAnimation(player, 0.06F, "SPEAR_TWOHAND_AUTO1", "SPEAR_ONEHAND_AUTO", "LONGSWORD_AUTO1");
             case "BISENTO_M1_2" -> playSkillAnimation(player, 0.06F, "SPEAR_TWOHAND_AUTO2", "SWEEPING_EDGE", "LONGSWORD_AUTO2");
             case "BISENTO_M1_3" -> playSkillAnimation(player, 0.06F, "THE_GUILLOTINE", "SPEAR_TWOHAND_AIR_SLASH", "GREATSWORD_AUTO1");
 
-            // --- SLOT 1 [Z]: CHARGE & PUNCH/BARRAGE ---
             case "MAGU_Z_CHARGE", "GURA_Z_CHARGE", "HIE_Z_CHARGE" ->
                     playSkillAnimation(player, 0.12F, "BIPED_CHARGE", "FIST_AIR_SLASH", "BIPED_HOLD_SPEAR");
             case "GURA_Z_STRIKE", "HIE_Z_BARRAGE" ->
                     playSkillAnimation(player, 0.06F, "FIST_DASH", "RUSHING_TEMPO1", "SPEAR_DASH");
 
-            // --- SLOT 2 [X]: ERUPTION / RUPTURE / PHEASANT ---
             case "HIE_X_CAST" -> playSkillAnimation(player, 0.08F, "HEARTPIERCER", "SPEAR_DASH", "FIST_DASH");
             case "GURA_X_RUPTURE" -> playSkillAnimation(player, 0.06F, "METEOR_SLAM", "FIST_AUTO3", "BIPED_LANDING");
 
-            // --- SLOT 3 [C]: HOUND / CLAMP / CAPSULE ---
             case "MAGU_C_CHARGE", "GURA_C_CLAMP" -> playSkillAnimation(player, 0.10F, "BIPED_HOLD_GREATSWORD", "FIST_DASH", "SWEEPING_EDGE");
             case "MAGU_C_BITE" -> playSkillAnimation(player, 0.05F, "FIST_AUTO3", "RUSHING_TEMPO3", "THE_GUILLOTINE");
 
-            // --- SLOT 4 [G]: CONQUEROR'S HAKI ---
             case "MAGU_G_WINDUP", "GURA_G_WINDUP", "HIE_G_WINDUP" ->
                     playSkillAnimation(player, 0.10F, "THE_GUILLOTINE", "BIPED_HOLD_TACHI", "FIST_AUTO2");
             case "MAGU_G_STRIKE", "GURA_G_STRIKE", "HIE_G_STRIKE" ->
                     playSkillAnimation(player, 0.04F, "BLADE_RUSH_FINALE", "FIST_DASH", "SWEEPING_EDGE");
 
-            // --- SLOT 5 [V]: METEOR / TSUNAMI / GLACIAL METEOR ---
             case "MAGU_V_STORM", "GURA_V_TSUNAMI", "HIE_V_GATHER" ->
                     playSkillAnimation(player, 0.12F, "BIPED_CAST_SPELL", "BIPED_HOLD_GREATSWORD", "BIPED_JUMP");
             case "HIE_V_THROW" ->
                     playSkillAnimation(player, 0.06F, "METEOR_SLAM", "THE_GUILLOTINE", "FIST_AIR_SLASH");
 
-            // --- SLOT 6 [R]: ULTIMATES (PUNK HAZARD / SHIMA YURASHI / ICE AGE) ---
             case "MAGU_R_CAST", "GURA_R_LEAP", "HIE_R_CAST" ->
                     playSkillAnimation(player, 0.10F, "DEMOLITION_LEAP_CHARGING", "BIPED_KNEEL", "BIPED_CAST_SPELL");
             case "MAGU_R_PULL", "GURA_R_SLAM", "HIE_R_DRILL" ->
                     playSkillAnimation(player, 0.06F, "METEOR_SLAM", "DEMOLITION_LEAP", "THE_GUILLOTINE");
 
-            // --- SLOT 7 [F]: MOBILITY (SURGE / SOVEREIGN'S LEAP / SLIPSTREAM) ---
             case "GURA_F_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
             case "GURA_F_DIVE"  -> playSkillAnimation(player, 0.05F, "METEOR_SLAM", "FIST_AIR_SLASH", "SPEAR_TWOHAND_AIR_SLASH");
             case "MAGU_F_SURGE", "HIE_F_GLIDE" -> playSkillAnimation(player, 0.12F, "BIPED_FLYING", "BIPED_RUN", "BIPED_FALL");

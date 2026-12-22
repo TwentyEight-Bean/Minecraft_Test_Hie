@@ -36,7 +36,6 @@ public interface IGuraData {
     int getCdV();  void setCdV(int t);
     int getCdR();  void setCdR(int t);
     int getCdF();  void setCdF(int t);
-    int getCdBisento(); void setCdBisento(int t);
     int getCdCounter(); void setCdCounter(int t);
 
     // [M1] Heavy Combo 3 nhip + animation
