@@ -273,7 +273,7 @@ public final class MaguClientVfxState {
         }
         if (negativeFrameTicks > 0) {
             negativeFrameTicks--;
-            if (negativeFrameTicks <= 0 || System.currentTimeMillis() >= negativeFrameEndMs) {
+            if (negativeFrameTicks <= 0 || System.currentTimeMillis() >= sakugaEndMs) {
                 negativeFrameTicks = 0;
                 sakugaStartMs = 0L;
         sakugaEndMs = 0L;
