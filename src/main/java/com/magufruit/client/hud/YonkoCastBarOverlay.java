@@ -173,7 +173,7 @@ public final class YonkoCastBarOverlay {
                         0xFF26B9DE, 0xFF0A5C85, 0xFF8EF0FF, 0xFFB8F2FF);
             }
         }
-        var hieOpt = player.getCapability(HieDataProvider.HIE_DATA).resolve();
+        var hieOpt = mc.player.getCapability(HieDataProvider.HIE_DATA).resolve();
         if (hieOpt.isPresent() && hieOpt.get().hasFruit()) {
             IHieData h = hieOpt.get();
             if (h.isChargingZ()) {
