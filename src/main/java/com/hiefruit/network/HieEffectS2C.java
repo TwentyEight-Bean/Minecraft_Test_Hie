@@ -9,17 +9,16 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public class HieEffectS2C {
-    public static final int FX_ICE_SLASH_4X4 = 1;
-    public static final int FX_EROSION_CLOUD = 2;
-    public static final int FX_GROUND_CRESCENT = 3;
-    public static final int FX_SHATTER_BURST = 4;
-    public static final int FX_HAKI_FROST_BURST = 5;
-    public static final int FX_ICE_AGE_WAVE = 6;
+    public static final int FX_ICE_SLASH_4X4 = 1;       // Flipbook 4x4 chem Ice Saber
+    public static final int FX_EROSION_CLOUD = 2;       // Khoi lanh & suong bang tan mem (Layer 6)
+    public static final int FX_GROUND_CRESCENT = 3;     // Vong song luoi liem bam mat dat
+    public static final int FX_SHATTER_BURST = 4;       // Vo tinh the 3D nhanh
+    public static final int FX_HAKI_FROST_BURST = 5;    // Haki Ba Vuong 2-Pass gon sac (radius ~9.5b)
+    public static final int FX_ICE_AGE_WAVE = 6;        // Lan toa Ky Bang Ha + Blizzard Sky
     public static final int FX_CAMERA_SHAKE = 7;
     public static final int FX_PLAYER_VELOCITY = 8;
-    public static final int FX_GLACIER_PILLAR = 9;      // Cot bang dong cuc khong lo (28..36b) cho [G] & [R]!
-    public static final int FX_SKATE_FIN_TRAIL = 10;
-    public static final int FX_ICE_AGE_CATACLYSM = 11;  // Dai No Ky Bang Ha doc ban (Prismatic Cryo Shock-Lens + Cathedral Shatter!)    // Vay bang 3D nhap nho moc sau chan luc luot [F]!
+    public static final int FX_LAYERED_EXPLOSION = 9;   // HE THONG NO BANG 6 LOP CHUAN REFERENCE (Core -> Inner Ring -> Shards -> Radial Blocks -> Outer Ring -> Frost Mist & Snowflakes!)
+    public static final int FX_ICE_AGE_CATACLYSM = 10;  // Dai No 6 Lop Cap Do Lanh Dia [R]!
 
     public final int effectType;
     public final double x, y, z;

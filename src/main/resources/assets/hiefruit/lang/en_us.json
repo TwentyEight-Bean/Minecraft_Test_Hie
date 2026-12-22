@@ -13,5 +13,6 @@
   "entity.hiefruit.hie_projectile": "Glacial Construct",
   "entity.hiefruit.hie_prison": "Ice Time Prison",
   "entity.hiefruit.hie_spire": "Glacier Spire",
-  "entity.hiefruit.hie_debris": "Shattered Ice Shard"
+  "entity.hiefruit.hie_debris": "Shattered Ice Shard",
+  "key.hiefruit.hie_saber": "[H] Summon / Dismiss Ice Saber 2.0"
 }

@@ -69,13 +69,18 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                 return;
             } else if (d.getMeteorPhase() == 2) {
                 int mt = d.getMeteorTicks();
-                if (mt < 9) {
-                    this.rightArm.xRot = -2.95F;
-                    this.leftArm.xRot = -2.95F;
-                    this.rightLeg.xRot = -0.45F;
-                    this.leftLeg.xRot = 0.35F;
+                if (mt < 29) {
+                    // Nhay len & khung 1.0s tren khong trung, 2 tay nang cao rung nen qua cau bang lan cuoi!
+                    float vib = mt >= 9 ? Mth.sin(ageInTicks * 2.6F) * 0.07F : 0.0F;
+                    this.rightArm.xRot = -2.95F + vib;
+                    this.leftArm.xRot = -2.95F - vib;
+                    this.rightArm.zRot = 0.25F;
+                    this.leftArm.zRot = -0.25F;
+                    this.rightLeg.xRot = -0.42F;
+                    this.leftLeg.xRot = 0.32F;
+                    this.head.xRot = -0.25F;
                 } else {
-                    float p = Mth.clamp((mt - 8) / 5.0F, 0.0F, 1.0F);
+                    float p = Mth.clamp((mt - 28) / 5.0F, 0.0F, 1.0F);
                     this.rightArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
                     this.leftArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
                     this.body.xRot = 0.38F * p;

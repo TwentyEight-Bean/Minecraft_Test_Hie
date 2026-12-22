@@ -23,7 +23,7 @@ public final class HieClientPacketHandler {
             d.setAbsoluteZero(m.absoluteZero);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
             d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV);
-            d.setCdR(m.cdR); d.setCdF(m.cdF);
+            d.setCdR(m.cdR); d.setCdF(m.cdF); d.setCdSaber(m.cdSaber);
             d.setCdReflex(m.cdReflex); d.setReflexFlashTicks(m.reflexFlashTicks);
             d.setM1Combo(m.m1Combo); d.setM1AnimTicks(m.m1AnimTicks);
             d.setChargingZ(m.chargingZ); d.setPartisanOvercharged(m.partisanOvercharged);

@@ -148,9 +148,7 @@ public class HiePrisonEntity extends Entity {
      */
     public void triggerComboShatter(ServerLevel sl, ServerPlayer breaker, LivingEntity victim, float bonusDamage) {
         Vec3 c = position().add(0, getPrisonHeight() * 0.5, 0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, c.x, c.y, c.z, Math.max(4.6F, getPrisonWidth() * 2.5F), 24), sl, c, 112.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, c.x, c.y, c.z, 5.2F, 26), sl, c, 112.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, getX(), getY() + 0.08, getZ(), 5.8F, 18, 0.0F), sl, c, 96.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, getX(), getY() + 0.25, getZ(), Math.max(6.0F, getPrisonWidth() * 2.8F), 32), sl, c, 128.0);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.52F);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.6F, 0.48F);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.6F, 0.72F);

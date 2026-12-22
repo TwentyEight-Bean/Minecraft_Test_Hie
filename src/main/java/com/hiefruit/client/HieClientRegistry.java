@@ -28,6 +28,7 @@ public final class HieClientRegistry {
     public static final KeyMapping KEY_V = new KeyMapping("key.hiefruit.hie_v", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CAT);
     public static final KeyMapping KEY_R = new KeyMapping("key.hiefruit.hie_r", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CAT);
     public static final KeyMapping KEY_F = new KeyMapping("key.hiefruit.hie_f", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CAT);
+    public static final KeyMapping KEY_SABER = new KeyMapping("key.hiefruit.hie_saber", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CAT);
     public static final KeyMapping KEY_CONFIG = new KeyMapping("key.hiefruit.hie_config", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CAT);
 
     private HieClientRegistry() {}
@@ -36,7 +37,7 @@ public final class HieClientRegistry {
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(KEY_Z); event.register(KEY_X); event.register(KEY_C);
         event.register(KEY_G); event.register(KEY_V); event.register(KEY_R);
-        event.register(KEY_F); event.register(KEY_CONFIG);
+        event.register(KEY_F); event.register(KEY_SABER); event.register(KEY_CONFIG);
     }
 
     @SubscribeEvent

@@ -13,5 +13,6 @@
   "entity.hiefruit.hie_projectile": "Khối Băng Phóng",
   "entity.hiefruit.hie_prison": "Lồng Băng Vĩnh Cửu",
   "entity.hiefruit.hie_spire": "Trụ Băng Pha Lê",
-  "entity.hiefruit.hie_debris": "Mảnh Băng Vỡ 3D"
+  "entity.hiefruit.hie_debris": "Mảnh Băng Vỡ 3D",
+  "key.hiefruit.hie_saber": "[H] Triệu Hồi / Thu Hồi Ice Saber 2.0"
 }

@@ -138,6 +138,116 @@ public final class GlacialTerrainFreezer {
         }
     }
 
+
+    /**
+     * DAO HO BANG HINH NON LOM XUONG NHU MUI KHOAN CHO ULTIMATE [R] ICE AGE DRILL FINISHER:
+     *  - Phuong trinh hinh non xoan oc: d(r) = maxDepth * (1 - r/R)^1.22 + ranh xoan mui khoan!
+     *  - Lat long ho bang BLUE_ICE (mui sau nhat), PACKED_ICE (vach giua), ICE / SNOW_BLOCK (mieng ho) + vanh mieng ho +1..2b!
+     *  - Thu thap cac BlockState dia hinh that bi dao len & HAT TUNG 42 KHOI BLOCK BAY VUT LEN TROI (giong trai Mochi)!
+     */
+    public static void carveDrillCrater(ServerLevel sl, Vec3 center, double radius, double maxDepth) {
+        clearFoliageInRadius(sl, center, radius + 4.5);
+
+        // Luon hat tung khoi block bang & dia hinh len troi de giu do man nhan ngay ca khi tat pha map!
+        java.util.List<BlockState> sampledBlocks = new java.util.ArrayList<>();
+        RandomSource rand = sl.random;
+        int cx = Mth.floor(center.x);
+        int baseY = Mth.floor(center.y) - 1;
+        int cz = Mth.floor(center.z);
+
+        if (HieConfig.isTerrainFreezeEnabled()) {
+            double scale = Mth.clamp(HieConfig.getTerrainScale(), 0.45, 1.45);
+            double effR = Mth.clamp(radius * scale, 9.0, 24.0);
+            double effD = Mth.clamp(maxDepth * scale, 6.0, 17.0);
+            int outerInt = Mth.ceil(effR * 1.14) + 1;
+            int minWorldY = sl.getMinBuildHeight() + 5;
+            BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+
+            for (int dx = -outerInt; dx <= outerInt; dx++) {
+                for (int dz = -outerInt; dz <= outerInt; dz++) {
+                    double dist = Math.sqrt(dx * dx + dz * dz);
+                    double ang = Math.atan2(dz, dx);
+                    double rLocal = effR * (1.0 + 0.06 * Math.sin(ang * 6.0 + cx * 0.1));
+                    double norm = dist / rLocal;
+                    if (norm > 1.14) continue;
+
+                    int wx = cx + dx, wz = cz + dz;
+
+                    if (norm <= 1.0) {
+                        // Do sau hinh non mui khoan (sau nhon o tam, thoai len mep + ranh xoan 4 khia!)
+                        double cone = Math.pow(Math.max(0.0, 1.0 - norm), 1.18);
+                        double spiralFlute = 0.65 * Math.sin(ang * 4.0 + dist * 0.62);
+                        int depth = Math.max(1, (int) Math.round(effD * cone + spiralFlute));
+                        int floorY = Math.max(minWorldY, baseY - depth);
+
+                        // Don block phia tren & luu mau BlockState de nem bay len troi
+                        for (int y = baseY + 14; y > floorY; y--) {
+                            mp.set(wx, y, wz);
+                            BlockState st = sl.getBlockState(mp);
+                            if (!st.isAir() && !isProtectedBlock(sl, mp, st)) {
+                                if (y == baseY && st.blocksMotion() && sampledBlocks.size() < 48 && rand.nextFloat() < 0.25F) {
+                                    sampledBlocks.add(st);
+                                }
+                                sl.setBlock(mp, Blocks.AIR.defaultBlockState(), 2);
+                            }
+                        }
+
+                        // Lat vach & mui long ho bang bang pha le (Blue Ice o tam -> Packed Ice -> Snow/Ice o vanh)
+                        for (int layer = 0; layer <= 1; layer++) {
+                            int y = floorY - layer;
+                            if (y < minWorldY) break;
+                            mp.set(wx, y, wz);
+                            BlockState st = sl.getBlockState(mp);
+                            if (!isProtectedBlock(sl, mp, st)) {
+                                BlockState mat;
+                                if (norm < 0.34) {
+                                    mat = Blocks.BLUE_ICE.defaultBlockState();
+                                } else if (norm < 0.72) {
+                                    mat = rand.nextFloat() < 0.65F ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.BLUE_ICE.defaultBlockState();
+                                } else {
+                                    mat = rand.nextFloat() < 0.45F ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
+                                }
+                                sl.setBlock(mp, mat, 2);
+                            }
+                        }
+                    } else {
+                        // Vanh mieng ho nang nhe +1..2 block bang lom chom
+                        BlockPos top = findSurfaceForFreeze(sl, wx, baseY + 3, wz);
+                        if (top == null) continue;
+                        double rimF = 1.0 - ((norm - 1.0) / 0.14);
+                        int rimH = (rimF > 0.42 && rand.nextFloat() < 0.72F) ? (rimF > 0.75 ? 2 : 1) : 0;
+                        for (int h = 1; h <= rimH; h++) {
+                            mp.set(wx, top.getY() + h, wz);
+                            BlockState cur = sl.getBlockState(mp);
+                            if (!isProtectedBlock(sl, mp, cur)) {
+                                BlockState rm = rand.nextFloat() < 0.55F ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.BLUE_ICE.defaultBlockState();
+                                sl.setBlock(mp, rm, 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // HAT TUNG 42 KHOI BLOCK THAT (DAT, DA, BLUE ICE, PACKED ICE) BAY VUT LEN TROI NHU TRAI MOCHI!
+        int totalBlocks = 42;
+        for (int i = 0; i < totalBlocks; i++) {
+            double a = (Math.PI * 2.0 * i) / totalBlocks + (rand.nextDouble() - 0.5) * 0.25;
+            double r = 1.8 + rand.nextDouble() * (radius * 0.78);
+            double hSpd = 0.28 + rand.nextDouble() * 0.62;
+            double vy = 0.92 + rand.nextDouble() * 0.88; // Bay cuc cao len bau troi!
+            BlockState chosen;
+            if (i % 3 == 0) chosen = Blocks.BLUE_ICE.defaultBlockState();
+            else if (i % 3 == 1) chosen = Blocks.PACKED_ICE.defaultBlockState();
+            else if (!sampledBlocks.isEmpty()) chosen = sampledBlocks.get(i % sampledBlocks.size());
+            else chosen = Blocks.SNOW_BLOCK.defaultBlockState();
+
+            Vec3 sp = new Vec3(center.x + Math.cos(a) * r, center.y + 0.6, center.z + Math.sin(a) * r);
+            Vec3 vel = new Vec3(Math.cos(a) * hSpd, vy, Math.sin(a) * hSpd);
+            com.hiefruit.entity.HieIceDebrisEntity.spawnBlock(sl, sp, vel, chosen, 0.78F + rand.nextFloat() * 0.48F, 62 + rand.nextInt(24));
+        }
+    }
+
     public static BlockPos findSurfaceForFreeze(ServerLevel sl, int x, int approxY, int z) {
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
         for (int y = approxY + 6; y >= approxY - 8; y--) {

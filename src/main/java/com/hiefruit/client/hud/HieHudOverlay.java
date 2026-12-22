@@ -65,6 +65,11 @@ public final class HieHudOverlay {
             thresh = HieSkillManager.METEOR_MIN_THROW / max;
             label = cur >= HieSkillManager.METEOR_MIN_THROW ? "[V] BAM LAN 2 DE NEM!" : "[V] Dang Tu Cau Bang...";
             accent = 0xFF56EEE6;
+        } else if (d.getMeteorPhase() == 2 && d.getMeteorTicks() < 29) {
+            cur = Math.max(0.0F, (d.getMeteorTicks() - 8) + pt);
+            max = 20.0F;
+            label = "[V] Tu Luc Cuoi -> NEM!";
+            accent = 0xFFFFFFFF;
         } else if (d.getGlovePhase() > 0) {
             cur = d.getGloveTicks() + pt;
             max = HieSkillManager.GLOVE_END;
@@ -76,11 +81,12 @@ public final class HieHudOverlay {
             max = HieSkillManager.ICE_AGE_CAST_DURATION;
             label = "[R] ICE AGE — Freezing World!";
             accent = 0xFFFFFFFF;
-        } else if (d.getIceAgeCollapseTicks() > 0) {
+        } else if (d.getIceAgeCollapseTicks() > 0 && d.getIceAgeCollapseTicks() <= HieSkillManager.ICE_AGE_DRILL_IMPACT_TICK) {
             cur = d.getIceAgeCollapseTicks() + pt;
-            max = HieSkillManager.ICE_AGE_COLLAPSE_DURATION;
-            label = "[R] ETERNAL SHATTER!";
-            accent = 0xFFFF2A55;
+            max = HieSkillManager.ICE_AGE_DRILL_IMPACT_TICK;
+            thresh = HieSkillManager.ICE_AGE_DRILL_CHARGE_TICKS / max;
+            label = cur >= HieSkillManager.ICE_AGE_DRILL_CHARGE_TICKS ? "[R] GLACIAL DRILL SLAM!" : "[R] Tu Mui Khoan Bang...";
+            accent = 0xFF56EEE6;
         }
 
         if (label == null) return;
@@ -168,7 +174,9 @@ public final class HieHudOverlay {
                     d.getCdF(), HieSkillManager.CD_F,
                     d.isGlideActive() ? (1.0F - d.getGlideTicks() / (float) HieSkillManager.GLIDE_MAX_TICKS) : 0F, d.isGlideActive(), null);
 
-            int refY = sy + 142;
+            String sabName = saber ? "Saber Spire [RMB]" : "Summon Saber [H]";
+            drawRow(gg, mc, sx, sy + 140, pw, rh, "H", sabName, d.getCdSaber(), HieSkillManager.CD_SABER, 0F, saber && d.getCdSaber() <= 0, null);
+            int refY = sy + 162;
             boolean refReady = d.getCdReflex() <= 0;
             gg.fill(sx, refY, sx + pw, refY + 11, refReady ? 0xCC124D70 : 0xAA081724);
             gg.drawString(mc.font, refReady ? "Logia Frost Reflex: READY" : String.format("Frost Reflex: %.1fs", d.getCdReflex() / 20.0F),

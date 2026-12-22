@@ -7,7 +7,7 @@ public class HieData implements IHieData {
     private float absoluteZero = 0.0F;
     private int combatIdleTicks = 0;
 
-    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdReflex, reflexFlashTicks;
+    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdSaber, cdReflex, reflexFlashTicks;
     private int m1Combo, m1ResetTicks, m1AnimTicks;
     private boolean chargingZ, partisanOvercharged;
     private int zChargeTicks, partisanVolleyLeft, partisanVolleyMax = 16, partisanVolleyTimer;
@@ -43,6 +43,8 @@ public class HieData implements IHieData {
     @Override public void setCdR(int t) { this.cdR = Math.max(0, t); }
     @Override public int getCdF() { return cdF; }
     @Override public void setCdF(int t) { this.cdF = Math.max(0, t); }
+    @Override public int getCdSaber() { return cdSaber; }
+    @Override public void setCdSaber(int t) { this.cdSaber = Math.max(0, t); }
     @Override public int getCdReflex() { return cdReflex; }
     @Override public void setCdReflex(int t) { this.cdReflex = Math.max(0, t); }
     @Override public int getReflexFlashTicks() { return reflexFlashTicks; }
@@ -105,7 +107,7 @@ public class HieData implements IHieData {
 
     @Override
     public void resetAllCooldowns() {
-        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdF = 0; cdReflex = 0;
+        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdF = 0; cdSaber = 0; cdReflex = 0;
     }
 
     @Override
@@ -127,7 +129,7 @@ public class HieData implements IHieData {
         this.combatIdleTicks = o.getCombatIdleTicks();
         this.cdM1 = o.getCdM1(); this.cdZ = o.getCdZ(); this.cdX = o.getCdX();
         this.cdC = o.getCdC(); this.cdG = o.getCdG(); this.cdV = o.getCdV();
-        this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdReflex = o.getCdReflex();
+        this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdSaber = o.getCdSaber(); this.cdReflex = o.getCdReflex();
         this.reflexFlashTicks = o.getReflexFlashTicks();
         this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
         this.chargingZ = o.isChargingZ(); this.zChargeTicks = o.getZChargeTicks();

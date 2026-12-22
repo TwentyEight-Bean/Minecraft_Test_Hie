@@ -82,13 +82,23 @@ public final class HieClientEvents {
         while (HieClientRegistry.KEY_V.consumeClick()) HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_V_PRESS));
         while (HieClientRegistry.KEY_R.consumeClick()) HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_R_PRESS));
         while (HieClientRegistry.KEY_F.consumeClick()) HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_F_TOGGLE));
+        while (HieClientRegistry.KEY_SABER.consumeClick()) HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_SUMMON_SABER));
     }
 
     @SubscribeEvent
     public static void onAttackClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+        // Shift + Chuot Phai khi tay khong -> Trieu hoi nhanh Ice Saber 2.0!
+        if (event.isUseItem() && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()) {
+            boolean hasHie = mc.player.getCapability(HieDataProvider.HIE_DATA).map(IHieData::hasFruit).orElse(false);
+            if (hasHie) {
+                HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_SUMMON_SABER));
+                event.setCanceled(true);
+                return;
+            }
+        }
+        if (!event.isAttack()) return;
         var opt = mc.player.getCapability(HieDataProvider.HIE_DATA).resolve();
         if (opt.isEmpty() || !opt.get().hasFruit()) return;
         IHieData d = opt.get();
@@ -172,11 +182,14 @@ public final class HieClientEvents {
                 // [V] Glacial Meteor Pha 1 (Tu cau bang khong lo tren troi + hut khoi bang/khi lanh!) & Pha 2 (Chuan bi nem!)
                 if (d.getMeteorPhase() == 1) {
                     HieProceduralMeshes.renderGatheringGlacialMeteor(ps, buffers, pPos, d.getMeteorChargeRatio(), time);
-                } else if (d.getMeteorPhase() == 2 && d.getMeteorTicks() < 9) {
-                    float orbR = 2.0F + d.getMeteorChargeRatio() * 3.4F;
+                } else if (d.getMeteorPhase() == 2 && d.getMeteorTicks() < 29) {
+                    // Trong 1.0s khung tren khong (ticks 9..28): qua cau bang nen chat va co vong xoay bao hieu sap nem!
+                    int mt = d.getMeteorTicks();
+                    float pulse = mt >= 9 ? (1.0F + 0.06F * Mth.sin((mt + pt) * 1.6F)) : 1.0F;
+                    float orbR = (2.1F + d.getMeteorChargeRatio() * 3.5F) * pulse;
                     ps.pushPose();
-                    ps.translate(pPos.x, pPos.y + 7.2, pPos.z);
-                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * 1.6F);
+                    ps.translate(pPos.x, pPos.y + 6.8, pPos.z);
+                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * 2.4F);
                     ps.popPose();
                 }
 
@@ -194,7 +207,14 @@ public final class HieClientEvents {
                     Vec3 rawR = look.cross(new Vec3(0, 1, 0));
                     Vec3 right = rawR.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : rawR.normalize();
                     Vec3 handPos = eyePos.add(right.scale(0.55)).add(look.scale(0.55)).add(0, -0.25, 0);
-                    HieProceduralMeshes.render2PassHakiFrostBurst(ps, buffers, handPos, 2.6F, (d.getGloveTicks() % 12) / 12.0F, p.getId() * 31L);
+                    HieProceduralMeshes.render2PassHakiFrostBurst(ps, buffers, handPos, 1.15F, (d.getGloveTicks() % 10) / 10.0F, p.getId() * 31L);
+                }
+
+                // [R] ICE AGE Pha 1 (Tu luc): Cot sang troi + 2 vong hoi tu nhu anh [57] Panel 2!
+                if (d.getIceAgeCastTicks() > 0) {
+                    Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
+                    float cp = Mth.clamp((d.getIceAgeCastTicks() + pt) / (float) HieSkillManager.ICE_AGE_CAST_DURATION, 0.0F, 1.0F);
+                    HieProceduralMeshes.renderIceAgeCastSkyBeam(ps, buffers, domCenter, cp, time);
                 }
 
                 // [R] ICE AGE — Persistent 36-Block Eternal Glacial Domain & Collapse Obelisk!
@@ -204,8 +224,7 @@ public final class HieClientEvents {
                 }
                 if (d.getIceAgeCollapseTicks() > 0) {
                     Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
-                    float prog = Mth.clamp((d.getIceAgeCollapseTicks() + pt) / (float) HieSkillManager.ICE_AGE_COLLAPSE_DURATION, 0.0F, 1.0F);
-                    HieProceduralMeshes.renderAbsoluteCollapseVortex(ps, buffers, domCenter, prog, time);
+                    HieProceduralMeshes.renderSpinningGlacialDrill(ps, buffers, domCenter, d.getIceAgeCollapseTicks() + pt, time);
                 }
             });
         }
@@ -224,12 +243,8 @@ public final class HieClientEvents {
                         HieProceduralMeshes.renderCrystalShatterBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
                 case HieEffectS2C.FX_HAKI_FROST_BURST ->
                         HieProceduralMeshes.render2PassHakiFrostBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
-                case HieEffectS2C.FX_GLACIER_PILLAR ->
-                        HieProceduralMeshes.renderGlacierPillar(ps, buffers, b.pos, b.scale, prog, b.age + pt);
-                case HieEffectS2C.FX_SKATE_FIN_TRAIL ->
-                        HieProceduralMeshes.renderSkateFinTrail(ps, buffers, b.pos, b.scale, prog, b.yaw);
-                case HieEffectS2C.FX_ICE_AGE_CATACLYSM ->
-                        HieProceduralMeshes.renderIceAgeCataclysm(ps, buffers, b.pos, b.scale, prog, b.seed);
+                case HieEffectS2C.FX_LAYERED_EXPLOSION, HieEffectS2C.FX_ICE_AGE_CATACLYSM ->
+                        HieProceduralMeshes.renderLayeredIceExplosion(ps, buffers, b.pos, b.scale, prog, b.seed, b.age + pt);
                 case HieEffectS2C.FX_ICE_AGE_WAVE -> {
                     HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos, b.scale, prog, 0.0F);
                     HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos.add(0, 0.06, 0), b.scale * 0.94F, prog, 180.0F);

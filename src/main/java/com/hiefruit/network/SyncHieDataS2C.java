@@ -13,7 +13,7 @@ public class SyncHieDataS2C {
     public final int entityId;
     public final boolean hasFruit;
     public final float absoluteZero;
-    public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdReflex, reflexFlashTicks;
+    public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdSaber, cdReflex, reflexFlashTicks;
     public final int m1Combo, m1AnimTicks;
     public final boolean chargingZ, partisanOvercharged;
     public final int zChargeTicks, partisanVolleyLeft, partisanVolleyMax;
@@ -32,7 +32,7 @@ public class SyncHieDataS2C {
         this.absoluteZero = d.getAbsoluteZero();
         this.cdM1 = d.getCdM1(); this.cdZ = d.getCdZ(); this.cdX = d.getCdX();
         this.cdC = d.getCdC(); this.cdG = d.getCdG(); this.cdV = d.getCdV();
-        this.cdR = d.getCdR(); this.cdF = d.getCdF();
+        this.cdR = d.getCdR(); this.cdF = d.getCdF(); this.cdSaber = d.getCdSaber();
         this.cdReflex = d.getCdReflex(); this.reflexFlashTicks = d.getReflexFlashTicks();
         this.m1Combo = d.getM1Combo(); this.m1AnimTicks = d.getM1AnimTicks();
         this.chargingZ = d.isChargingZ(); this.partisanOvercharged = d.isPartisanOvercharged();
@@ -56,7 +56,7 @@ public class SyncHieDataS2C {
         this.absoluteZero = b.readFloat();
         this.cdM1 = b.readVarInt(); this.cdZ = b.readVarInt(); this.cdX = b.readVarInt();
         this.cdC = b.readVarInt(); this.cdG = b.readVarInt(); this.cdV = b.readVarInt();
-        this.cdR = b.readVarInt(); this.cdF = b.readVarInt();
+        this.cdR = b.readVarInt(); this.cdF = b.readVarInt(); this.cdSaber = b.readVarInt();
         this.cdReflex = b.readVarInt(); this.reflexFlashTicks = b.readVarInt();
         this.m1Combo = b.readVarInt(); this.m1AnimTicks = b.readVarInt();
         this.chargingZ = b.readBoolean(); this.partisanOvercharged = b.readBoolean();
@@ -80,7 +80,7 @@ public class SyncHieDataS2C {
         b.writeFloat(m.absoluteZero);
         b.writeVarInt(m.cdM1); b.writeVarInt(m.cdZ); b.writeVarInt(m.cdX);
         b.writeVarInt(m.cdC); b.writeVarInt(m.cdG); b.writeVarInt(m.cdV);
-        b.writeVarInt(m.cdR); b.writeVarInt(m.cdF);
+        b.writeVarInt(m.cdR); b.writeVarInt(m.cdF); b.writeVarInt(m.cdSaber);
         b.writeVarInt(m.cdReflex); b.writeVarInt(m.reflexFlashTicks);
         b.writeVarInt(m.m1Combo); b.writeVarInt(m.m1AnimTicks);
         b.writeBoolean(m.chargingZ); b.writeBoolean(m.partisanOvercharged);

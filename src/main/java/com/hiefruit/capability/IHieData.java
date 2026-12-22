@@ -16,6 +16,7 @@ public interface IHieData {
     int getCdV();  void setCdV(int t);
     int getCdR();  void setCdR(int t);
     int getCdF();  void setCdF(int t);
+    int getCdSaber(); void setCdSaber(int t);
     int getCdReflex(); void setCdReflex(int t);
     int getReflexFlashTicks(); void setReflexFlashTicks(int t);
 

@@ -134,11 +134,14 @@ public final class HieClientVfxState {
                 }
                 ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
             }
+            case HieEffectS2C.FX_LAYERED_EXPLOSION -> {
+                triggerShake(Math.min(2.6F, m.scale * 0.16F) * falloff, 16);
+                if (m.scale >= 9.0F && dist < 56.0) impactFrameTicks = 3;
+                ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
+            }
             case HieEffectS2C.FX_ICE_SLASH_4X4,
                  HieEffectS2C.FX_EROSION_CLOUD,
-                 HieEffectS2C.FX_GROUND_CRESCENT,
-                 HieEffectS2C.FX_GLACIER_PILLAR,
-                 HieEffectS2C.FX_SKATE_FIN_TRAIL -> ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
+                 HieEffectS2C.FX_GROUND_CRESCENT -> ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
             default -> {}
         }
     }

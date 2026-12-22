@@ -26,6 +26,8 @@ public class HieProjectileRenderer extends EntityRenderer<HieProjectileEntity> {
                 HieProceduralMeshes.renderSleekIceLance(ps, buffers, e.getProjScale(), false, time);
             } else if (ptType == HieProjectileEntity.TYPE_HEAVY_LANCE) {
                 HieProceduralMeshes.renderSleekIceLance(ps, buffers, e.getProjScale(), true, time);
+            } else if (ptType == HieProjectileEntity.TYPE_FROST_WAVE) {
+                HieProceduralMeshes.renderTravelingFrostWaveFront(ps, buffers, e.getProjScale(), time);
             } else {
                 HieProceduralMeshes.renderMajesticIcePheasant(ps, buffers, e.getProjScale(), time);
             }

@@ -46,6 +46,14 @@ public final class HieProceduralMeshes {
             new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_slash_4x4.png");
     public static final ResourceLocation TEX_HAKI_GLOW =
             new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/haki_frost_glow.png");
+    public static final ResourceLocation TEX_CORE_STAR =
+            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_core_star.png");
+    public static final ResourceLocation TEX_SWIRL_RING =
+            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_swirl_ring.png");
+    public static final ResourceLocation TEX_FROST_MIST =
+            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_frost_mist.png");
+    public static final ResourceLocation TEX_SNOWFLAKE =
+            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_snowflake.png");
 
     // 6-Face Arctic Prism Palette matching our redesigned 2D hie_hie_no_mi.png icon!
     private static final float[][] PRISM_FACE_RGB = {
@@ -413,191 +421,490 @@ public final class HieProceduralMeshes {
     }
 
     // =========================================================================
-    // 5. [F] GLACIAL SLIPSTREAM — SLEEK GROUND-LEVEL ICE SURF WAVE (ZERO FUNNEL CONE!)
-    //    Giu chan nhan vat HIEN RO, chi tao song luot bang 3D sat mat dat + 2 ranh truot aurora + tia gio!
+    // 5. [F] GLACIAL SLIPSTREAM — CLEAN, MINIMALIST GROUND FROST TRAIL (Don gian, gon dep!)
+    //    Khong luoi truot 3D ruom ra, khong vay nhap nho; chi 1 dai suong bang mong gon bam sat de giay!
     // =========================================================================
     public static void renderGlacialSurfWake(PoseStack ps, MultiBufferSource buffers, float timeTicks, float playerYaw) {
-        VertexConsumer crystal = prismSolid(buffers);
-        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
+        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
 
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(-playerYaw));
 
-        // 1) 2 Dai song truot bang mong sac sat mat dat ngay duoi & sau 2 got giay (y = 0.02..0.42!)
-        for (int s = -1; s <= 1; s += 2) {
-            ps.pushPose();
-            ps.translate(s * 0.34F, 0.08F, -0.35F);
-            ps.mulPose(Axis.XP.rotationDegrees(-96.0F));
-            ps.mulPose(Axis.ZP.rotationDegrees(s * 14.0F));
-            renderDoubleTaperedCrystal(ps, crystal, -0.35F, 0.15F, 1.45F, 0.11F, 1.0F);
-            ps.popPose();
-        }
+        // 1) 1 vong suong bang mong nhe sat mat dat ngay duoi chan (y = 0.04)
+        ps.pushPose();
+        ps.translate(0, 0.04F, -0.15F);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 4.5F));
+        emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                -0.85F, -0.85F, 0, 0.85F, -0.85F, 0, 0.85F, 0.85F, 0, -0.85F, 0.85F, 0,
+                0, 0, 1, 1, 0.65F, 0.94F, 1.0F, 0.45F);
+        ps.popPose();
 
-        // 2) Cung song tuyet luot chu V mo nguoc sat mat dat (y = 0.05..0.52)
-        float scroll = -(timeTicks * 0.18F) % 1.0F;
+        // 2) 1 dai suong lanh mong truot phia sau got giay (mem mai, khong lo cung!)
         Matrix4f m = ps.last().pose();
         Matrix3f nMat = ps.last().normal();
-        for (int s = -1; s <= 1; s += 2) {
-            emitDoubleQuad(windGlow, m, nMat,
-                    s * 0.25F, 0.05F, 0.45F,
-                    s * 1.35F, 0.05F, -1.65F,
-                    s * 1.15F, 0.55F, -1.65F,
-                    s * 0.22F, 0.22F, 0.45F,
-                    0, scroll, 1.5F, scroll + 1.0F, 0.56F, 0.94F, 1.0F, 0.65F);
-        }
-        ps.popPose();
-    }
-
-    public static void renderSkateFinTrail(PoseStack ps, MultiBufferSource buffers,
-                                           Vec3 pos, float scale, float progress, float yawDeg) {
-        float grow = progress < 0.15F ? (progress / 0.15F) : (1.0F - progress) / 0.85F;
-        if (grow <= 0.06F) return;
-        VertexConsumer crystal = prismSolid(buffers);
-        ps.pushPose();
-        ps.translate(pos.x, pos.y, pos.z);
-        ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
-        for (int s = -1; s <= 1; s += 2) {
-            ps.pushPose();
-            ps.translate(s * 0.72F, -0.05F, 0);
-            ps.mulPose(Axis.ZP.rotationDegrees(s * 32.0F));
-            ps.mulPose(Axis.XP.rotationDegrees(-28.0F));
-            renderArcticPrismSpire(ps, crystal, scale * 0.85F * grow, 0.20F * grow);
-            ps.popPose();
-        }
-        ps.popPose();
-    }
-
-    // =========================================================================
-    // 6. [R] ICE AGE — REAL VOLUMETRIC 3D BLIZZARD INSIDE THE ENTIRE 36B DOMAIN + UNIQUE CATACLYSM!
-    // =========================================================================
-    public static void renderVolumetricDomainBlizzard(PoseStack ps, MultiBufferSource buffers,
-                                                      Vec3 center, float radius, float timeTicks) {
-        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
-        VertexConsumer rimeVc = trans(buffers, TEX_ICE_RIME);
-
-        ps.pushPose();
-        ps.translate(center.x, center.y, center.z);
-
-        // 1) 96 TIA BAO TUYET & TINH THE BAY CHEO QUET KHAP BEN TRONG LANH DIA 36 BLOCK (KHONG CHI O VONG NGOAI!)
-        for (int i = 0; i < 96; i++) {
-            float seedAng = (i * 2.39996F); // Golden angle distribution -> phu deu khap ben trong lanh dia!
-            float ringFrac = Mth.sqrt((i + 0.5F) / 96.0F);
-            float r = ringFrac * (radius - 2.0F);
-            float orbit = seedAng + timeTicks * (0.045F + (1.0F - ringFrac) * 0.04F);
-            float y = 0.8F + ((i * 1.73F + timeTicks * 0.08F) % 13.5F);
-            float x = Mth.cos(orbit) * r;
-            float z = Mth.sin(orbit) * r;
-
-            // Vector gio xoay cheo theo tiep tuyen + hoi chui xuong nhu bao tuyet that!
-            float tx = -Mth.sin(orbit);
-            float tz = Mth.cos(orbit);
-            float streakLen = 2.8F + (i % 4) * 1.15F;
-            Vec3 a = new Vec3(x, y, z);
-            Vec3 b = new Vec3(x - tx * streakLen, y + 0.65F, z - tz * streakLen);
-            float colBlend = (i % 3 == 0) ? 0.55F : 0.92F;
-            renderTaperedBolt(ps, windGlow, a, b, 0.14F, 0.03F, colBlend, 0.95F, 1.0F, 0.58F);
-        }
-
-        // 2) 4 Dai suong bao tuyet bay thap luon vong ben trong dau truong (radius 10b, 18b, 26b, 34b)
-        float scroll = (timeTicks * 0.045F) % 1.0F;
-        for (int k = 0; k < 4; k++) {
-            float rr = 9.0F + k * 8.2F;
-            float h = 2.8F + k * 1.4F;
-            ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * (2.6F - k * 0.45F) + k * 45F));
-            renderScrollingCylinderY(ps, windGlow, 0.15F, h, rr, rr + 1.2F, 24,
-                    0.72F, 0.94F, 1.0F, 0.24F, scroll * (k % 2 == 0 ? 1 : -1), 1.4F);
-            ps.popPose();
-        }
-
-        // 3) Vong bang rime ranh gioi sat mat dat (khong dung tuong ong nhua!)
-        renderGroundFrostCrescent(ps, buffers, Vec3.ZERO, radius, 0.45F, timeTicks * 1.2F);
-        renderGroundFrostCrescent(ps, buffers, new Vec3(0, 0.06, 0), radius, 0.45F, timeTicks * 1.2F + 180.0F);
+        emitDoubleQuad(mistVc, m, nMat,
+                -0.48F, 0.05F, 0.15F, 0.48F, 0.05F, 0.15F,
+                0.78F, 0.08F, -1.85F, -0.78F, 0.08F, -1.85F,
+                0, 0, 1, 1, 0.76F, 0.96F, 1.0F, 0.55F);
         ps.popPose();
     }
 
     /**
-     * DAI NO KY BANG HA DOC BAN ([R] Recast / Final — KHONG DUNG LAI VFX HAKI CU!):
-     *  - Pha 1 (0..25%) : Cryo Implosion Lens hut anh sang vao trong (Midnight Navy + Arctic Violet)
-     *  - Pha 2 (25..100%): 3 Vong Prismatic Shock-Lens dong tam (Frost White / Aurora Teal / Arctic Violet)
-     *                      + 36 Dai Lang Kinh Pha Le no bung xoay tron tu tam ra 36 block!
+     * [C] TRAVELING FROST WAVE FRONT (Dau mui song bang chay doc mat dat ve phia muc tieu!):
      */
-    public static void renderIceAgeCataclysm(PoseStack ps, MultiBufferSource buffers,
-                                             Vec3 center, float radius, float progress, long seed) {
+    public static void renderTravelingFrostWaveFront(PoseStack ps, MultiBufferSource buffers, float scale, float timeTicks) {
+        VertexConsumer crystal = prismSolid(buffers);
+        VertexConsumer mist = trans(buffers, TEX_FROST_MIST);
+        VertexConsumer swirl = glow(buffers, TEX_SWIRL_RING);
+
+        ps.pushPose();
+        // 3 mui bang nho nghieng ra phia truoc (+Z) tao dau mui song bang lao di!
+        for (int k = -1; k <= 1; k++) {
+            ps.pushPose();
+            ps.translate(k * 0.68F, -0.10F, -Math.abs(k) * 0.45F);
+            ps.mulPose(Axis.YP.rotationDegrees(k * 24.0F));
+            ps.mulPose(Axis.XP.rotationDegrees(46.0F));
+            renderArcticPrismSpire(ps, crystal, (k == 0 ? 2.1F : 1.55F) * (scale * 0.48F), 0.36F);
+            ps.popPose();
+        }
+        // Suong lanh + vong xoan bam sat mat dat ngay dau song
+        ps.translate(0, 0.08F, -0.25F);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 12.0F));
+        float r = scale * 0.95F;
+        emitDoubleQuad(mist, ps.last().pose(), ps.last().normal(), -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0, 0, 0, 1, 1, 0.80F, 0.96F, 1.0F, 0.68F);
+        emitDoubleQuad(swirl, ps.last().pose(), ps.last().normal(), -r * 0.8F, -r * 0.8F, 0.02F, r * 0.8F, -r * 0.8F, 0.02F, r * 0.8F, r * 0.8F, 0.02F, -r * 0.8F, r * 0.8F, 0.02F, 0, 0, 1, 1, 0.72F, 0.96F, 1.0F, 0.55F);
+        ps.popPose();
+    }
+
+    // =========================================================================
+    // 6. TRUE 6-LAYER TEMPORAL ICE EXPLOSION SYSTEM (Chuan 100% bang phan tach Layer [56] & [57]!)
+    //    Layer 1 (0..18%)  : Core Flash (ice_core_star)
+    //    Layer 2 (4..52%)  : Inner Swirling Frost Ring (ice_swirl_ring)
+    //    Layer 3 (6..64%)  : Small Fast Ice Shards (18 needle diamonds)
+    //    Layer 4 (5..55%)  : Large Outward Radial Ice Blocks (8 faceted Arctic Prism blocks pointing OUTWARD!)
+    //    Layer 5 (16..84%) : Outer Counter-Rotating Frost Wave Ring (ice_swirl_ring)
+    //    Layer 6 (22..100%): Soft Billowing Frost Mist & 6-Point Snowflakes (lingers longest!)
+    // =========================================================================
+    public static void renderLayeredIceExplosion(PoseStack ps, MultiBufferSource buffers,
+                                                 Vec3 center, float radius, float progress, long seed, float timeTicks) {
+        Random rand = new Random(seed);
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);
-        VertexConsumer lensGlow = glow(buffers, TEX_ICE_RIME);
-        Random rand = new Random(seed);
+        VertexConsumer starGlow = glow(buffers, TEX_CORE_STAR);
+        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
+        VertexConsumer flakeGlow = glow(buffers, TEX_SNOWFLAKE);
 
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
 
-        // 1) 3 Vong Prismatic Cryo Shock-Lens mo rong chong chop (White -> Aurora Teal -> Arctic Violet!)
-        float[][] lensColors = {{0.94F, 0.99F, 1.00F}, {0.34F, 0.94F, 0.90F}, {0.48F, 0.44F, 0.92F}};
-        for (int l = 0; l < 3; l++) {
-            float lp = Mth.clamp(progress * 1.35F - l * 0.10F, 0.0F, 1.0F);
-            if (lp <= 0.01F || lp >= 1.0F) continue;
-            float r = radius * (0.14F + lp * (0.92F + l * 0.08F));
-            float fade = (1.0F - lp) * 0.92F;
+        // --- LAYER 1: CORE FLASH (0.00 -> 0.18 — Chop sang cuc sac, tat nhanh de khong che tinh the!) ---
+        if (progress < 0.18F) {
+            float p1 = progress / 0.18F;
+            float fSize = radius * (0.28F + 0.55F * Mth.sin(p1 * (float) Math.PI));
+            float a1 = (1.0F - p1 * p1) * 0.95F;
+            for (int k = 0; k < 3; k++) {
+                ps.pushPose();
+                ps.translate(0, 0.55F, 0);
+                if (k == 0) ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                else ps.mulPose(Axis.YP.rotationDegrees(k * 60.0F));
+                emitDoubleQuad(starGlow, ps.last().pose(), ps.last().normal(),
+                        -fSize, -fSize, 0, fSize, -fSize, 0, fSize, fSize, 0, -fSize, fSize, 0,
+                        0, 0, 1, 1, 0.88F, 0.98F, 1.0F, a1);
+                ps.popPose();
+            }
+        }
+
+        // --- LAYER 2: INNER SWIRLING FROST RING (0.04 -> 0.52 — Vong nang luong trong xoay nhanh!) ---
+        if (progress >= 0.03F && progress < 0.54F) {
+            float p2 = (progress - 0.03F) / 0.51F;
+            float rIn = radius * (0.18F + 0.68F * Mth.sin(p2 * (float) (Math.PI * 0.5)));
+            float a2 = Mth.sin(Math.min(1.0F, p2 * 1.15F) * (float) Math.PI) * 0.88F;
             ps.pushPose();
-            ps.translate(0, 0.4F + l * 0.55F, 0);
+            ps.translate(0, 0.14F, 0);
             ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-            ps.mulPose(Axis.ZP.rotationDegrees(lp * 90.0F * (l % 2 == 0 ? 1 : -1)));
-            emitDoubleQuad(lensGlow, ps.last().pose(), ps.last().normal(),
-                    -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0,
-                    0, 0, 1, 1, lensColors[l][0], lensColors[l][1], lensColors[l][2], fade);
+            ps.mulPose(Axis.ZP.rotationDegrees(p2 * 110.0F));
+            emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                    -rIn, -rIn, 0, rIn, -rIn, 0, rIn, rIn, 0, -rIn, rIn, 0,
+                    0, 0, 1, 1, 0.72F, 0.96F, 1.0F, a2);
             ps.popPose();
         }
 
-        // 2) 36 Dai Lang Kinh Pha Le Arctic Prism vo bung tu vom bang Cathedral ra khap 360 do!
-        float shardFade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
-        for (int i = 0; i < 36; i++) {
-            double yaw = (Math.PI * 2.0 * i / 36.0) + (rand.nextDouble() - 0.5) * 0.25;
-            double elev = 0.15 + rand.nextDouble() * 0.95;
-            float spd = radius * (0.35F + rand.nextFloat() * 0.72F);
-            double x = Math.cos(yaw) * Math.cos(elev) * spd * progress;
-            double y = Math.sin(elev) * spd * progress - progress * progress * 5.5;
-            double z = Math.sin(yaw) * Math.cos(elev) * spd * progress;
-            float sz = (0.85F + rand.nextFloat() * 1.15F) * (0.45F + 0.55F * shardFade);
+        // --- LAYER 4: LARGE OUTWARD RADIAL ICE BLOCKS (0.05 -> 0.58 — 8 khoi bang lon chĩa MUI NHON RA NGOAI!) ---
+        if (progress >= 0.04F && progress < 0.60F) {
+            float p4 = (progress - 0.04F) / 0.56F;
+            float erupt = p4 < 0.22F ? (p4 / 0.22F) : (p4 > 0.72F ? (1.0F - p4) / 0.28F : 1.0F);
+            int blockCount = radius >= 18.0F ? 14 : 8;
+            for (int i = 0; i < blockCount; i++) {
+                float a = (float) (2.0 * Math.PI * i / blockCount) + (rand.nextFloat() - 0.5F) * 0.28F;
+                float dx = Mth.cos(a), dz = Mth.sin(a);
+                float dist = radius * (0.20F + p4 * 0.28F);
+                float h = Math.min(8.5F, radius * (0.34F + rand.nextFloat() * 0.18F)) * erupt;
+                float br = Math.min(1.65F, radius * 0.085F) * (0.65F + 0.35F * erupt);
+                float outYaw = (float) Math.toDegrees(Math.atan2(dx, dz));
+                float outPitch = 36.0F + rand.nextFloat() * 20.0F; // DUONG -> chia nhon RA NGOAI!
 
+                ps.pushPose();
+                ps.translate(dx * dist, -0.15F, dz * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(outYaw));
+                ps.mulPose(Axis.XP.rotationDegrees(outPitch));
+                renderArcticPrismSpire(ps, (i % 3 == 0) ? deep : crystal, h, br);
+                ps.popPose();
+            }
+        }
+
+        // --- LAYER 3: SMALL FAST ICE SHARDS (0.06 -> 0.66 — 18 manh bang kim nho ban tan ra ngoai!) ---
+        if (progress >= 0.05F && progress < 0.68F) {
+            float p3 = (progress - 0.05F) / 0.63F;
+            float dragDist = 1.0F - (1.0F - p3) * (1.0F - p3); // ease-out drag!
+            float sFade = p3 > 0.65F ? (1.0F - p3) / 0.35F : 1.0F;
+            int shardCnt = radius >= 18.0F ? 28 : 18;
+            for (int i = 0; i < shardCnt; i++) {
+                double yaw = rand.nextDouble() * Math.PI * 2.0;
+                double elev = 0.08 + rand.nextDouble() * 0.72;
+                float spd = radius * (0.45F + rand.nextFloat() * 0.68F);
+                double x = Math.cos(yaw) * Math.cos(elev) * spd * dragDist;
+                double y = 0.4 + Math.sin(elev) * spd * dragDist - p3 * p3 * 2.2;
+                double z = Math.sin(yaw) * Math.cos(elev) * spd * dragDist;
+                float slen = (0.38F + rand.nextFloat() * 0.42F) * Math.min(2.0F, radius * 0.14F) * sFade;
+                if (slen <= 0.05F) continue;
+
+                ps.pushPose();
+                ps.translate(x, Math.max(0.1, y), z);
+                ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(yaw) + p3 * 240.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(45.0F + p3 * 180.0F + i * 27F));
+                renderDoubleTaperedCrystal(ps, (i % 3 == 0) ? deep : crystal, -slen * 0.6F, 0, slen, slen * 0.24F, 1.0F);
+                ps.popPose();
+            }
+        }
+
+        // --- LAYER 5: OUTER SWIRLING FROST WAVE RING (0.16 -> 0.84 — Vong song ngoai xoay nguoc chieu!) ---
+        if (progress >= 0.14F && progress < 0.86F) {
+            float p5 = (progress - 0.14F) / 0.72F;
+            float rOut = radius * (0.36F + 0.78F * Mth.sin(p5 * (float) (Math.PI * 0.5)));
+            float a5 = (p5 < 0.20F ? p5 / 0.20F : (1.0F - p5) / 0.80F) * 0.82F;
             ps.pushPose();
-            ps.translate(x, y, z);
-            ps.mulPose(Axis.YP.rotationDegrees(progress * 420.0F + i * 37F));
-            ps.mulPose(Axis.XP.rotationDegrees(progress * 300.0F + i * 29F));
-            renderDoubleTaperedCrystal(ps, (i % 3 == 0) ? deep : crystal, -sz * 1.1F, 0, sz * 1.5F, sz * 0.42F, 1.0F);
+            ps.translate(0, 0.28F + p5 * 0.35F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(-p5 * 95.0F));
+            emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                    -rOut, -rOut, 0, rOut, -rOut, 0, rOut, rOut, 0, -rOut, rOut, 0,
+                    0, 0, 1, 1, 0.52F, 0.90F, 1.0F, a5);
             ps.popPose();
+        }
+
+        // --- LAYER 6: SOFT FROST MIST & 6-POINT SNOWFLAKES (0.20 -> 1.00 — Khoi lanh & tuyet luu lai lau nhat!) ---
+        if (progress >= 0.18F) {
+            float p6 = (progress - 0.18F) / 0.82F;
+            float mAlpha = (p6 < 0.18F ? p6 / 0.18F : (1.0F - p6) / 0.82F) * 0.62F;
+            int mistCnt = radius >= 18.0F ? 14 : 8;
+            for (int i = 0; i < mistCnt; i++) {
+                float a = (float) (2.0 * Math.PI * i / mistCnt) + (rand.nextFloat() - 0.5F) * 0.4F;
+                float dist = radius * (0.28F + p6 * 0.62F) * (0.75F + rand.nextFloat() * 0.35F);
+                float puffR = Math.min(6.2F, radius * (0.24F + p6 * 0.16F));
+                ps.pushPose();
+                ps.translate(Mth.cos(a) * dist, 0.35F + p6 * 1.45F + (i % 3) * 0.35F, Mth.sin(a) * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(i * 45.0F + p6 * 20.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(62.0F)); // Hoi nghieng bam dat mem mai!
+                emitDoubleQuad(mistVc, ps.last().pose(), ps.last().normal(),
+                        -puffR, -puffR, 0, puffR, -puffR, 0, puffR, puffR, 0, -puffR, puffR, 0,
+                        0, 0, 1, 1, 0.84F, 0.97F, 1.0F, mAlpha);
+                ps.popPose();
+            }
+
+            // 14 Bong tuyet 6 canh sac net bay luon len & tan bien cuoi cung!
+            int flakeCnt = radius >= 18.0F ? 22 : 14;
+            float fAlpha = (p6 < 0.15F ? p6 / 0.15F : (1.0F - p6) / 0.85F) * 0.88F;
+            for (int i = 0; i < flakeCnt; i++) {
+                float a = (float) (2.0 * Math.PI * i / flakeCnt) + i * 0.37F;
+                float dist = radius * (0.22F + p6 * 0.72F) * (0.65F + (i % 4) * 0.15F);
+                float fy = 0.65F + p6 * (2.6F + (i % 3) * 1.2F);
+                float fs = (0.34F + (i % 3) * 0.14F) * Math.min(1.6F, radius * 0.12F);
+                ps.pushPose();
+                ps.translate(Mth.cos(a) * dist, fy, Mth.sin(a) * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 2.5F + i * 50F));
+                ps.mulPose(Axis.ZP.rotationDegrees(p6 * 120.0F));
+                emitDoubleQuad(flakeGlow, ps.last().pose(), ps.last().normal(),
+                        -fs, -fs, 0, fs, -fs, 0, fs, fs, 0, -fs, fs, 0,
+                        0, 0, 1, 1, 0.88F, 0.98F, 1.0F, fAlpha);
+                ps.popPose();
+            }
         }
         ps.popPose();
     }
 
-    public static void renderAbsoluteCollapseVortex(PoseStack ps, MultiBufferSource buffers,
-                                                    Vec3 center, float progress, float timeTicks) {
-        float scroll = -(timeTicks * 0.22F) % 1.0F;
-        float radius = Mth.lerp(progress, 24.0F, 3.5F);
+    /**
+     * [R] PHA 1 TU LUC (Tham khao anh [57] Panel 2: Cot sang troi giang xuong tam + 2 vong hoi tu!).
+     */
+    public static void renderIceAgeCastSkyBeam(PoseStack ps, MultiBufferSource buffers,
+                                               Vec3 center, float progress, float timeTicks) {
+        VertexConsumer beamGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        float beamR = 1.65F * (1.0F - progress * 0.35F);
+
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 10.0F));
-        renderScrollingCylinderY(ps, glow(buffers, TEX_BLIZZARD), 0.0F, 26.0F, radius * 0.45F, radius, 24,
-                0.52F, 0.92F, 1.0F, 0.65F, scroll, 2.0F);
-        // Dai Tru Pha Le Arctic Prism ha xuong tu bau troi!
-        ps.translate(0, Mth.lerp(progress, 22.0F, 1.0F), 0);
-        ps.mulPose(Axis.XP.rotationDegrees(180.0F));
-        renderArcticPrismSpire(ps, prismSolid(buffers), 16.5F, 3.8F);
+        // Cot sang tu bau troi giang thang xuong tam Caster
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 12.0F));
+        renderScrollingCylinderY(ps, beamGlow, 0.0F, 32.0F, beamR * 0.55F, beamR * 1.15F, 16,
+                0.78F, 0.96F, 1.0F, 0.72F, (timeTicks * 0.16F) % 1.0F, 2.0F);
+        ps.popPose();
+
+        // 2 Vong nang luong thu hep & xoay nhanh quanh tam
+        for (int k = 0; k < 2; k++) {
+            float r = Mth.lerp(progress, 18.0F - k * 5.0F, 4.5F + k * 2.0F);
+            ps.pushPose();
+            ps.translate(0, 0.16F + k * 0.35F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * (k == 0 ? 7.0F : -5.5F)));
+            emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                    -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0,
+                    0, 0, 1, 1, 0.65F, 0.95F, 1.0F, 0.80F);
+            ps.popPose();
+        }
         ps.popPose();
     }
 
-    public static void renderGlacierPillar(PoseStack ps, MultiBufferSource buffers,
-                                           Vec3 pos, float radius, float progress, float timeTicks) {
-        float rise = progress < 0.14F ? (progress / 0.14F) : 1.0F;
-        float fade = progress > 0.68F ? Mth.clamp((1.0F - progress) / 0.32F, 0.0F, 1.0F) : 1.0F;
-        float h = (radius * 4.2F) * rise;
-        float scroll = -(timeTicks * 0.16F) % 1.0F;
+    /**
+     * [R] PHA 2 LANH DIA KY BANG HA 36 BLOCK (Chuan anh tham khao [54] & [55]):
+     *  - Vong trung tam sac net quanh Caster (R=4.8b) + Vong ranh gioi ngoai (R=34.5b)
+     *  - Luoi ran bang toa tia tu tam + Suong lanh mem bam dat + 42 bong tuyet 6 canh + 64 tia gio bao tuyet!
+     */
+    public static void renderVolumetricDomainBlizzard(PoseStack ps, MultiBufferSource buffers,
+                                                      Vec3 center, float radius, float timeTicks) {
+        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer rimeVc = trans(buffers, TEX_ICE_RIME);
+        VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
+        VertexConsumer flakeGlow = glow(buffers, TEX_SNOWFLAKE);
 
         ps.pushPose();
-        ps.translate(pos.x, pos.y, pos.z);
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 9.0F));
-        renderScrollingCylinderY(ps, glow(buffers, TEX_BLIZZARD), 0.0F, h, radius * 0.85F, radius * 1.15F, 18,
-                0.56F, 0.94F, 1.0F, fade * 0.72F, scroll * 1.6F, 2.2F);
+        ps.translate(center.x, center.y, center.z);
+
+        // 1) VONG TRUNG TAM SANG SAC NET (R = 5.0b) + VONG RANH GIOI NGOAI (R = 34.5b) nhu anh [55]!
+        ps.pushPose();
+        ps.translate(0, 0.10F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        float innerR = 5.4F;
+        emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                -innerR, -innerR, 0, innerR, -innerR, 0, innerR, innerR, 0, -innerR, innerR, 0,
+                0, 0, 1, 1, 0.86F, 0.98F, 1.0F, 0.85F);
+        // Luoi ran bang toa tia tu tam
+        float crackR = 13.5F;
+        emitDoubleQuad(rimeVc, ps.last().pose(), ps.last().normal(),
+                -crackR, -crackR, 0.02F, crackR, -crackR, 0.02F, crackR, crackR, 0.02F, -crackR, crackR, 0.02F,
+                0, 0, 1, 1, 0.78F, 0.96F, 1.0F, 0.62F);
+        // Vong ranh gioi lon ben ngoai
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 0.6F));
+        float outerR = radius * 0.96F;
+        emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                -outerR, -outerR, 0.04F, outerR, -outerR, 0.04F, outerR, outerR, 0.04F, -outerR, outerR, 0.04F,
+                0, 0, 1, 1, 0.56F, 0.92F, 1.0F, 0.72F);
+        ps.popPose();
+
+        // 2) 16 DAM SUONG LANH MEM BAM SAT MAT DAT PHU KHAP LANH DIA (reference [54] & [55]!)
+        for (int i = 0; i < 16; i++) {
+            float ang = (float) (2.0 * Math.PI * i / 16.0) + timeTicks * 0.012F;
+            float r = (i % 2 == 0 ? 11.5F : 23.5F);
+            float mr = 6.5F + (i % 3) * 2.0F;
+            ps.pushPose();
+            ps.translate(Mth.cos(ang) * r, 0.35F + (i % 2) * 0.45F, Mth.sin(ang) * r);
+            ps.mulPose(Axis.XP.rotationDegrees(82.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 1.2F + i * 35F));
+            emitDoubleQuad(mistVc, ps.last().pose(), ps.last().normal(),
+                    -mr, -mr, 0, mr, -mr, 0, mr, mr, 0, -mr, mr, 0,
+                    0, 0, 1, 1, 0.80F, 0.96F, 1.0F, 0.34F);
+            ps.popPose();
+        }
+
+        // 3) 40 BONG TUYET 6 CANH & 64 TIA GIO BAO TUYET BAY CHEO BEN TRONG LANH DIA!
+        for (int i = 0; i < 64; i++) {
+            float seedAng = i * 2.39996F;
+            float ringFrac = Mth.sqrt((i + 0.5F) / 64.0F);
+            float r = ringFrac * (radius - 2.0F);
+            float orbit = seedAng + timeTicks * (0.045F + (1.0F - ringFrac) * 0.035F);
+            float y = 0.8F + ((i * 1.73F + timeTicks * 0.09F) % 12.0F);
+            float x = Mth.cos(orbit) * r, z = Mth.sin(orbit) * r;
+            float tx = -Mth.sin(orbit), tz = Mth.cos(orbit);
+            float len = 2.6F + (i % 4) * 1.0F;
+            renderTaperedBolt(ps, windGlow, new Vec3(x, y, z), new Vec3(x - tx * len, y + 0.55F, z - tz * len),
+                    0.12F, 0.02F, 0.82F, 0.96F, 1.0F, 0.52F);
+
+            if (i < 40) {
+                float fs = 0.38F + (i % 3) * 0.16F;
+                ps.pushPose();
+                ps.translate(x, y + 0.5F, z);
+                ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 3.0F + i * 40F));
+                emitDoubleQuad(flakeGlow, ps.last().pose(), ps.last().normal(),
+                        -fs, -fs, 0, fs, -fs, 0, fs, fs, 0, -fs, fs, 0,
+                        0, 0, 1, 1, 0.90F, 0.99F, 1.0F, 0.78F);
+                ps.popPose();
+            }
+        }
+        ps.popPose();
+    }
+
+    /**
+     * [R] GLACIAL DRILL FINISHER (Tu 1 khoi mui khoan bang nhon xoay nhanh o trung tam + VFX tu luc duoi dat -> Lao thang xuong!):
+     *  - colTicks 1..44  (0..2.2s): Mui khoan lon dan tu 0.15x -> 1.0x o do cao +15.5b, xoay tang toc + 4 ranh xoan oc + VFX tu luc duoi dat!
+     *  - colTicks 45..52 (2.2..2.6s): Lao thang dung cuc nhanh xuong tam mat dat kem 4 vong nen Mach!
+     *  - colTicks 53..64 (2.6..3.2s): Cam sau vao day ho & tan vo!
+     */
+    public static void renderSpinningGlacialDrill(PoseStack ps, MultiBufferSource buffers,
+                                                  Vec3 center, float colTicks, float timeTicks) {
+        VertexConsumer crystal = prismSolid(buffers);
+        VertexConsumer deep = deepSolid(buffers);
+        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
+
+        float chargeEnd = 44.0F;
+        float impactTick = 52.0F;
+        float endTick = 64.0F;
+
+        ps.pushPose();
+        ps.translate(center.x, center.y, center.z);
+
+        // --- A) VFX TU LUC PHU TRO DUOI MAT DAT (ticks 1..52) ---
+        if (colTicks <= impactTick) {
+            float cp = Mth.clamp(colTicks / chargeEnd, 0.0F, 1.0F);
+
+            // 1) 3 Vong nang luong xoan tu luc thu hep & xoay tang toc duoi mat dat!
+            for (int k = 0; k < 3; k++) {
+                float r = Mth.lerp(cp, 17.5F - k * 4.5F, 5.2F + k * 2.2F);
+                float a = (0.45F + 0.45F * cp) * (1.0F - k * 0.15F);
+                ps.pushPose();
+                ps.translate(0, 0.14F + k * 0.35F, 0);
+                ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * (k % 2 == 0 ? 1 : -1) * (6.0F + cp * 14.0F)));
+                emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                        -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0,
+                        0, 0, 1, 1, k == 0 ? 0.84F : 0.48F, 0.96F, 1.0F, a);
+                ps.popPose();
+            }
+
+            // 2) Luong khi hut xoay nguoc tu mat dat len dinh mui khoan + 14 manh pha le hut len!
+            float beamR = 1.8F + cp * 1.6F;
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 14.0F));
+            renderScrollingCylinderY(ps, windGlow, 0.1F, 16.5F, beamR * 1.4F, beamR * 0.55F, 16,
+                    0.66F, 0.95F, 1.0F, 0.42F * cp, -(timeTicks * 0.22F) % 1.0F, 2.2F);
+            ps.popPose();
+
+            for (int i = 0; i < 14; i++) {
+                float cyc = ((timeTicks * 0.065F + i * 0.17F) % 1.0F);
+                float ang = (float) (2.0 * Math.PI * i / 14.0) + cyc * 4.5F;
+                float r = (1.0F - cyc) * 10.5F + 1.4F;
+                float y = 0.4F + cyc * 14.5F;
+                float sz = 0.42F * Mth.sin(cyc * (float) Math.PI);
+                if (sz <= 0.04F) continue;
+                ps.pushPose();
+                ps.translate(Mth.cos(ang) * r, y, Mth.sin(ang) * r);
+                ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 18.0F + i * 30F));
+                renderDoubleTaperedCrystal(ps, (i % 2 == 0) ? crystal : deep, -sz, 0, sz * 1.4F, sz * 0.4F, 1.0F);
+                ps.popPose();
+            }
+
+            // Suong lanh cuon thap quanh tam mat dat
+            ps.pushPose();
+            ps.translate(0, 0.28F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            float mr = 7.5F + cp * 4.0F;
+            emitDoubleQuad(mistVc, ps.last().pose(), ps.last().normal(),
+                    -mr, -mr, 0, mr, -mr, 0, mr, mr, 0, -mr, mr, 0,
+                    0, 0, 1, 1, 0.80F, 0.96F, 1.0F, 0.48F * cp);
+            ps.popPose();
+        }
+
+        // --- B) KHOI MUI KHOAN BANG KHONG LO XOAY NHU MUI KHOAN & LAO XUONG! ---
+        float drillScale;
+        float drillY;
+        float spinAngle;
+        if (colTicks <= chargeEnd) {
+            float cp = Mth.clamp(colTicks / chargeEnd, 0.0F, 1.0F);
+            drillScale = 0.16F + 0.84F * Mth.sin(cp * (float) (Math.PI * 0.5));
+            drillY = 16.0F + Mth.sin(timeTicks * 0.35F) * 0.35F;
+            // Toc do xoay tang toc dan tu cham -> cuc nhanh!
+            spinAngle = cp * cp * 1850.0F;
+        } else if (colTicks <= impactTick) {
+            float dp = Mth.clamp((colTicks - chargeEnd) / (impactTick - chargeEnd), 0.0F, 1.0F);
+            drillScale = 1.04F;
+            drillY = Mth.lerp(dp * dp, 16.0F, -2.5F);
+            spinAngle = 1850.0F + (colTicks - chargeEnd) * 78.0F;
+
+            // 3 Vong nen Mach sieu am khi mui khoan dang lao thang xuong!
+            for (int m = 0; m < 3; m++) {
+                float my = drillY + 3.0F + m * 3.8F;
+                float mr = 2.8F + m * 1.4F;
+                ps.pushPose();
+                ps.translate(0, my, 0);
+                ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                ps.mulPose(Axis.ZP.rotationDegrees(spinAngle * 0.4F));
+                emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                        -mr, -mr, 0, mr, -mr, 0, mr, mr, 0, -mr, mr, 0,
+                        0, 0, 1, 1, 0.86F, 0.98F, 1.0F, 0.78F);
+                ps.popPose();
+            }
+        } else {
+            float fp = Mth.clamp((colTicks - impactTick) / (endTick - impactTick), 0.0F, 1.0F);
+            drillScale = Math.max(0.05F, 1.0F - fp);
+            drillY = -2.5F;
+            spinAngle = 2480.0F;
+        }
+
+        if (drillScale > 0.05F) {
+            float drillH = 15.5F * drillScale;
+            float drillR = 4.2F * drillScale;
+
+            ps.pushPose();
+            ps.translate(0, drillY, 0);
+            ps.mulPose(Axis.YP.rotationDegrees(spinAngle));
+
+            // 1) Than Mui Khoan Bang chinh (chỉa mũi nhọn thẳng xuống đất!)
+            ps.pushPose();
+            ps.translate(0, drillH, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(180.0F));
+            renderArcticPrismSpire(ps, crystal, drillH, drillR);
+            ps.popPose();
+
+            // 2) 4 LUOI XOAN OC MUI KHOAN (Helical Spiral Drill Flutes) chay doc theo than mui khoan!
+            for (int f = 0; f < 4; f++) {
+                float baseA = (float) (Math.PI * 0.5 * f);
+                for (int seg = 0; seg < 6; seg++) {
+                    float t0 = seg / 6.0F;
+                    float y = t0 * drillH * 0.92F;
+                    float rad = drillR * (0.22F + t0 * 0.96F);
+                    float ang = baseA + t0 * 4.2F; // Xoan oc 240 do tu mui len dinh!
+                    float bladeH = drillH * 0.24F;
+                    float bladeR = drillR * (0.14F + t0 * 0.14F);
+
+                    ps.pushPose();
+                    ps.translate(Mth.cos(ang) * rad, y, Mth.sin(ang) * rad);
+                    ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(-ang) + 25.0F));
+                    ps.mulPose(Axis.XP.rotationDegrees(52.0F));
+                    renderArcticPrismSpire(ps, (seg % 2 == 0) ? deep : crystal, bladeH, bladeR);
+                    ps.popPose();
+                }
+            }
+
+            // 3) 2 Vong gio nen xoay quanh phan tren mui khoan
+            for (int r = 0; r < 2; r++) {
+                float ry = drillH * (0.45F + r * 0.32F);
+                float rr = drillR * (1.25F + r * 0.35F);
+                ps.pushPose();
+                ps.translate(0, ry, 0);
+                ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
+                        -rr, -rr, 0, rr, -rr, 0, rr, rr, 0, -rr, rr, 0,
+                        0, 0, 1, 1, 0.72F, 0.96F, 1.0F, 0.65F);
+                ps.popPose();
+            }
+            ps.popPose();
+        }
         ps.popPose();
     }
 
@@ -726,27 +1033,33 @@ public final class HieProceduralMeshes {
         ps.popPose();
     }
 
+    /**
+     * HAKI BA VUONG 2-PASS GON SAC (Compact Razor Lightning — khong qua bu che man hinh!):
+     */
     public static void render2PassHakiFrostBurst(PoseStack ps, MultiBufferSource buffers,
                                                  Vec3 center, float radius, float progress, long seed) {
-        float fade = progress > 0.65F ? Mth.clamp((1.0F - progress) / 0.35F, 0.0F, 1.0F) : 1.0F;
-        float reach = radius * (0.25F + 0.75F * Mth.sin(Math.min(1.0F, progress * 2.0F) * (float) (Math.PI * 0.5)));
+        float fade = progress > 0.62F ? Mth.clamp((1.0F - progress) / 0.38F, 0.0F, 1.0F) : 1.0F;
+        float reach = radius * (0.25F + 0.75F * Mth.sin(Math.min(1.0F, progress * 2.1F) * (float) (Math.PI * 0.5)));
         VertexConsumer glowVc = glow(buffers, TEX_HAKI_GLOW);
         VertexConsumer inkBlack = solidCutout(buffers);
         Random rand = new Random(seed);
 
-        for (int b = 0; b < 26; b++) {
-            double yaw = (Math.PI * 2.0 * b) / 26.0 + (rand.nextDouble() - 0.5) * 0.35;
-            double pitch = (rand.nextDouble() - 0.35) * 0.95;
+        int boltCount = radius <= 2.0F ? 7 : 16;
+        float baseThick = radius <= 2.0F ? 0.10F : 0.24F;
+        for (int b = 0; b < boltCount; b++) {
+            double yaw = (Math.PI * 2.0 * b) / boltCount + (rand.nextDouble() - 0.5) * 0.30;
+            double pitch = (rand.nextDouble() - 0.35) * 0.85;
             Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
             Vec3 prev = center;
-            int segs = 6;
+            int segs = 5;
             for (int s = 1; s <= segs; s++) {
                 float f = s / (float) segs;
+                float jag = (radius <= 2.0F ? 0.28F : 0.72F) * f;
                 Vec3 next = center.add(dir.scale(reach * f))
-                        .add((rand.nextDouble() - 0.5) * 1.25 * f, (rand.nextDouble() - 0.5) * 1.0 * f, (rand.nextDouble() - 0.5) * 1.25 * f);
-                float wGlow = (0.48F - f * 0.30F) * (0.6F + 0.4F * fade);
-                float wInk = wGlow * 0.45F;
-                renderTaperedBolt(ps, glowVc, prev, next, wGlow, wGlow * 0.72F, 1.0F, 0.08F, 0.32F, fade * 0.86F);
+                        .add((rand.nextDouble() - 0.5) * jag, (rand.nextDouble() - 0.5) * jag * 0.8, (rand.nextDouble() - 0.5) * jag);
+                float wGlow = (baseThick - f * baseThick * 0.62F) * (0.65F + 0.35F * fade);
+                float wInk = wGlow * 0.44F;
+                renderTaperedBolt(ps, glowVc, prev, next, wGlow, wGlow * 0.72F, 1.0F, 0.08F, 0.32F, fade * 0.85F);
                 if (fade > 0.18F) {
                     renderTaperedBolt(ps, inkBlack, prev, next, wInk, wInk * 0.72F, 0.015F, 0.02F, 0.035F, 1.0F);
                 }
