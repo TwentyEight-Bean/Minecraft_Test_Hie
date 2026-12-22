@@ -17,6 +17,7 @@ public class HieInputC2S {
     public static final int ACTION_V_PRESS = 6;
     public static final int ACTION_R_PRESS = 7;
     public static final int ACTION_F_TOGGLE = 8;
+    public static final int ACTION_F_SKATE_JUMP = 9; // Bam Space khi dang luot [F] -> Tao doc bang phong cao!
 
     private final int action;
     public HieInputC2S(int action) { this.action = action; }

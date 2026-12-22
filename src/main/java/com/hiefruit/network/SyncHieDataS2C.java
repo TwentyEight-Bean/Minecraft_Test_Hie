@@ -12,57 +12,81 @@ import java.util.function.Supplier;
 public class SyncHieDataS2C {
     public final int entityId;
     public final boolean hasFruit;
+    public final float absoluteZero;
     public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdReflex, reflexFlashTicks;
     public final int m1Combo, m1AnimTicks;
-    public final boolean chargingZ;
-    public final int zChargeTicks, pheasantTicks;
+    public final boolean chargingZ, partisanOvercharged;
+    public final int zChargeTicks, partisanVolleyLeft, partisanVolleyMax;
+    public final int pheasantTicks;
     public final int glovePhase, gloveTicks;
-    public final int iceAgePhase, iceAgeTicks;
+    public final int iceAgeCastTicks, iceAgeDomainTicks, iceAgeCollapseTicks;
+    public final double iceAgeX, iceAgeY, iceAgeZ;
     public final boolean glideActive;
     public final int glideTicks;
 
     public SyncHieDataS2C(int entityId, IHieData d) {
         this.entityId = entityId;
         this.hasFruit = d.hasFruit();
+        this.absoluteZero = d.getAbsoluteZero();
         this.cdM1 = d.getCdM1(); this.cdZ = d.getCdZ(); this.cdX = d.getCdX();
         this.cdC = d.getCdC(); this.cdG = d.getCdG(); this.cdV = d.getCdV();
         this.cdR = d.getCdR(); this.cdF = d.getCdF();
         this.cdReflex = d.getCdReflex(); this.reflexFlashTicks = d.getReflexFlashTicks();
         this.m1Combo = d.getM1Combo(); this.m1AnimTicks = d.getM1AnimTicks();
-        this.chargingZ = d.isChargingZ(); this.zChargeTicks = d.getZChargeTicks();
+        this.chargingZ = d.isChargingZ(); this.partisanOvercharged = d.isPartisanOvercharged();
+        this.zChargeTicks = d.getZChargeTicks();
+        this.partisanVolleyLeft = d.getPartisanVolleyLeft();
+        this.partisanVolleyMax = d.getPartisanVolleyMax();
         this.pheasantTicks = d.getPheasantTicks();
         this.glovePhase = d.getGlovePhase(); this.gloveTicks = d.getGloveTicks();
-        this.iceAgePhase = d.getIceAgePhase(); this.iceAgeTicks = d.getIceAgeTicks();
+        this.iceAgeCastTicks = d.getIceAgeCastTicks();
+        this.iceAgeDomainTicks = d.getIceAgeDomainTicks();
+        this.iceAgeCollapseTicks = d.getIceAgeCollapseTicks();
+        this.iceAgeX = d.getIceAgeX(); this.iceAgeY = d.getIceAgeY(); this.iceAgeZ = d.getIceAgeZ();
         this.glideActive = d.isGlideActive(); this.glideTicks = d.getGlideTicks();
     }
 
     private SyncHieDataS2C(FriendlyByteBuf b) {
         this.entityId = b.readVarInt();
         this.hasFruit = b.readBoolean();
+        this.absoluteZero = b.readFloat();
         this.cdM1 = b.readVarInt(); this.cdZ = b.readVarInt(); this.cdX = b.readVarInt();
         this.cdC = b.readVarInt(); this.cdG = b.readVarInt(); this.cdV = b.readVarInt();
         this.cdR = b.readVarInt(); this.cdF = b.readVarInt();
         this.cdReflex = b.readVarInt(); this.reflexFlashTicks = b.readVarInt();
         this.m1Combo = b.readVarInt(); this.m1AnimTicks = b.readVarInt();
-        this.chargingZ = b.readBoolean(); this.zChargeTicks = b.readVarInt();
+        this.chargingZ = b.readBoolean(); this.partisanOvercharged = b.readBoolean();
+        this.zChargeTicks = b.readVarInt();
+        this.partisanVolleyLeft = b.readVarInt();
+        this.partisanVolleyMax = b.readVarInt();
         this.pheasantTicks = b.readVarInt();
         this.glovePhase = b.readVarInt(); this.gloveTicks = b.readVarInt();
-        this.iceAgePhase = b.readVarInt(); this.iceAgeTicks = b.readVarInt();
+        this.iceAgeCastTicks = b.readVarInt();
+        this.iceAgeDomainTicks = b.readVarInt();
+        this.iceAgeCollapseTicks = b.readVarInt();
+        this.iceAgeX = b.readDouble(); this.iceAgeY = b.readDouble(); this.iceAgeZ = b.readDouble();
         this.glideActive = b.readBoolean(); this.glideTicks = b.readVarInt();
     }
 
     public static void encode(SyncHieDataS2C m, FriendlyByteBuf b) {
         b.writeVarInt(m.entityId);
         b.writeBoolean(m.hasFruit);
+        b.writeFloat(m.absoluteZero);
         b.writeVarInt(m.cdM1); b.writeVarInt(m.cdZ); b.writeVarInt(m.cdX);
         b.writeVarInt(m.cdC); b.writeVarInt(m.cdG); b.writeVarInt(m.cdV);
         b.writeVarInt(m.cdR); b.writeVarInt(m.cdF);
         b.writeVarInt(m.cdReflex); b.writeVarInt(m.reflexFlashTicks);
         b.writeVarInt(m.m1Combo); b.writeVarInt(m.m1AnimTicks);
-        b.writeBoolean(m.chargingZ); b.writeVarInt(m.zChargeTicks);
+        b.writeBoolean(m.chargingZ); b.writeBoolean(m.partisanOvercharged);
+        b.writeVarInt(m.zChargeTicks);
+        b.writeVarInt(m.partisanVolleyLeft);
+        b.writeVarInt(m.partisanVolleyMax);
         b.writeVarInt(m.pheasantTicks);
         b.writeVarInt(m.glovePhase); b.writeVarInt(m.gloveTicks);
-        b.writeVarInt(m.iceAgePhase); b.writeVarInt(m.iceAgeTicks);
+        b.writeVarInt(m.iceAgeCastTicks);
+        b.writeVarInt(m.iceAgeDomainTicks);
+        b.writeVarInt(m.iceAgeCollapseTicks);
+        b.writeDouble(m.iceAgeX); b.writeDouble(m.iceAgeY); b.writeDouble(m.iceAgeZ);
         b.writeBoolean(m.glideActive); b.writeVarInt(m.glideTicks);
     }
 

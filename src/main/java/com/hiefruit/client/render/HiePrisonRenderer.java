@@ -13,9 +13,10 @@ public class HiePrisonRenderer extends EntityRenderer<HiePrisonEntity> {
 
     @Override
     public void render(HiePrisonEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
-        float prog = Mth.clamp((e.getAgeTicks() + pt) / Math.max(1.0F, e.getMaxLife()), 0.0F, 1.0F);
+        float time = e.getAgeTicks() + pt;
+        float prog = Mth.clamp(time / Math.max(1.0F, e.getMaxLife()), 0.0F, 1.0F);
         ps.pushPose();
-        HieProceduralMeshes.renderHexIcePrison(ps, buffers, e.getPrisonWidth(), e.getPrisonHeight(), prog);
+        HieProceduralMeshes.renderMultiLayerIcePrison(ps, buffers, e.getPrisonWidth(), e.getPrisonHeight(), e.getPrisonSeed(), prog, time);
         ps.popPose();
     }
 

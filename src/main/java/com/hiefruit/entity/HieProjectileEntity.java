@@ -30,16 +30,11 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Thuc the Dan / Khoi Bang 3D cho 3 chieu bieu tuong cua Aokiji:
- *  - TYPE_PARTISAN (0): Thuong Bang 3D ([Z] Ice Partisan)
- *  - TYPE_PHEASANT (1): Tri Bang 3D Khong Lo ([X] Pheasant Beak — canh goc canh, duoi dai, dong bang duong bay!)
- *  - TYPE_ICE_BALL (2): Cau Bang Da Dien ([V] Ice Ball — giam dong bang 1.5s, tieng ran tang cao do -> NO GAI TU PHIA!)
- */
 public class HieProjectileEntity extends Entity {
-    public static final int TYPE_PARTISAN = 0;
-    public static final int TYPE_PHEASANT = 1;
-    public static final int TYPE_ICE_BALL = 2;
+    public static final int TYPE_PARTISAN = 0;     // Thuong bang [Z]
+    public static final int TYPE_PHEASANT = 1;     // Tri Bang 3D khong lo 3.8F [X]
+    public static final int TYPE_ICE_BALL = 2;     // Cau bang supernova 6.2F [V]
+    public static final int TYPE_HEAVY_LANCE = 3;  // Dai Thuong Bang Ket Lieu o cuoi loat [Z] Overcharge!
 
     private static final EntityDataAccessor<Integer> P_TYPE =
             SynchedEntityData.defineId(HieProjectileEntity.class, EntityDataSerializers.INT);
@@ -110,12 +105,11 @@ public class HieProjectileEntity extends Entity {
         ServerPlayer owner = ownerUuid != null ? sl.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
         if (pType == TYPE_ICE_BALL) {
-            // Cau bang dung yen o muc tieu, ran nut dan trong 1.5s (30 ticks) -> NO GAI TU PHIA!
             float prog = ageTicks / (float) Math.max(1, getMaxLife());
             if (ageTicks % 6 == 0) {
-                sl.playSound(null, next.x, next.y, next.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.4F, 0.60F + prog * 0.70F);
-                sl.playSound(null, next.x, next.y, next.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.3F, 0.65F + prog * 0.60F);
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 12, 2.2, 2.2, 2.2, 0.04);
+                sl.playSound(null, next.x, next.y, next.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.7F, 0.56F + prog * 0.78F);
+                sl.playSound(null, next.x, next.y, next.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.5F, 0.62F + prog * 0.65F);
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 20, 3.2, 3.2, 3.2, 0.05);
             }
             if (ageTicks >= getMaxLife()) {
                 explodeIceBall(sl, owner, next);
@@ -124,50 +118,61 @@ public class HieProjectileEntity extends Entity {
             return;
         }
 
-        // Partisan & Pheasant Beak flight trails
-        if (pType == TYPE_PARTISAN) {
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 3, 0.15, 0.15, 0.15, 0.02);
+        if (pType == TYPE_PARTISAN || pType == TYPE_HEAVY_LANCE) {
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, pType == TYPE_HEAVY_LANCE ? 7 : 3, 0.25, 0.25, 0.25, 0.02);
         } else if (pType == TYPE_PHEASANT) {
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 14, 1.5, 0.8, 1.5, 0.06);
-            sl.sendParticles(ParticleTypes.CLOUD, next.x, next.y - 0.5, next.z, 6, 1.3, 0.4, 1.3, 0.05);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y, next.z, 22, 2.6, 1.2, 2.6, 0.08);
+            sl.sendParticles(ParticleTypes.CLOUD, next.x, next.y - 0.6, next.z, 10, 2.2, 0.6, 2.2, 0.06);
             if (ageTicks % 3 == 0) {
-                BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(next.x, next.y + 3.0, next.z));
-                if (Math.abs(next.y - g.getY()) < 9) {
-                    GlacialTerrainFreezer.freezeArea(sl, new Vec3(next.x, g.getY() + 1.0, next.z), 3.6, false);
+                BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(next.x, next.y + 4.0, next.z));
+                if (Math.abs(next.y - g.getY()) < 11) {
+                    Vec3 gp = new Vec3(next.x, g.getY() + 1.0, next.z);
+                    GlacialTerrainFreezer.freezeArea(sl, gp, 5.2, false);
+                    // Moc cac cum gai bang dọc theo duong bay cua Tri Bang!
+                    if (ageTicks % 6 == 0) {
+                        HieSpireEntity.spawn(sl, gp.add((sl.random.nextDouble() - 0.5) * 3.5, -0.3, (sl.random.nextDouble() - 0.5) * 3.5),
+                                4.5F + sl.random.nextFloat() * 3.0F, 1.0F, sl.random.nextFloat() * 360F, 22F, 44);
+                    }
                 }
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, next.x, next.y, next.z, 3.2F, 14), sl, next, 112.0);
+                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, next.x, next.y, next.z, 5.2F, 16), sl, next, 144.0);
             }
         }
 
-        // Hit entities
-        double hitRad = (pType == TYPE_PHEASANT) ? 3.2 : 1.05;
+        double hitRad = (pType == TYPE_PHEASANT) ? 4.8 : (pType == TYPE_HEAVY_LANCE ? 1.85 : 1.15);
         AABB box = new AABB(next, next).inflate(hitRad);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 en -> en.isAlive() && !en.getUUID().equals(ownerUuid) && !pierced.contains(en.getUUID()))) {
             if (owner != null && !HieSkillManager.isEnemyTarget(owner, e)) continue;
             pierced.add(e.getUUID());
             if (owner != null) {
-                HieSkillManager.hitWithShatterCheck(sl, owner, e, damage, pType == TYPE_PHEASANT);
+                HieSkillManager.hitWithShatterCheck(sl, owner, e, damage, pType != TYPE_PARTISAN);
+                HieSkillManager.addAbsoluteZero(owner, pType == TYPE_PHEASANT ? 10.0F : (pType == TYPE_HEAVY_LANCE ? 4.5F : 1.8F));
+                if (pType == TYPE_HEAVY_LANCE && e.isAlive()) {
+                    HiePrisonEntity.encase(sl, owner, e, 50);
+                }
             } else {
                 e.hurt(sl.damageSources().freeze(), damage);
             }
-            e.setTicksFrozen(Math.max(e.getTicksFrozen(), 140));
+            e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
             Vec3 push = vel.lengthSqr() > 1e-4 ? vel.normalize() : new Vec3(0, 0, 1);
-            e.setDeltaMovement(push.scale(pType == TYPE_PHEASANT ? 1.55 : 0.72).add(0, 0.35, 0));
+            e.setDeltaMovement(push.scale(pType == TYPE_PHEASANT ? 2.0 : (pType == TYPE_HEAVY_LANCE ? 1.2 : 0.65)).add(0, 0.35, 0));
             e.hurtMarked = true;
 
             if (pType == TYPE_PARTISAN) {
-                shatterPartisan(sl, next);
+                shatterPartisan(sl, next, false);
+                this.discard();
+                return;
+            } else if (pType == TYPE_HEAVY_LANCE) {
+                shatterPartisan(sl, next, true);
                 this.discard();
                 return;
             }
         }
 
-        // Hit solid block
         BlockState hitSt = sl.getBlockState(BlockPos.containing(next.x, next.y, next.z));
         if (hitSt.blocksMotion() || ageTicks >= getMaxLife()) {
-            if (pType == TYPE_PARTISAN) {
-                shatterPartisan(sl, next);
+            if (pType == TYPE_PARTISAN || pType == TYPE_HEAVY_LANCE) {
+                shatterPartisan(sl, next, pType == TYPE_HEAVY_LANCE);
             } else {
                 explodePheasant(sl, owner, next);
             }
@@ -175,83 +180,98 @@ public class HieProjectileEntity extends Entity {
         }
     }
 
-    private void shatterPartisan(ServerLevel sl, Vec3 pos) {
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y, pos.z, 2.2F, 14), sl, pos, 72.0);
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.3F, 1.15F);
-        for (int i = 0; i < 4; i++) {
-            double a = (Math.PI * 2.0 * i) / 4.0 + sl.random.nextDouble() * 0.5;
-            HieIceDebrisEntity.spawn(sl, pos, new Vec3(Math.cos(a) * 0.32, 0.36, Math.sin(a) * 0.32), 0.42F, 26);
+    private void shatterPartisan(ServerLevel sl, Vec3 pos, boolean heavy) {
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y, pos.z, heavy ? 4.5F : 2.5F, heavy ? 20 : 14), sl, pos, 96.0);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, heavy ? 2.0F : 1.3F, heavy ? 0.68F : 1.15F);
+        int shards = heavy ? 10 : 4;
+        for (int i = 0; i < shards; i++) {
+            double a = (Math.PI * 2.0 * i) / shards + sl.random.nextDouble() * 0.5;
+            HieIceDebrisEntity.spawn(sl, pos, new Vec3(Math.cos(a) * (heavy ? 0.48 : 0.32), heavy ? 0.52 : 0.36, Math.sin(a) * (heavy ? 0.48 : 0.32)), heavy ? 0.62F : 0.42F, 30);
+        }
+        if (heavy) {
+            BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(pos.x, pos.y + 2.0, pos.z));
+            Vec3 ground = new Vec3(pos.x, g.getY() + 1.0, pos.z);
+            GlacialTerrainFreezer.freezeArea(sl, ground, 4.5, false);
+            for (int k = 0; k < 3; k++) {
+                double a = (Math.PI * 2.0 * k) / 3.0 + sl.random.nextDouble() * 0.4;
+                HieSpireEntity.spawn(sl, ground.add(Math.cos(a) * 1.8, -0.3, Math.sin(a) * 1.8), 4.6F + sl.random.nextFloat() * 2.0F, 0.95F, (float) Math.toDegrees(a), 24F, 48);
+            }
+            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 5.2F, 18), sl, pos, 96.0);
         }
     }
 
     private void explodePheasant(ServerLevel sl, ServerPlayer owner, Vec3 pos) {
         BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(pos.x, pos.y + 3.0, pos.z));
         Vec3 ground = new Vec3(pos.x, g.getY() + 1.0, pos.z);
-        GlacialTerrainFreezer.freezeArea(sl, ground, 7.5, false);
+        GlacialTerrainFreezer.freezeArea(sl, ground, 12.0, false);
 
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 7.5F, 24), sl, pos, 128.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, ground.x, ground.y + 0.08, ground.z, 8.5F, 22, this.getYRot()), sl, ground, 112.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y + 0.6, pos.z, 7.0F, 28), sl, pos, 128.0);
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.54F);
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.62F);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 12.0F, 28), sl, pos, 160.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GLACIER_PILLAR, ground.x, ground.y, ground.z, 5.5F, 24), sl, ground, 144.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, ground.x, ground.y + 0.08, ground.z, 13.5F, 26, this.getYRot()), sl, ground, 144.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y + 0.8, pos.z, 10.5F, 30), sl, pos, 144.0);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.0F, 0.48F);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.0F, 0.56F);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.54F);
 
-        for (int i = 0; i < 5; i++) {
-            double a = (Math.PI * 2.0 * i) / 5.0 + sl.random.nextDouble() * 0.35;
-            Vec3 sp = ground.add(Math.cos(a) * 3.4, -0.3, Math.sin(a) * 3.4);
-            HieSpireEntity.spawn(sl, sp, 5.2F + sl.random.nextFloat() * 3.2F, 1.05F, (float) Math.toDegrees(a), 18.0F + sl.random.nextFloat() * 16.0F, 64);
+        for (int i = 0; i < 9; i++) {
+            double a = (Math.PI * 2.0 * i) / 9.0 + sl.random.nextDouble() * 0.30;
+            double rad = 3.2 + (i % 2) * 3.4;
+            HieSpireEntity.spawn(sl, ground.add(Math.cos(a) * rad, -0.3, Math.sin(a) * rad),
+                    6.8F + sl.random.nextFloat() * 4.2F, 1.35F, (float) Math.toDegrees(a), 18.0F + sl.random.nextFloat() * 18.0F, 76);
         }
 
-        AABB aoe = new AABB(pos, pos).inflate(7.5);
+        AABB aoe = new AABB(pos, pos).inflate(11.5);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe,
                 en -> en.isAlive() && (owner == null || HieSkillManager.isEnemyTarget(owner, en)))) {
-            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, 14.0F, true);
-            else e.hurt(sl.damageSources().freeze(), 14.0F);
-            e.setTicksFrozen(200);
+            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, 20.0F, true);
+            else e.hurt(sl.damageSources().freeze(), 20.0F);
+            e.setTicksFrozen(220);
         }
     }
 
     private void explodeIceBall(ServerLevel sl, ServerPlayer owner, Vec3 pos) {
         BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(pos.x, pos.y + 2.0, pos.z));
         Vec3 ground = new Vec3(pos.x, g.getY() + 1.0, pos.z);
-        GlacialTerrainFreezer.freezeArea(sl, ground, 9.0, false);
+        GlacialTerrainFreezer.freezeArea(sl, ground, 13.0, false);
 
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 9.5F, 26), sl, pos, 144.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, ground.x, ground.y + 0.08, ground.z, 10.5F, 26, 0.0F), sl, ground, 128.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y + 0.8, pos.z, 8.5F, 30), sl, pos, 144.0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, 2.1F, 16), sl, pos, 96.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_SHATTER_BURST, pos.x, pos.y, pos.z, 13.5F, 28), sl, pos, 160.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GLACIER_PILLAR, ground.x, ground.y, ground.z, 6.2F, 26), sl, ground, 160.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, ground.x, ground.y + 0.08, ground.z, 14.0F, 28, 0.0F), sl, ground, 144.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y + 1.0, pos.z, 11.5F, 34), sl, pos, 160.0);
+        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, 2.5F, 18), sl, pos, 112.0);
 
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.8F, 0.48F);
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.8F, 0.50F);
-        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.6F, 0.62F);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.0F, 0.44F);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.0F, 0.46F);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.0F, 0.56F);
 
-        for (int i = 0; i < 8; i++) {
-            double a = (Math.PI * 2.0 * i) / 8.0 + sl.random.nextDouble() * 0.25;
-            double r = 3.2 + sl.random.nextDouble() * 2.4;
+        for (int i = 0; i < 12; i++) {
+            double a = (Math.PI * 2.0 * i) / 12.0 + sl.random.nextDouble() * 0.25;
+            double r = 3.8 + (i % 2) * 3.2;
             HieSpireEntity.spawn(sl, ground.add(Math.cos(a) * r, -0.4, Math.sin(a) * r),
-                    6.0F + sl.random.nextFloat() * 3.8F, 1.15F, (float) Math.toDegrees(a), 20.0F + sl.random.nextFloat() * 18.0F, 72);
-            HieIceDebrisEntity.spawn(sl, pos, new Vec3(Math.cos(a) * 0.62, 0.65 + sl.random.nextDouble() * 0.4, Math.sin(a) * 0.62), 0.72F, 44);
+                    7.5F + sl.random.nextFloat() * 4.8F, 1.45F, (float) Math.toDegrees(a), 20.0F + sl.random.nextFloat() * 20.0F, 84);
+            HieIceDebrisEntity.spawn(sl, pos, new Vec3(Math.cos(a) * 0.72, 0.72 + sl.random.nextDouble() * 0.45, Math.sin(a) * 0.72), 0.80F, 48);
         }
 
-        AABB aoe = new AABB(pos, pos).inflate(9.5);
+        AABB aoe = new AABB(pos, pos).inflate(13.5);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe,
                 en -> en.isAlive() && (owner == null || HieSkillManager.isEnemyTarget(owner, en)))) {
-            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, 24.0F, true);
-            else e.hurt(sl.damageSources().freeze(), 24.0F);
+            if (owner != null) HieSkillManager.hitWithShatterCheck(sl, owner, e, 28.0F, true);
+            else e.hurt(sl.damageSources().freeze(), 28.0F);
             Vec3 out = e.position().subtract(pos);
             if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-            e.setDeltaMovement(out.normalize().scale(1.65).add(0, 1.15, 0));
+            e.setDeltaMovement(out.normalize().scale(1.85).add(0, 1.30, 0));
             e.hurtMarked = true;
         }
     }
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        double r = Math.max(3.5, getProjScale() * 3.0 + 2.0);
+        double r = Math.max(5.0, getProjScale() * 3.5 + 3.0);
         return new AABB(getX() - r, getY() - r, getZ() - r, getX() + r, getY() + r, getZ() + r);
     }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distSqr) { return distSqr < 40000.0; }
+    public boolean shouldRenderAtSqrDistance(double distSqr) { return distSqr < 48400.0; }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {

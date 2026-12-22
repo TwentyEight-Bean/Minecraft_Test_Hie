@@ -69,7 +69,7 @@ public class HieConfigScreen extends Screen {
         int qw = (sw - 6) / 2;
         addQuick(sx, top + 148, qw, "Nhan Hie + Saber", QuickHieActionC2S.ACT_GIVE_HIE);
         addQuick(sx + qw + 6, top + 148, qw, "Reset Hoi Chieu", QuickHieActionC2S.ACT_RESET_CD);
-        addQuick(sx, top + 170, qw, "Lay Ice Saber", QuickHieActionC2S.ACT_GIVE_SABER);
+        addQuick(sx, top + 170, qw, "100% Abs. Zero", QuickHieActionC2S.ACT_FULL_ZERO);
         addQuick(sx + qw + 6, top + 170, qw, "Go Trai Ac Quy", QuickHieActionC2S.ACT_CLEAR);
 
         Button saveBtn = Button.builder(Component.literal("Luu & Ap Dung"), b -> {

@@ -46,6 +46,16 @@ public final class HieCommand {
                             ctx.getSource().sendSuccess(() -> Component.literal("[Hie Hie no Mi] Da trieu hoi Ice Saber!").withStyle(ChatFormatting.AQUA), false);
                             return 1;
                         }))
+                        .then(Commands.literal("freeze").then(Commands.literal("100").executes(ctx -> {
+                            ServerPlayer sp = ctx.getSource().getPlayerOrException();
+                            sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
+                                d.setAbsoluteZero(100.0F);
+                                d.setCombatIdleTicks(0);
+                                HieCapabilityEvents.syncToAll(sp);
+                            });
+                            ctx.getSource().sendSuccess(() -> Component.literal("[Hie Hie no Mi] Absolute Zero = 100%! San sang ICE AGE [R]!").withStyle(ChatFormatting.AQUA), false);
+                            return 1;
+                        })))
                         .then(Commands.literal("clear").executes(ctx -> {
                             QuickHieActionC2S.clearHie(ctx.getSource().getPlayerOrException());
                             return 1;

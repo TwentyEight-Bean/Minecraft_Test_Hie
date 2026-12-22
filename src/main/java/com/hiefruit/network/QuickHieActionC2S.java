@@ -19,6 +19,7 @@ public class QuickHieActionC2S {
     public static final int ACT_GIVE_SABER = 1;
     public static final int ACT_RESET_CD = 2;
     public static final int ACT_CLEAR = 3;
+    public static final int ACT_FULL_ZERO = 4;
 
     private final int action;
     public QuickHieActionC2S(int action) { this.action = action; }
@@ -50,6 +51,14 @@ public class QuickHieActionC2S {
                         });
                         sp.displayClientMessage(Component.literal("[Hie] Da reset toan bo hoi chieu!").withStyle(ChatFormatting.AQUA), false);
                     }
+                    case ACT_FULL_ZERO -> {
+                        sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
+                            d.setAbsoluteZero(100.0F);
+                            d.setCombatIdleTicks(0);
+                            HieCapabilityEvents.syncToAll(sp);
+                        });
+                        sp.displayClientMessage(Component.literal("[Hie] Absolute Zero = 100%! San sang ICE AGE [R]!").withStyle(ChatFormatting.AQUA), false);
+                    }
                     case ACT_CLEAR -> clearHie(sp);
                     default -> {}
                 }
@@ -62,6 +71,7 @@ public class QuickHieActionC2S {
         sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             HieSkillManager.stopGlacialGlide(sp, d, false);
             d.setHasFruit(false);
+            d.setAbsoluteZero(0.0F);
             d.resetAllCooldowns();
             d.resetTransientStates();
             HieCapabilityEvents.syncToAll(sp);

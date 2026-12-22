@@ -4,19 +4,27 @@ import net.minecraft.nbt.CompoundTag;
 
 public class HieData implements IHieData {
     private boolean hasFruit = false;
+    private float absoluteZero = 0.0F;
+    private int combatIdleTicks = 0;
+
     private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdReflex, reflexFlashTicks;
     private int m1Combo, m1ResetTicks, m1AnimTicks;
-    private boolean chargingZ;
-    private int zChargeTicks, partisanVolleyLeft, partisanVolleyTimer;
+    private boolean chargingZ, partisanOvercharged;
+    private int zChargeTicks, partisanVolleyLeft, partisanVolleyMax = 16, partisanVolleyTimer;
     private int pheasantTicks;
     private int glovePhase, gloveTicks;
-    private int iceAgePhase, iceAgeTicks;
+    private int iceAgeCastTicks, iceAgeDomainTicks, iceAgeCollapseTicks;
     private double iceAgeX, iceAgeY, iceAgeZ;
     private boolean glideActive;
-    private int glideTicks, fallImmuneTicks;
+    private int glideTicks, glideJumpCd, fallImmuneTicks;
 
     @Override public boolean hasFruit() { return hasFruit; }
     @Override public void setHasFruit(boolean v) { this.hasFruit = v; }
+    @Override public float getAbsoluteZero() { return absoluteZero; }
+    @Override public void setAbsoluteZero(float v) { this.absoluteZero = Math.max(0.0F, Math.min(100.0F, v)); }
+    @Override public int getCombatIdleTicks() { return combatIdleTicks; }
+    @Override public void setCombatIdleTicks(int t) { this.combatIdleTicks = Math.max(0, t); }
+
     @Override public int getCdM1() { return cdM1; }
     @Override public void setCdM1(int t) { this.cdM1 = Math.max(0, t); }
     @Override public int getCdZ() { return cdZ; }
@@ -49,8 +57,12 @@ public class HieData implements IHieData {
     @Override public void setChargingZ(boolean v) { this.chargingZ = v; }
     @Override public int getZChargeTicks() { return zChargeTicks; }
     @Override public void setZChargeTicks(int t) { this.zChargeTicks = Math.max(0, t); }
+    @Override public boolean isPartisanOvercharged() { return partisanOvercharged; }
+    @Override public void setPartisanOvercharged(boolean v) { this.partisanOvercharged = v; }
     @Override public int getPartisanVolleyLeft() { return partisanVolleyLeft; }
     @Override public void setPartisanVolleyLeft(int n) { this.partisanVolleyLeft = Math.max(0, n); }
+    @Override public int getPartisanVolleyMax() { return partisanVolleyMax; }
+    @Override public void setPartisanVolleyMax(int m) { this.partisanVolleyMax = Math.max(1, m); }
     @Override public int getPartisanVolleyTimer() { return partisanVolleyTimer; }
     @Override public void setPartisanVolleyTimer(int t) { this.partisanVolleyTimer = Math.max(0, t); }
 
@@ -62,10 +74,12 @@ public class HieData implements IHieData {
     @Override public int getGloveTicks() { return gloveTicks; }
     @Override public void setGloveTicks(int t) { this.gloveTicks = Math.max(0, t); }
 
-    @Override public int getIceAgePhase() { return iceAgePhase; }
-    @Override public void setIceAgePhase(int p) { this.iceAgePhase = p; }
-    @Override public int getIceAgeTicks() { return iceAgeTicks; }
-    @Override public void setIceAgeTicks(int t) { this.iceAgeTicks = Math.max(0, t); }
+    @Override public int getIceAgeCastTicks() { return iceAgeCastTicks; }
+    @Override public void setIceAgeCastTicks(int t) { this.iceAgeCastTicks = Math.max(0, t); }
+    @Override public int getIceAgeDomainTicks() { return iceAgeDomainTicks; }
+    @Override public void setIceAgeDomainTicks(int t) { this.iceAgeDomainTicks = Math.max(0, t); }
+    @Override public int getIceAgeCollapseTicks() { return iceAgeCollapseTicks; }
+    @Override public void setIceAgeCollapseTicks(int t) { this.iceAgeCollapseTicks = Math.max(0, t); }
     @Override public double getIceAgeX() { return iceAgeX; }
     @Override public double getIceAgeY() { return iceAgeY; }
     @Override public double getIceAgeZ() { return iceAgeZ; }
@@ -75,6 +89,8 @@ public class HieData implements IHieData {
     @Override public void setGlideActive(boolean v) { this.glideActive = v; }
     @Override public int getGlideTicks() { return glideTicks; }
     @Override public void setGlideTicks(int t) { this.glideTicks = Math.max(0, t); }
+    @Override public int getGlideJumpCd() { return glideJumpCd; }
+    @Override public void setGlideJumpCd(int t) { this.glideJumpCd = Math.max(0, t); }
     @Override public int getFallImmuneTicks() { return fallImmuneTicks; }
     @Override public void setFallImmuneTicks(int t) { this.fallImmuneTicks = Math.max(0, t); }
 
@@ -85,38 +101,42 @@ public class HieData implements IHieData {
 
     @Override
     public void resetTransientStates() {
-        reflexFlashTicks = 0;
-        m1AnimTicks = 0;
-        chargingZ = false; zChargeTicks = 0;
-        partisanVolleyLeft = 0; partisanVolleyTimer = 0;
+        reflexFlashTicks = 0; m1AnimTicks = 0;
+        chargingZ = false; zChargeTicks = 0; partisanOvercharged = false;
+        partisanVolleyLeft = 0; partisanVolleyMax = 16; partisanVolleyTimer = 0;
         pheasantTicks = 0;
         glovePhase = 0; gloveTicks = 0;
-        iceAgePhase = 0; iceAgeTicks = 0;
-        glideActive = false; glideTicks = 0;
-        fallImmuneTicks = 0;
+        iceAgeCastTicks = 0; iceAgeDomainTicks = 0; iceAgeCollapseTicks = 0;
+        glideActive = false; glideTicks = 0; glideJumpCd = 0; fallImmuneTicks = 0;
     }
 
     @Override
     public void copyFrom(IHieData o) {
         this.hasFruit = o.hasFruit();
+        this.absoluteZero = o.getAbsoluteZero();
+        this.combatIdleTicks = o.getCombatIdleTicks();
         this.cdM1 = o.getCdM1(); this.cdZ = o.getCdZ(); this.cdX = o.getCdX();
         this.cdC = o.getCdC(); this.cdG = o.getCdG(); this.cdV = o.getCdV();
         this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdReflex = o.getCdReflex();
         this.reflexFlashTicks = o.getReflexFlashTicks();
         this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
         this.chargingZ = o.isChargingZ(); this.zChargeTicks = o.getZChargeTicks();
-        this.partisanVolleyLeft = o.getPartisanVolleyLeft(); this.partisanVolleyTimer = o.getPartisanVolleyTimer();
+        this.partisanOvercharged = o.isPartisanOvercharged();
+        this.partisanVolleyLeft = o.getPartisanVolleyLeft(); this.partisanVolleyMax = o.getPartisanVolleyMax();
+        this.partisanVolleyTimer = o.getPartisanVolleyTimer();
         this.pheasantTicks = o.getPheasantTicks();
         this.glovePhase = o.getGlovePhase(); this.gloveTicks = o.getGloveTicks();
-        this.iceAgePhase = o.getIceAgePhase(); this.iceAgeTicks = o.getIceAgeTicks();
+        this.iceAgeCastTicks = o.getIceAgeCastTicks(); this.iceAgeDomainTicks = o.getIceAgeDomainTicks();
+        this.iceAgeCollapseTicks = o.getIceAgeCollapseTicks();
         this.iceAgeX = o.getIceAgeX(); this.iceAgeY = o.getIceAgeY(); this.iceAgeZ = o.getIceAgeZ();
         this.glideActive = o.isGlideActive(); this.glideTicks = o.getGlideTicks();
-        this.fallImmuneTicks = o.getFallImmuneTicks();
+        this.glideJumpCd = o.getGlideJumpCd(); this.fallImmuneTicks = o.getFallImmuneTicks();
     }
 
     @Override
     public void saveNBT(CompoundTag tag) {
         tag.putBoolean("HieHasFruit", hasFruit);
+        tag.putFloat("HieAbsZero", absoluteZero);
         tag.putInt("HieCdZ", cdZ); tag.putInt("HieCdX", cdX); tag.putInt("HieCdC", cdC);
         tag.putInt("HieCdG", cdG); tag.putInt("HieCdV", cdV); tag.putInt("HieCdR", cdR);
         tag.putInt("HieCdF", cdF);
@@ -125,6 +145,7 @@ public class HieData implements IHieData {
     @Override
     public void loadNBT(CompoundTag tag) {
         hasFruit = tag.getBoolean("HieHasFruit");
+        absoluteZero = tag.getFloat("HieAbsZero");
         cdZ = tag.getInt("HieCdZ"); cdX = tag.getInt("HieCdX"); cdC = tag.getInt("HieCdC");
         cdG = tag.getInt("HieCdG"); cdV = tag.getInt("HieCdV"); cdR = tag.getInt("HieCdR");
         cdF = tag.getInt("HieCdF");

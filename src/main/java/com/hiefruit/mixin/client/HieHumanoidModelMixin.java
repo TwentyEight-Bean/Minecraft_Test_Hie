@@ -28,36 +28,53 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                                      float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         if (!(entity instanceof Player player)) return;
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
-            if (!d.hasFruit()) return;
+            if (!d.hasFruit()) {
+                this.rightLeg.visible = true;
+                this.leftLeg.visible = true;
+                return;
+            }
+            // Hoa Logia: an 2 chan duoi luc luot [F] Glacial Flash-Skate de thay bang Xoay Bao Tuyet + Luoi Truot Bang!
+            boolean skating = d.isGlideActive();
+            this.rightLeg.visible = !skating;
+            this.leftLeg.visible = !skating;
 
-            // [R] ICE AGE: Quy goi ap ca 2 ban tay xuong mat dat dong bang the gioi!
-            if (d.getIceAgePhase() == 1) {
-                float p = Mth.clamp(d.getIceAgeTicks() / 16.0F, 0.0F, 1.0F);
-                this.body.xRot = 0.55F * p;
-                this.head.xRot = 0.35F * p;
-                this.rightArm.xRot = -0.65F * p;
-                this.leftArm.xRot = -0.65F * p;
-                this.rightArm.zRot = 0.25F * p;
-                this.leftArm.zRot = -0.25F * p;
+            // [R] ICE AGE: Cast (Quy goi ap 2 ban tay xuong dat) & Collapse (Gio tay bop vo lanh dia!)
+            if (d.getIceAgeCastTicks() > 0) {
+                float p = Mth.clamp(d.getIceAgeCastTicks() / 16.0F, 0.0F, 1.0F);
+                this.body.xRot = 0.56F * p;
+                this.head.xRot = 0.36F * p;
+                this.rightArm.xRot = -0.68F * p;
+                this.leftArm.xRot = -0.68F * p;
+                this.rightArm.zRot = 0.28F * p;
+                this.leftArm.zRot = -0.28F * p;
                 this.rightLeg.xRot = -0.35F * p;
                 this.leftLeg.xRot = 0.35F * p;
                 return;
             }
-
-            // [G] Ice Glove: Keo tay phai -> Dam thoc moc manh!
-            if (d.getGlovePhase() == 1) {
-                this.rightArm.xRot = 0.72F;
-                this.rightArm.zRot = 0.32F;
-                this.leftArm.xRot = -1.25F;
-                this.body.yRot = 0.30F;
-                return;
-            } else if (d.getGlovePhase() == 2) {
-                this.rightArm.xRot = -1.68F;
-                this.body.yRot = -0.35F;
+            if (d.getIceAgeCollapseTicks() > 0) {
+                float tremor = Mth.sin(ageInTicks * 2.8F) * 0.08F;
+                this.rightArm.xRot = -2.45F + tremor;
+                this.leftArm.xRot = -2.45F - tremor;
+                this.rightArm.zRot = 0.45F;
+                this.leftArm.zRot = -0.45F;
+                this.head.xRot = -0.30F;
                 return;
             }
 
-            // [X] Pheasant Beak: Dua ca 2 canh tay thang ra phia truoc phong chim Tri Bang!
+            // [G] Ice Glove
+            if (d.getGlovePhase() == 1) {
+                this.rightArm.xRot = 0.78F;
+                this.rightArm.zRot = 0.34F;
+                this.leftArm.xRot = -1.28F;
+                this.body.yRot = 0.32F;
+                return;
+            } else if (d.getGlovePhase() == 2) {
+                this.rightArm.xRot = -1.72F;
+                this.body.yRot = -0.36F;
+                return;
+            }
+
+            // [X] Pheasant Beak
             if (d.getPheasantTicks() > 0) {
                 this.rightArm.xRot = -1.52F;
                 this.leftArm.xRot = -1.52F;
@@ -66,22 +83,23 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [Z] Ice Partisan Hold: Giang 2 tay trieu hoi thuong bang xung quanh vai
-            if (d.isChargingZ()) {
-                this.rightArm.xRot = -1.35F;
-                this.leftArm.xRot = -1.35F;
-                this.rightArm.zRot = 0.65F;
-                this.leftArm.zRot = -0.65F;
+            // [Z] Ice Partisan (Charging & 3.2..4.0s Continuous Barrage!)
+            if (d.isChargingZ() || d.getPartisanVolleyLeft() > 0) {
+                float sway = Mth.sin(ageInTicks * 0.9F) * 0.14F;
+                this.rightArm.xRot = -1.45F + sway;
+                this.leftArm.xRot = -1.45F - sway;
+                this.rightArm.zRot = 0.62F;
+                this.leftArm.zRot = -0.62F;
                 return;
             }
 
-            // [F] Glacial Glide: Tu the truot bang nghieng nguoi thanh thoat
-            if (d.isGlideActive()) {
+            // [F] Glacial Flash-Skate pose
+            if (skating) {
                 this.body.xRot = 0.28F;
-                this.rightArm.xRot = 0.55F;
-                this.leftArm.xRot = -0.75F;
-                this.rightLeg.xRot = -0.35F;
-                this.leftLeg.xRot = 0.45F;
+                this.rightArm.xRot = 0.58F;
+                this.rightArm.zRot = 0.32F;
+                this.leftArm.xRot = -0.78F;
+                this.leftArm.zRot = -0.25F;
                 return;
             }
 
@@ -94,7 +112,6 @@ public abstract class HieHumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // Idle stance khi cam Ice Saber
             if (player.getMainHandItem().is(HieItems.ICE_SABER.get())) {
                 float b = Mth.sin(ageInTicks * 0.08F) * 0.03F;
                 this.rightArm.xRot = -0.42F + b;

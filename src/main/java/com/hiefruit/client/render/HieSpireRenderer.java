@@ -15,7 +15,7 @@ public class HieSpireRenderer extends EntityRenderer<HieSpireEntity> {
     public void render(HieSpireEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
         float prog = Mth.clamp((e.getAgeTicks() + pt) / Math.max(1.0F, e.getMaxLife()), 0.0F, 1.0F);
         ps.pushPose();
-        HieProceduralMeshes.renderHexGlacierSpire(ps, buffers, e.getSpireHeight(), e.getBaseRadius(), e.getTiltYaw(), e.getTiltPitch(), prog);
+        HieProceduralMeshes.renderGlacierSpireCluster(ps, buffers, e.getSpireHeight(), e.getBaseRadius(), e.getTiltYaw(), e.getTiltPitch(), e.getClusterSeed(), prog);
         ps.popPose();
     }
 

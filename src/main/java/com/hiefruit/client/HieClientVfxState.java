@@ -131,7 +131,9 @@ public final class HieClientVfxState {
             }
             case HieEffectS2C.FX_ICE_SLASH_4X4,
                  HieEffectS2C.FX_EROSION_CLOUD,
-                 HieEffectS2C.FX_GROUND_CRESCENT -> ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
+                 HieEffectS2C.FX_GROUND_CRESCENT,
+                 HieEffectS2C.FX_GLACIER_PILLAR,
+                 HieEffectS2C.FX_SKATE_FIN_TRAIL -> ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
             default -> {}
         }
     }

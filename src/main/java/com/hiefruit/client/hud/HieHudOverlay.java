@@ -19,25 +19,16 @@ public final class HieHudOverlay {
     public static final IGuiOverlay HUD_BLIZZARD_SKY = (gui, gg, pt, w, h) -> {
         if (HieClientVfxState.blizzardSkyTicks <= 0) return;
         float frac = HieClientVfxState.blizzardSkyTicks / (float) Math.max(1, HieClientVfxState.blizzardSkyMax);
-        int alpha = (int) (frac * 58.0F);
+        int alpha = (int) (frac * 62.0F);
         gg.fill(0, 0, w, h, (alpha << 24) | 0x8CE8FF);
     };
 
-    /**
-     * 3-TICK ANIME IMPACT FRAME (Chuan stylized-niagara-vfx / minecraft-stylized-vfx):
-     *  - Tick 3: Lam toi tuong phan cuc gat (dark navy contrast flash)
-     *  - Ticks 2 & 1: Chop sang bang trang sac ben truoc khi tinh the bung ra!
-     */
     public static final IGuiOverlay HUD_IMPACT_FRAME = (gui, gg, pt, w, h) -> {
         int t = HieClientVfxState.impactFrameTicks;
         if (t <= 0) return;
-        if (t >= 3) {
-            gg.fill(0, 0, w, h, 0xA8051324); // Frame 1: Dark contrast!
-        } else if (t == 2) {
-            gg.fill(0, 0, w, h, 0x99E6FCFF); // Frame 2: Bright icy flash!
-        } else {
-            gg.fill(0, 0, w, h, 0x55CCF6FF); // Frame 3: Fading bright flash!
-        }
+        if (t >= 3) gg.fill(0, 0, w, h, 0xA8051324);
+        else if (t == 2) gg.fill(0, 0, w, h, 0x99E6FCFF);
+        else gg.fill(0, 0, w, h, 0x55CCF6FF);
     };
 
     public static final IGuiOverlay HUD_CAST_BAR = (gui, gg, pt, w, h) -> {
@@ -55,7 +46,15 @@ public final class HieHudOverlay {
             cur = Math.min(HieSkillManager.Z_MAX_CHARGE, d.getZChargeTicks() + pt);
             max = HieSkillManager.Z_MAX_CHARGE;
             thresh = HieSkillManager.Z_HOLD_THRESHOLD / max;
-            label = cur >= HieSkillManager.Z_HOLD_THRESHOLD ? "[Z] Partisan (7 SPEARS)" : "[Z] Ice Partisan...";
+            label = cur >= HieSkillManager.Z_HOLD_THRESHOLD ? "[Z] 28 SPEARS (4.0s!)" : "[Z] Ice Partisan...";
+        } else if (d.getPartisanVolleyLeft() > 0) {
+            int maxS = Math.max(1, d.getPartisanVolleyMax());
+            int fired = maxS - d.getPartisanVolleyLeft();
+            int tickPerSpear = d.isPartisanOvercharged() ? 3 : 4;
+            cur = fired * tickPerSpear;
+            max = maxS * tickPerSpear;
+            label = d.isPartisanOvercharged() ? "[Z] Absolute Barrage (" + d.getPartisanVolleyLeft() + ")" : "[Z] Partisan Barrage (" + d.getPartisanVolleyLeft() + ")";
+            accent = 0xFF8EF2FF;
         } else if (d.getPheasantTicks() > 0) {
             cur = d.getPheasantTicks() + pt;
             max = HieSkillManager.PHEASANT_WINDUP;
@@ -64,13 +63,18 @@ public final class HieHudOverlay {
             cur = d.getGloveTicks() + pt;
             max = HieSkillManager.GLOVE_END;
             thresh = HieSkillManager.GLOVE_WINDUP / max;
-            label = d.getGlovePhase() == 1 ? "[G] Ice Glove (Haki)" : "[G] Lunging!";
+            label = d.getGlovePhase() == 1 ? "[G] Ice Glove (Haki)" : "[G] Conqueror's Lunge!";
             accent = 0xFFFF2A55;
-        } else if (d.getIceAgePhase() == 1) {
-            cur = d.getIceAgeTicks() + pt;
-            max = HieSkillManager.ICE_AGE_WINDUP;
-            label = "[R] ICE AGE — Freezing...";
+        } else if (d.getIceAgeCastTicks() > 0) {
+            cur = d.getIceAgeCastTicks() + pt;
+            max = HieSkillManager.ICE_AGE_CAST_DURATION;
+            label = "[R] ICE AGE — Freezing World!";
             accent = 0xFFFFFFFF;
+        } else if (d.getIceAgeCollapseTicks() > 0) {
+            cur = d.getIceAgeCollapseTicks() + pt;
+            max = HieSkillManager.ICE_AGE_COLLAPSE_DURATION;
+            label = "[R] ETERNAL SHATTER!";
+            accent = 0xFFFF2A55;
         }
 
         if (label == null) return;
@@ -101,27 +105,58 @@ public final class HieHudOverlay {
         if (mc.player == null || mc.options.hideGui) return;
         mc.player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             if (!d.hasFruit()) return;
-            int pw = 166, rh = 18;
+            int pw = 168, rh = 18;
             int sx = w - pw - 10;
-            int sy = h / 2 - 76;
+            int sy = h / 2 - 72;
             boolean saber = mc.player.getMainHandItem().is(HieItems.ICE_SABER.get());
 
-            gg.fill(sx, sy - 22, sx + pw, sy - 6, 0xCC071828);
-            gg.fill(sx, sy - 22, sx + 3, sy - 6, 0xFF5CE1FF);
-            gg.drawString(mc.font, saber ? "HIE HIE + ICE SABER" : "HIE HIE NO MI", sx + 8, sy - 18, 0xFFE8FCFF, true);
+            // Header
+            gg.fill(sx, sy - 38, sx + pw, sy - 23, 0xCC071828);
+            gg.fill(sx, sy - 38, sx + 3, sy - 23, 0xFF5CE1FF);
+            gg.drawString(mc.font, saber ? "HIE HIE + ICE SABER" : "HIE HIE NO MI", sx + 8, sy - 34, 0xFFE8FCFF, true);
 
-            drawRow(gg, mc, sx, sy, pw, rh, "Z", "Ice Partisan", d.getCdZ(), HieSkillManager.CD_Z,
-                    d.isChargingZ() ? Math.min(1F, d.getZChargeTicks() / (float) HieSkillManager.Z_MAX_CHARGE) : 0F);
+            // ABSOLUTE ZERO 0%..100% Passive Gauge (Giong Core Heat cua Magu!)
+            int azY = sy - 21;
+            float az = d.getAbsoluteZero();
+            boolean azFull = az >= 100.0F;
+            boolean pulse = azFull && ((mc.player.tickCount / 4) % 2 == 0);
+            gg.fill(sx, azY, sx + pw, azY + 17, 0xCC06121F);
+            gg.fill(sx + 2, azY + 10, sx + pw - 2, azY + 15, 0xFF13283D);
+            int azFill = (int) ((pw - 4) * (az / 100.0F));
+            if (azFill > 0) {
+                gg.fillGradient(sx + 2, azY + 10, sx + 2 + azFill, azY + 15,
+                        azFull ? 0xFFFFFFFF : 0xFF1D8AC8, azFull ? 0xFF7BE8FF : 0xFF8CF2FF);
+            }
+            String azTxt = azFull ? "ABSOLUTE ZERO: 100% [R READY!]" : String.format("Absolute Zero: %.0f%%", az);
+            gg.drawString(mc.font, azTxt, sx + 5, azY + 1, pulse ? 0xFFFFFFFF : (azFull ? 0xFF8CF2FF : 0xFF9AC5DC), true);
+
+            float zProg = d.isChargingZ() ? Math.min(1F, d.getZChargeTicks() / (float) HieSkillManager.Z_MAX_CHARGE)
+                    : (d.getPartisanVolleyLeft() > 0 ? d.getPartisanVolleyLeft() / (float) Math.max(1, d.getPartisanVolleyMax()) : 0F);
+            drawRow(gg, mc, sx, sy, pw, rh, "Z", d.getPartisanVolleyLeft() > 0 ? "Barrage (" + d.getPartisanVolleyLeft() + ")" : "Ice Partisan",
+                    d.getCdZ(), HieSkillManager.CD_Z, zProg, false, null);
+
             drawRow(gg, mc, sx, sy + 20, pw, rh, "X", "Pheasant Beak", d.getCdX(), HieSkillManager.CD_X,
-                    d.getPheasantTicks() > 0 ? d.getPheasantTicks() / (float) HieSkillManager.PHEASANT_WINDUP : 0F);
-            drawRow(gg, mc, sx, sy + 40, pw, rh, "C", "Ice Time Capsule", d.getCdC(), HieSkillManager.CD_C, 0F);
+                    d.getPheasantTicks() > 0 ? d.getPheasantTicks() / (float) HieSkillManager.PHEASANT_WINDUP : 0F, false, null);
+
+            drawRow(gg, mc, sx, sy + 40, pw, rh, "C", "Ice Time Capsule", d.getCdC(), HieSkillManager.CD_C, 0F, false, null);
+
             drawRow(gg, mc, sx, sy + 60, pw, rh, "G", "Ice Glove (Haki)", d.getCdG(), HieSkillManager.CD_G,
-                    d.getGlovePhase() > 0 ? d.getGloveTicks() / (float) HieSkillManager.GLOVE_END : 0F);
-            drawRow(gg, mc, sx, sy + 80, pw, rh, "V", "Ice Ball", d.getCdV(), HieSkillManager.CD_V, 0F);
-            drawRow(gg, mc, sx, sy + 100, pw, rh, "R", d.getIceAgePhase() > 0 ? "ICE AGE!" : "Ice Age", d.getCdR(), HieSkillManager.CD_R,
-                    d.getIceAgePhase() > 0 ? Math.min(1F, d.getIceAgeTicks() / (float) HieSkillManager.ICE_AGE_END) : 0F);
-            drawRow(gg, mc, sx, sy + 120, pw, rh, "F", d.isGlideActive() ? "GLIDING!" : "Glacial Glide", d.getCdF(), HieSkillManager.CD_F,
-                    d.isGlideActive() ? (1.0F - d.getGlideTicks() / (float) HieSkillManager.GLIDE_MAX_TICKS) : 0F);
+                    d.getGlovePhase() > 0 ? d.getGloveTicks() / (float) HieSkillManager.GLOVE_END : 0F, false, null);
+
+            drawRow(gg, mc, sx, sy + 80, pw, rh, "V", "Ice Ball", d.getCdV(), HieSkillManager.CD_V, 0F, false, null);
+
+            boolean domActive = d.getIceAgeDomainTicks() > 0;
+            String rName = d.getIceAgeCollapseTicks() > 0 ? "ETERNAL SHATTER!"
+                    : (domActive ? "RECAST -> SHATTER!" : (d.getIceAgeCastTicks() > 0 ? "FREEZING..." : "Ice Age Domain"));
+            float rProg = domActive ? (1.0F - d.getIceAgeDomainTicks() / (float) HieSkillManager.ICE_AGE_DOMAIN_DURATION)
+                    : (d.getIceAgeCastTicks() > 0 ? d.getIceAgeCastTicks() / (float) HieSkillManager.ICE_AGE_CAST_DURATION : 0F);
+            String rOverride = domActive ? String.format("%.1fs", (HieSkillManager.ICE_AGE_DOMAIN_DURATION - d.getIceAgeDomainTicks()) / 20.0F)
+                    : (!azFull && d.getCdR() <= 0 ? "NEED 100%" : null);
+            drawRow(gg, mc, sx, sy + 100, pw, rh, "R", rName, d.getCdR(), HieSkillManager.CD_R, rProg, domActive || azFull, rOverride);
+
+            drawRow(gg, mc, sx, sy + 120, pw, rh, "F", d.isGlideActive() ? "SKATING [Space=Ramp]" : "Glacial Flash-Skate",
+                    d.getCdF(), HieSkillManager.CD_F,
+                    d.isGlideActive() ? (1.0F - d.getGlideTicks() / (float) HieSkillManager.GLIDE_MAX_TICKS) : 0F, d.isGlideActive(), null);
 
             int refY = sy + 142;
             boolean refReady = d.getCdReflex() <= 0;
@@ -145,18 +180,24 @@ public final class HieHudOverlay {
     };
 
     private static void drawRow(GuiGraphics gg, Minecraft mc, int x, int y, int w, int h,
-                                String key, String name, int cd, int maxCd, float activeProg) {
-        boolean ready = cd <= 0;
+                                String key, String name, int cd, int maxCd, float activeProg,
+                                boolean highlightBorder, String overrideStatus) {
+        boolean ready = cd <= 0 && overrideStatus == null;
+        if (highlightBorder) {
+            boolean bright = (mc.player != null && (mc.player.tickCount / 4) % 2 == 0);
+            gg.fill(x - 1, y - 1, x + w + 1, y + h + 1, bright ? 0xFFFFFFFF : 0xCC5CE1FF);
+        }
         gg.fill(x, y, x + w, y + h, 0xB8071522);
         if (activeProg > 0.01F) {
             gg.fill(x, y, x + (int) (w * Math.min(1F, activeProg)), y + h, 0xAA29A8DE);
         } else if (cd > 0) {
             gg.fill(x, y, x + (int) (w * Math.min(1F, cd / (float) Math.max(1, maxCd))), y + h, 0x99193044);
         }
-        gg.fill(x + 2, y + 2, x + 16, y + h - 2, ready ? 0xFF8CEEFF : 0xFF283E52);
-        gg.drawCenteredString(mc.font, key, x + 9, y + 5, ready ? 0xFF061626 : 0xFFBBBBBB);
-        gg.drawString(mc.font, name, x + 21, y + 5, ready ? 0xFFFFFFFF : 0xFF8AA3B5, true);
-        String st = ready ? "RDY" : String.format("%.1fs", cd / 20.0F);
-        gg.drawString(mc.font, st, x + w - mc.font.width(st) - 4, y + 5, ready ? 0xFFA8F4FF : 0xFFFF9A88, true);
+        gg.fill(x + 2, y + 2, x + 16, y + h - 2, (ready || highlightBorder) ? 0xFF8CEEFF : 0xFF283E52);
+        gg.drawCenteredString(mc.font, key, x + 9, y + 5, (ready || highlightBorder) ? 0xFF061626 : 0xFFBBBBBB);
+        gg.drawString(mc.font, name, x + 21, y + 5, (ready || highlightBorder) ? 0xFFFFFFFF : 0xFF8AA3B5, true);
+        String st = overrideStatus != null ? overrideStatus : (cd <= 0 ? "RDY" : String.format("%.1fs", cd / 20.0F));
+        int col = overrideStatus != null ? (highlightBorder ? 0xFFFFFFFF : 0xFF78A5BF) : (cd <= 0 ? 0xFFA8F4FF : 0xFFFF9A88);
+        gg.drawString(mc.font, st, x + w - mc.font.width(st) - 4, y + 5, col, true);
     }
 }

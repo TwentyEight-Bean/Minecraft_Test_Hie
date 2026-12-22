@@ -16,8 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
 /**
- * Tru Pha Le Bang 3D luc giac nghieng goc (khong doi xung, co loi navy sau & canh vat sang)
- * cho [M1] Finisher, [V] Ice Ball Eruption & Ultimate [R] ICE AGE!
+ * Cum Tru Bang Pha Le 3D (Glacier Spire Cluster — 1 tru chinh + 3 manh phu nghieng goc + be bang chan!)
  */
 public class HieSpireEntity extends Entity {
     private static final EntityDataAccessor<Float> HEIGHT =
@@ -31,6 +30,8 @@ public class HieSpireEntity extends Entity {
     private static final EntityDataAccessor<Integer> MAX_LIFE =
             SynchedEntityData.defineId(HieSpireEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SYNC_AGE =
+            SynchedEntityData.defineId(HieSpireEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SEED =
             SynchedEntityData.defineId(HieSpireEntity.class, EntityDataSerializers.INT);
 
     private int ageTicks = 0;
@@ -51,18 +52,20 @@ public class HieSpireEntity extends Entity {
         e.setTiltPitch(pitchDeg);
         e.setMaxLife(maxLife);
         e.setSyncAge(0);
+        e.setClusterSeed(sl.random.nextInt(100000));
         sl.addFreshEntity(e);
         return e;
     }
 
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(HEIGHT, 7.0F);
-        this.entityData.define(BASE_RAD, 1.3F);
+        this.entityData.define(HEIGHT, 8.0F);
+        this.entityData.define(BASE_RAD, 1.5F);
         this.entityData.define(TILT_YAW, 0.0F);
         this.entityData.define(TILT_PITCH, 20.0F);
-        this.entityData.define(MAX_LIFE, 70);
+        this.entityData.define(MAX_LIFE, 80);
         this.entityData.define(SYNC_AGE, 0);
+        this.entityData.define(SEED, 7);
     }
 
     public float getSpireHeight() { return entityData.get(HEIGHT); }
@@ -77,6 +80,8 @@ public class HieSpireEntity extends Entity {
     public void setMaxLife(int m) { entityData.set(MAX_LIFE, m); }
     public int getSyncAge() { return entityData.get(SYNC_AGE); }
     public void setSyncAge(int a) { entityData.set(SYNC_AGE, a); }
+    public int getClusterSeed() { return entityData.get(SEED); }
+    public void setClusterSeed(int s) { entityData.set(SEED, s); }
     public int getAgeTicks() { return this.level().isClientSide ? getSyncAge() : ageTicks; }
 
     @Override
@@ -91,19 +96,19 @@ public class HieSpireEntity extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        double r = Math.max(4.0, getSpireHeight() * 0.75 + 2.0);
-        return new AABB(getX() - r, getY() - 2.0, getZ() - r, getX() + r, getY() + getSpireHeight() + 2.0, getZ() + r);
+        double r = Math.max(5.0, getSpireHeight() * 0.85 + 3.0);
+        return new AABB(getX() - r, getY() - 2.0, getZ() - r, getX() + r, getY() + getSpireHeight() + 3.0, getZ() + r);
     }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distSqr) { return distSqr < 40000.0; }
+    public boolean shouldRenderAtSqrDistance(double distSqr) { return distSqr < 48400.0; }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         ageTicks = tag.getInt("Age"); setSyncAge(ageTicks);
         setSpireHeight(tag.getFloat("H")); setBaseRadius(tag.getFloat("R"));
         setTiltYaw(tag.getFloat("Y")); setTiltPitch(tag.getFloat("P"));
-        setMaxLife(tag.getInt("ML"));
+        setMaxLife(tag.getInt("ML")); setClusterSeed(tag.getInt("Sd"));
     }
 
     @Override
@@ -111,7 +116,7 @@ public class HieSpireEntity extends Entity {
         tag.putInt("Age", ageTicks);
         tag.putFloat("H", getSpireHeight()); tag.putFloat("R", getBaseRadius());
         tag.putFloat("Y", getTiltYaw()); tag.putFloat("P", getTiltPitch());
-        tag.putInt("ML", getMaxLife());
+        tag.putInt("ML", getMaxLife()); tag.putInt("Sd", getClusterSeed());
     }
 
     @Override

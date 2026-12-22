@@ -10,6 +10,7 @@ import com.hiefruit.network.HieInputC2S;
 import com.hiefruit.network.HieNetwork;
 import com.hiefruit.network.RequestOpenHieConfigC2S;
 import com.hiefruit.registry.HieItems;
+import com.hiefruit.skill.HieSkillManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,6 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = HieFruitMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class HieClientEvents {
     private static boolean prevZ = false;
+    private static boolean prevSpace = false;
 
     private HieClientEvents() {}
 
@@ -38,6 +40,7 @@ public final class HieClientEvents {
     public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         HieClientVfxState.clearAll();
         prevZ = false;
+        prevSpace = false;
     }
 
     @SubscribeEvent
@@ -51,13 +54,22 @@ public final class HieClientEvents {
             HieNetwork.sendToServer(new RequestOpenHieConfigC2S());
         }
 
-        boolean hasHie = mc.player.getCapability(HieDataProvider.HIE_DATA).map(IHieData::hasFruit).orElse(false);
-        if (!hasHie) {
+        var opt = mc.player.getCapability(HieDataProvider.HIE_DATA).resolve();
+        if (opt.isEmpty() || !opt.get().hasFruit()) {
             prevZ = false;
+            prevSpace = false;
             return;
         }
+        IHieData d = opt.get();
 
         while (mc.options.keySwapOffhand.consumeClick()) {}
+
+        // Spacebar khi dang luot [F] Glacial Flash-Skate -> Dung doc bang 3D phong cao!
+        boolean spaceDown = mc.options.keyJump.isDown();
+        if (d.isGlideActive() && spaceDown && !prevSpace) {
+            HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_F_SKATE_JUMP));
+        }
+        prevSpace = spaceDown;
 
         boolean zDown = HieClientRegistry.KEY_Z.isDown();
         if (zDown && !prevZ) HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_Z_PRESS));
@@ -77,8 +89,10 @@ public final class HieClientEvents {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
-        boolean hasHie = mc.player.getCapability(HieDataProvider.HIE_DATA).map(IHieData::hasFruit).orElse(false);
-        if (hasHie && (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(HieItems.ICE_SABER.get()))) {
+        var opt = mc.player.getCapability(HieDataProvider.HIE_DATA).resolve();
+        if (opt.isEmpty() || !opt.get().hasFruit()) return;
+        IHieData d = opt.get();
+        if (d.isGlideActive() || mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(HieItems.ICE_SABER.get())) {
             HieNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_M1));
             event.setCanceled(true);
             event.setSwingHand(true);
@@ -88,7 +102,7 @@ public final class HieClientEvents {
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
         Player p = event.getEntity();
-        boolean lock = p.getCapability(HieDataProvider.HIE_DATA).map(d -> d.hasFruit() && d.getIceAgePhase() == 1).orElse(false);
+        boolean lock = p.getCapability(HieDataProvider.HIE_DATA).map(d -> d.hasFruit() && d.getIceAgeCastTicks() > 0).orElse(false);
         if (lock) {
             event.getInput().forwardImpulse = 0; event.getInput().leftImpulse = 0;
             event.getInput().jumping = false; event.getInput().shiftKeyDown = false;
@@ -113,9 +127,9 @@ public final class HieClientEvents {
         if (mc.player == null) return;
         mc.player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             if (!d.hasFruit()) return;
-            if (d.getIceAgePhase() == 1) event.setFOV(event.getFOV() - 9.0);
-            else if (d.isGlideActive()) event.setFOV(event.getFOV() + 9.0);
-            else if (d.getGlovePhase() == 2) event.setFOV(event.getFOV() + 14.0);
+            if (d.getIceAgeCastTicks() > 0) event.setFOV(event.getFOV() - 10.0);
+            else if (d.isGlideActive()) event.setFOV(event.getFOV() + 11.0);
+            else if (d.getGlovePhase() == 2) event.setFOV(event.getFOV() + 15.0);
         });
     }
 
@@ -137,7 +151,55 @@ public final class HieClientEvents {
         ps.pushPose();
         ps.translate(-cam.x, -cam.y, -cam.z);
 
-        // 1) World Bursts (Flipbook 4x4 Slash, Flipbook 4x4 Erosion Cloud, Ground Crescent, 2-Pass Haki, Shatter!)
+        // 1) PLAYER-BOUND 3D VFX (Floating Partisan Halo, Glacial Flash-Skate Vortex, Persistent 36b Domain!)
+        for (Player p : mc.level.players()) {
+            Vec3 pPos = p.getPosition(pt);
+            float time = p.tickCount + pt;
+            Vec3 look = p.getViewVector(pt);
+            Vec3 eyePos = pPos.add(0, p.getEyeHeight(), 0);
+
+            p.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
+                if (!d.hasFruit()) return;
+
+                // [F] Glacial Flash-Skate: Xoay Bao Tuyet Logia + 2 Luoi Truot Bang 3D!
+                if (d.isGlideActive()) {
+                    ps.pushPose();
+                    ps.translate(pPos.x, pPos.y, pPos.z);
+                    HieProceduralMeshes.renderGlacialSkateVortex(ps, buffers, time, p.getYRot());
+                    ps.popPose();
+                }
+
+                // [Z] Ice Partisan: Vong Hao Quang 7 Ngon Thuong Bang lo lung sau vai!
+                if (d.isChargingZ() || d.getPartisanVolleyLeft() > 0) {
+                    int visible = d.isChargingZ()
+                            ? Math.min(7, 2 + d.getZChargeTicks() / 3)
+                            : Math.min(7, d.getPartisanVolleyLeft());
+                    boolean over = d.isChargingZ() ? (d.getZChargeTicks() >= HieSkillManager.Z_HOLD_THRESHOLD) : d.isPartisanOvercharged();
+                    HieProceduralMeshes.renderFloatingPartisanHalo(ps, buffers, eyePos, look, visible, over, time);
+                }
+
+                // [G] Ice Glove Pha 1: Tia set Haki Ba Vuong 2-pass cuon quanh tay phai!
+                if (d.getGlovePhase() == 1) {
+                    Vec3 rawR = look.cross(new Vec3(0, 1, 0));
+                    Vec3 right = rawR.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : rawR.normalize();
+                    Vec3 handPos = eyePos.add(right.scale(0.55)).add(look.scale(0.55)).add(0, -0.25, 0);
+                    HieProceduralMeshes.render2PassHakiFrostBurst(ps, buffers, handPos, 2.6F, (d.getGloveTicks() % 12) / 12.0F, p.getId() * 31L);
+                }
+
+                // [R] ICE AGE — Persistent 36-Block Eternal Glacial Domain & Collapse Obelisk!
+                if (d.getIceAgeDomainTicks() > 0) {
+                    Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
+                    HieProceduralMeshes.renderIceAgeDomainFloor(ps, buffers, domCenter, (float) HieSkillManager.ICE_AGE_RADIUS, time);
+                }
+                if (d.getIceAgeCollapseTicks() > 0) {
+                    Vec3 domCenter = new Vec3(d.getIceAgeX(), d.getIceAgeY(), d.getIceAgeZ());
+                    float prog = Mth.clamp((d.getIceAgeCollapseTicks() + pt) / (float) HieSkillManager.ICE_AGE_COLLAPSE_DURATION, 0.0F, 1.0F);
+                    HieProceduralMeshes.renderAbsoluteCollapseVortex(ps, buffers, domCenter, prog, time);
+                }
+            });
+        }
+
+        // 2) WORLD BURSTS
         for (HieClientVfxState.HieBurst b : HieClientVfxState.ACTIVE_BURSTS) {
             float prog = Mth.clamp((b.age + pt) / b.maxAge, 0.0F, 1.0F);
             switch (b.type) {
@@ -151,9 +213,13 @@ public final class HieClientEvents {
                         HieProceduralMeshes.renderCrystalShatterBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
                 case HieEffectS2C.FX_HAKI_FROST_BURST ->
                         HieProceduralMeshes.render2PassHakiFrostBurst(ps, buffers, b.pos, b.scale, prog, b.seed);
+                case HieEffectS2C.FX_GLACIER_PILLAR ->
+                        HieProceduralMeshes.renderGlacierPillar(ps, buffers, b.pos, b.scale, prog, b.age + pt);
+                case HieEffectS2C.FX_SKATE_FIN_TRAIL ->
+                        HieProceduralMeshes.renderSkateFinTrail(ps, buffers, b.pos, b.scale, prog, b.yaw);
                 case HieEffectS2C.FX_ICE_AGE_WAVE -> {
                     HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos, b.scale, prog, 0.0F);
-                    HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos.add(0, 0.06, 0), b.scale * 0.92F, prog, 180.0F);
+                    HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, b.pos.add(0, 0.06, 0), b.scale * 0.94F, prog, 180.0F);
                 }
                 default -> {}
             }

@@ -20,15 +20,22 @@ public final class HieClientPacketHandler {
         if (e == null) return;
         e.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             d.setHasFruit(m.hasFruit);
+            d.setAbsoluteZero(m.absoluteZero);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
             d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV);
             d.setCdR(m.cdR); d.setCdF(m.cdF);
             d.setCdReflex(m.cdReflex); d.setReflexFlashTicks(m.reflexFlashTicks);
             d.setM1Combo(m.m1Combo); d.setM1AnimTicks(m.m1AnimTicks);
-            d.setChargingZ(m.chargingZ); d.setZChargeTicks(m.zChargeTicks);
+            d.setChargingZ(m.chargingZ); d.setPartisanOvercharged(m.partisanOvercharged);
+            d.setZChargeTicks(m.zChargeTicks);
+            d.setPartisanVolleyLeft(m.partisanVolleyLeft);
+            d.setPartisanVolleyMax(m.partisanVolleyMax);
             d.setPheasantTicks(m.pheasantTicks);
             d.setGlovePhase(m.glovePhase); d.setGloveTicks(m.gloveTicks);
-            d.setIceAgePhase(m.iceAgePhase); d.setIceAgeTicks(m.iceAgeTicks);
+            d.setIceAgeCastTicks(m.iceAgeCastTicks);
+            d.setIceAgeDomainTicks(m.iceAgeDomainTicks);
+            d.setIceAgeCollapseTicks(m.iceAgeCollapseTicks);
+            d.setIceAgeCenter(m.iceAgeX, m.iceAgeY, m.iceAgeZ);
             d.setGlideActive(m.glideActive); d.setGlideTicks(m.glideTicks);
         });
     }

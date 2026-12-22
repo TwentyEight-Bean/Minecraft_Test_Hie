@@ -20,14 +20,16 @@ public class HieProjectileRenderer extends EntityRenderer<HieProjectileEntity> {
 
         ps.pushPose();
         if (ptType == HieProjectileEntity.TYPE_ICE_BALL) {
-            HieProceduralMeshes.renderIceBallGlobe(ps, buffers, e.getProjScale(), prog, time);
+            HieProceduralMeshes.renderIceBallSupernova(ps, buffers, e.getProjScale(), prog, time);
         } else {
             Vec3 vel = e.getDeltaMovement();
             if (vel.lengthSqr() > 1e-5) HieProceduralMeshes.orientPoseAlong(ps, vel);
             if (ptType == HieProjectileEntity.TYPE_PARTISAN) {
-                HieProceduralMeshes.renderIcePartisanSpear(ps, buffers, e.getProjScale());
+                HieProceduralMeshes.renderIcePartisanSpear(ps, buffers, e.getProjScale(), false);
+            } else if (ptType == HieProjectileEntity.TYPE_HEAVY_LANCE) {
+                HieProceduralMeshes.renderIcePartisanSpear(ps, buffers, e.getProjScale(), true);
             } else {
-                HieProceduralMeshes.renderIcePheasantBird(ps, buffers, e.getProjScale(), time);
+                HieProceduralMeshes.renderColossalPheasantBird(ps, buffers, e.getProjScale(), time);
             }
         }
         ps.popPose();

@@ -62,6 +62,7 @@ public final class HieCombatEvents {
             if (data.getCdReflex() <= 0 && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 data.setCdReflex(HieSkillManager.CD_REFLEX);
                 data.setReflexFlashTicks(12);
+                HieSkillManager.addAbsoluteZero(player, 10.0F);
                 event.setCanceled(true);
                 ServerLevel sl = player.serverLevel();
                 Vec3 p = player.position().add(0, 1.0, 0);

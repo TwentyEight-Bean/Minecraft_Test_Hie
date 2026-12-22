@@ -9,14 +9,16 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public class HieEffectS2C {
-    public static final int FX_ICE_SLASH_4X4 = 1;       // Flipbook 4x4 chem Ice Saber doc ro tu phia sau
-    public static final int FX_EROSION_CLOUD = 2;       // Flipbook 4x4 suong bang & khoi lanh xe mang
-    public static final int FX_GROUND_CRESCENT = 3;     // Luoi liem bang bam mat dat bat doi xung (KHONG dia xoay phang!)
-    public static final int FX_SHATTER_BURST = 4;       // Vo long bang -> 24 lang kinh 3D + 3-tick Impact Frame!
-    public static final int FX_HAKI_FROST_BURST = 5;    // 2-Pass Haki Ba Vuong (den dac + do-bang) + 3-tick Impact Frame!
-    public static final int FX_ICE_AGE_WAVE = 6;        // Dai song dong bang 26b + Blizzard Sky Overlay!
+    public static final int FX_ICE_SLASH_4X4 = 1;
+    public static final int FX_EROSION_CLOUD = 2;
+    public static final int FX_GROUND_CRESCENT = 3;
+    public static final int FX_SHATTER_BURST = 4;
+    public static final int FX_HAKI_FROST_BURST = 5;
+    public static final int FX_ICE_AGE_WAVE = 6;
     public static final int FX_CAMERA_SHAKE = 7;
-    public static final int FX_PLAYER_VELOCITY = 8;     // Dong bo toc do luot [F] Glacial Glide / luot [G]
+    public static final int FX_PLAYER_VELOCITY = 8;
+    public static final int FX_GLACIER_PILLAR = 9;      // Cot bang dong cuc khong lo (28..36b) cho [G] & [R]!
+    public static final int FX_SKATE_FIN_TRAIL = 10;    // Vay bang 3D nhap nho moc sau chan luc luot [F]!
 
     public final int effectType;
     public final double x, y, z;

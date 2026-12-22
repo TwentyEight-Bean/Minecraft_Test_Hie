@@ -18,7 +18,7 @@ public class HieIceDebrisRenderer extends EntityRenderer<HieIceDebrisEntity> {
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(time * 22.0F + (sd % 360)));
         ps.mulPose(Axis.XP.rotationDegrees(time * 18.0F + ((sd / 7) % 360)));
-        HieProceduralMeshes.renderHexGlacierSpire(ps, buffers, e.getShardScale() * 2.2F, e.getShardScale() * 0.52F, 0, 0, 0.5F);
+        HieProceduralMeshes.renderGlacierSpireCluster(ps, buffers, e.getShardScale() * 2.2F, e.getShardScale() * 0.52F, 0, 0, sd, 0.5F);
         ps.popPose();
     }
 
