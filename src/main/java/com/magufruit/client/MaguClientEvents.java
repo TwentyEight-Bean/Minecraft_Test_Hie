@@ -60,6 +60,7 @@ public final class MaguClientEvents {
         MaguClientVfxState.clearAll();
         GuraClientVfxState.clearAll();
         HieClientVfxState.clearAll();
+        EpicFightCompat.clearStateCache();
         prevCastR = false;
         heldSlotOnPress = -1;
         heldFruitOnPress = 0;
@@ -95,6 +96,12 @@ public final class MaguClientEvents {
         MaguClientVfxState.tick();
         GuraClientVfxState.tick();
         HieClientVfxState.tick();
+        // Phat hoat anh khung xuong Epic Fight thuc su cho moi Player dang bat Battle Mode!
+        if (mc.level != null && EpicFightCompat.isEpicFightLoaded()) {
+            for (Player p : mc.level.players()) {
+                EpicFightCompat.tickPlayerBattleAnimations(p);
+            }
+        }
         if (mc.player == null || mc.screen != null) return;
 
         while (MaguClientRegistry.KEY_CONFIG.consumeClick()) {
@@ -462,6 +469,9 @@ public final class MaguClientEvents {
                 if (h.getIceAgeDomainTicks() > 0) {
                     Vec3 dc = new Vec3(h.getIceAgeX(), h.getIceAgeY(), h.getIceAgeZ());
                     HieProceduralMeshes.renderVolumetricDomainBlizzard(ps, buffers, dc, (float) HieSkillManager.ICE_AGE_RADIUS, time);
+                    // Tu mui khoan bang tu tu ngay luc trien khai lanh dia o do cao +48b (xa x3)!
+                    float domP = Mth.clamp((h.getIceAgeDomainTicks() + pt) / (float) HieSkillManager.ICE_AGE_DOMAIN_DURATION, 0.0F, 1.0F);
+                    HieProceduralMeshes.renderDomainFormingDrill(ps, buffers, dc, domP, time);
                 }
                 if (h.getIceAgeCollapseTicks() > 0) {
                     Vec3 dc = new Vec3(h.getIceAgeX(), h.getIceAgeY(), h.getIceAgeZ());
@@ -476,7 +486,7 @@ public final class MaguClientEvents {
             float mFade = 1.0F - mProg;
             switch (b.type) {
                 case MaguEffectS2C.FX_CONQUEROR_HAKI -> MaguProceduralMeshes.renderConquerorHakiBurst(ps, buffers, b.pos, b.scale, mProg, b.seed);
-                case MaguEffectS2C.FX_MAGMA_EXPLOSION -> MaguProceduralMeshes.renderMagmaExplosionBurst(ps, buffers, b.pos, b.scale, mProg, b.age + pt);
+                case MaguEffectS2C.FX_MAGMA_EXPLOSION -> MaguProceduralMeshes.renderLayeredMagmaExplosion(ps, buffers, b.pos, b.scale, mProg, b.seed);
                 case MaguEffectS2C.FX_WARNING_RING -> {
                     ps.pushPose(); ps.translate(b.pos.x, b.pos.y + 0.06, b.pos.z);
                     MaguProceduralMeshes.renderCylinderY(ps, MaguProceduralMeshes.translucent(buffers),
@@ -484,12 +494,8 @@ public final class MaguClientEvents {
                             22, 1.0F, 0.14F, 0.02F, mFade * 0.85F); ps.popPose();
                 }
                 case MaguEffectS2C.FX_THERMAL_IGNITION -> MaguProceduralMeshes.renderThermalIgnitionBurst(ps, buffers, b.pos, b.scale, mProg, b.age + pt);
-                case MaguEffectS2C.FX_MELEE_ARC -> {
-                    ps.pushPose(); ps.translate(b.pos.x, b.pos.y, b.pos.z);
-                    ps.mulPose(Axis.YP.rotationDegrees(-b.yaw));
-                    MaguProceduralMeshes.renderBox(ps, MaguProceduralMeshes.translucent(buffers),
-                            b.scale, 0.16F, 0.75F, 1.0F, 0.36F, 0.04F, mFade * 0.85F, LightTexture.FULL_BRIGHT); ps.popPose();
-                }
+                case MaguEffectS2C.FX_MELEE_ARC ->
+                        MaguProceduralMeshes.renderFlipbookMagmaSlash(ps, buffers, b.pos, b.scale * 1.45F, mProg, b.yaw);
                 default -> {}
             }
         }
@@ -513,6 +519,7 @@ public final class MaguClientEvents {
                 case GuraEffectS2C.FX_PIERCE_GLASS_WALL -> GuraProceduralMeshes.renderPiercedGlassWall(ps, buffers, b.pos, b.targetPos, b.scale, gProg, b.seed);
                 case GuraEffectS2C.FX_CONQUEROR_HAKI -> GuraProceduralMeshes.renderGuraConquerorHaki(ps, buffers, b.pos, b.scale, gProg, b.seed);
                 case GuraEffectS2C.FX_BLADE_ARC -> GuraProceduralMeshes.renderBisentoCrescentArc(ps, buffers, b.pos, b.scale, gProg, b.yaw);
+                case GuraEffectS2C.FX_QUAKE_EXPLOSION -> GuraProceduralMeshes.renderLayeredQuakeExplosion(ps, buffers, b.pos, b.scale, gProg, b.seed);
                 case GuraEffectS2C.FX_WATER_COLLISION -> {
                     float h = 22.0F * Mth.sin(Math.min(1.0F, gProg * 1.15F) * (float) (Math.PI * 0.65));
                     float rad = b.scale * (0.35F + gProg * 0.55F);

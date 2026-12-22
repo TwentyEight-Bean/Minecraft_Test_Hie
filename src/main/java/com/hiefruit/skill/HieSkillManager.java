@@ -75,9 +75,10 @@ public final class HieSkillManager {
 
     public static final int ICE_AGE_CAST_DURATION = 36;     // 1.8s gong & dam dat
     public static final int ICE_AGE_DOMAIN_DURATION = 240;  // 12.0s Lanh Dia Ky Bang Ha 36 block!
-    public static final int ICE_AGE_DRILL_CHARGE_TICKS = 44; // 2.2s tu & xoay Mui Khoan Bang o trung tam!
-    public static final int ICE_AGE_DRILL_IMPACT_TICK  = 52; // +0.4s lao nhanh mui khoan dam thang xuong dat!
-    public static final int ICE_AGE_COLLAPSE_DURATION  = 64; // 3.2s tong pha ket lieu!
+    public static final int ICE_AGE_DRILL_CHARGE_TICKS = 36; // 1.8s tu max & xoay tang toc tren do cao +48b (xa x3!)
+    public static final int ICE_AGE_DRILL_RECOIL_END   = 44; // +0.4s lui nhe len tren (+48b -> +56.5b) lay da!
+    public static final int ICE_AGE_DRILL_IMPACT_TICK  = 56; // +0.6s ban thang toc do cao xuong tam kem song xung kich!
+    public static final int ICE_AGE_COLLAPSE_DURATION  = 70; // 3.5s tong pha ket lieu!
     public static final double ICE_AGE_RADIUS = 36.0;
 
     public static final int GLIDE_MAX_TICKS = 320;   // 16.0s
@@ -870,47 +871,81 @@ public final class HieSkillManager {
 
             AABB pullBox = new AABB(center, center).inflate(ICE_AGE_RADIUS, 24.0, ICE_AGE_RADIUS);
             if (colT <= ICE_AGE_DRILL_CHARGE_TICKS) {
-                // Hut nhe ke dich ve tam & tang dan am thanh xoay/ran mui khoan!
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, pullBox, en -> isEnemyTarget(player, en))) {
                     if (Math.hypot(e.getX() - center.x, e.getZ() - center.z) > ICE_AGE_RADIUS) continue;
                     Vec3 pull = center.add(0, 1.0, 0).subtract(e.position()).scale(0.11);
                     e.setDeltaMovement(pull.x, Math.max(0.02, pull.y), pull.z);
                     e.hurtMarked = true;
-                    if (colT == 14) HiePrisonEntity.encase(sl, player, e, 48);
+                    if (colT == 12) HiePrisonEntity.encase(sl, player, e, 54);
                 }
                 if (colT % 6 == 0) {
                     float f = colT / (float) ICE_AGE_DRILL_CHARGE_TICKS;
-                    MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.7F + f * 1.4F, 8), sl, center, 160.0);
-                    sl.playSound(null, center.x, center.y + 8.0, center.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 2.2F, 0.55F + f * 0.85F);
+                    MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.7F + f * 1.4F, 8), sl, center, 192.0);
+                    sl.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 2.4F, 0.55F + f * 0.85F);
                     sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 2.0F, 0.60F + f * 0.75F);
-                    sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 6.0, center.z, 26, 4.5, 5.0, 4.5, 0.08);
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 8.0, center.z, 28, 5.0, 6.0, 5.0, 0.08);
                 }
-                if (colT == ICE_AGE_DRILL_CHARGE_TICKS) {
-                    // Bat dau lao nhanh mui khoan tu tren cao xuong trung tam!
-                    sl.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 3.0F, 0.42F);
-                    sl.playSound(null, center.x, center.y + 12.0, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.6F, 0.56F);
+            } else if (colT <= ICE_AGE_DRILL_RECOIL_END) {
+                // Pha lui nhe len tren (+48b -> +56.5b) tao nhip nen truoc khi phong thang!
+                if (colT == ICE_AGE_DRILL_CHARGE_TICKS + 1) {
+                    sl.playSound(null, center.x, center.y + 20.0, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 3.0F, 1.45F);
+                    sl.playSound(null, center.x, center.y + 10.0, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 3.0F, 0.65F);
+                }
+                if (colT == ICE_AGE_DRILL_RECOIL_END) {
+                    // Bat dau ban thang toc do sieu thanh tu do cao 56.5 block xuong tam!
+                    sl.playSound(null, center.x, center.y + 16.0, center.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 3.2F, 0.40F);
+                    sl.playSound(null, center.x, center.y + 16.0, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.54F);
+                }
+            } else if (colT < ICE_AGE_DRILL_IMPACT_TICK) {
+                // Tren duong bay xuong: lien tiep tao song xung kich nhe tren khong trung!
+                if (colT == 47 || colT == 50 || colT == 53) {
+                    float dp = (colT - ICE_AGE_DRILL_RECOIL_END) / (float) (ICE_AGE_DRILL_IMPACT_TICK - ICE_AGE_DRILL_RECOIL_END);
+                    double ry = center.y + (1.0 - dp * dp) * 56.5;
+                    MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, center.x, ry, center.z, 11.5F, 14, colT * 45.0F), sl, center, 192.0);
                 }
             } else if (colT == ICE_AGE_DRILL_IMPACT_TICK) {
-                // --- MUI KHOAN BANG DAM THANG XUONG MAT DAT TRUNG TAM! ---
-                // 1) Dao HO BANG HINH NON LOM XUONG HINH MUI KHOAN (R=18, sau 14b) + HAT TUNG 42 BLOCK BAY LEN TROI!
+                // --- MUI KHOAN BANG TIEP DAT & NO LON! ---
+                // 1) Dao HO BANG HINH NON LOM XUONG (R=18, sau 14b) + HAT TUNG 42 BLOCK BAY LEN TROI!
                 GlacialTerrainFreezer.carveDrillCrater(sl, center, 18.0, 14.0);
 
-                // 2) Dai No 6 Lop Cap Do Lanh Dia + 3-Tick Impact Frame!
-                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_CATACLYSM, center.x, center.y + 0.35, center.z, 34.0F, 50), sl, center, 192.0);
-                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 3.4F, 26), sl, center, 192.0);
+                // 2) Dai No 6 Lop + HIEU UNG MAU AM BANG MAN HINH 0.2s (4 TICKS)!
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_CATACLYSM, center.x, center.y + 0.35, center.z, 34.0F, 52), sl, center, 192.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 3.6F, 28), sl, center, 192.0);
 
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.8F, 0.38F);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.8F, 0.36F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.8F, 0.40F);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.8F, 0.35F);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.8F, 0.34F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.4F, 0.46F);
 
+                // 3) Hat tung manh tat ca ke dich con song trong pham vi!
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, pullBox, en -> isEnemyTarget(player, en))) {
                     if (Math.hypot(e.getX() - center.x, e.getZ() - center.z) > ICE_AGE_RADIUS) continue;
                     hitWithShatterCheck(sl, player, e, 42.0F, true);
-                    Vec3 out = e.position().subtract(center);
-                    if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-                    e.setDeltaMovement(out.normalize().scale(2.5).add(0, 1.85, 0));
-                    e.hurtMarked = true;
+                    if (e.isAlive()) {
+                        Vec3 out = e.position().subtract(center);
+                        if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
+                        e.setDeltaMovement(out.normalize().scale(2.65).add(0, 1.98, 0));
+                        e.hurtMarked = true;
+                    }
+                }
+
+                // 4) Neu CHINH NHAN VAT (Caster) dang dung trong pham vi no (<= 36b) cung bi HAT TUNG BAY LEN TROI (mien sat thuong + fall immune)!
+                double casterDist = Math.hypot(player.getX() - center.x, player.getZ() - center.z);
+                if (casterDist <= ICE_AGE_RADIUS) {
+                    Vec3 cOut = player.position().subtract(center);
+                    Vec3 horizOut = new Vec3(cOut.x, 0, cOut.z);
+                    if (horizOut.lengthSqr() < 0.05) {
+                        Vec3 l = player.getLookAngle();
+                        horizOut = new Vec3(-l.x, 0, -l.z);
+                        if (horizOut.lengthSqr() < 0.05) horizOut = new Vec3(1, 0, 0);
+                    }
+                    Vec3 launch = horizOut.normalize().scale(1.35).add(0, 1.55, 0);
+                    data.setFallImmuneTicks(140);
+                    player.setOnGround(false);
+                    player.fallDistance = 0;
+                    player.setDeltaMovement(launch);
+                    player.hurtMarked = true;
+                    MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, launch.x, launch.y, launch.z, 1.0F, 1), player);
                 }
             } else if (colT >= ICE_AGE_COLLAPSE_DURATION) {
                 data.setIceAgeCollapseTicks(0);

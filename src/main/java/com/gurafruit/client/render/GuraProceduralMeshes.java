@@ -42,6 +42,12 @@ public final class GuraProceduralMeshes {
             new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/tsunami_water.png");
     public static final ResourceLocation TEX_TSUNAMI_FOAM =
             new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/tsunami_foam.png");
+    public static final ResourceLocation TEX_GURA_CORE_STAR =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/gura_core_star.png");
+    public static final ResourceLocation TEX_GURA_SWIRL_RING =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/gura_swirl_ring.png");
+    public static final ResourceLocation TEX_GURA_MIST =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/gura_mist.png");
     public static final ResourceLocation TEX_TECTONIC_RIFT =
             new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/tectonic_rift.png");
 
@@ -988,5 +994,125 @@ public final class GuraProceduralMeshes {
         vc.vertex(m, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
         vc.vertex(m, x3, y3, z3).color(r, g, b, a).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
         vc.vertex(m, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+    }
+
+    /**
+     * VU NO CHAN DONG 6 LOP PHAN RA THEO THOI GIAN (Dong bo chuan dep ngang Hie & Magu — 0% trang xoa!):
+     *  Layer 1 (0..18%) : Prismatic Core Star Flash (Premultiplied Black!)
+     *  Layer 2 (3..54%) : Inner Swirling Seismic Pressure Ring (entityTranslucent)
+     *  Layer 3 (5..68%) : 18 Fast Prismatic Crystal Shards
+     *  Layer 4 (4..60%) : 8 Outward Quake Wedges
+     *  Layer 5 (14..86%): Outer Counter-Rotating Shockwave Ring (entityTranslucent)
+     *  Layer 6 (18..100%): Translucent Pressure Dust Mist (lingers longest!)
+     */
+    public static void renderLayeredQuakeExplosion(PoseStack ps, MultiBufferSource buffers,
+                                                   Vec3 center, float radius, float progress, long seed) {
+        Random rand = new Random(seed);
+        VertexConsumer starGlow = buffers.getBuffer(RenderType.eyes(TEX_GURA_CORE_STAR));
+        VertexConsumer ringVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_GURA_SWIRL_RING));
+        VertexConsumer mistVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_GURA_MIST));
+        VertexConsumer shardVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_QUAKE_CRACK));
+        VertexConsumer voidSolid = solidWhite(buffers);
+
+        ps.pushPose();
+        ps.translate(center.x, center.y, center.z);
+
+        // Layer 1: Core Star Flash
+        if (progress < 0.18F) {
+            float p1 = progress / 0.18F;
+            float sz = radius * (0.28F + 0.56F * Mth.sin(p1 * (float) Math.PI));
+            float a1 = (1.0F - p1 * p1) * 0.92F;
+            for (int k = 0; k < 3; k++) {
+                ps.pushPose();
+                ps.translate(0, 0.5F, 0);
+                if (k == 0) ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                else ps.mulPose(Axis.YP.rotationDegrees(k * 60.0F));
+                emitFlatQuakeQuad(starGlow, ps, sz, 0.92F, 0.98F, 1.0F, a1);
+                ps.popPose();
+            }
+        }
+
+        // Layer 2: Inner Seismic Swirl Ring
+        if (progress >= 0.03F && progress < 0.54F) {
+            float p2 = (progress - 0.03F) / 0.51F;
+            float rIn = radius * (0.20F + 0.68F * Mth.sin(p2 * (float) (Math.PI * 0.5)));
+            float a2 = Mth.sin(Math.min(1.0F, p2 * 1.15F) * (float) Math.PI) * 0.88F;
+            ps.pushPose();
+            ps.translate(0, 0.14F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(p2 * 110.0F));
+            emitFlatQuakeQuad(ringVc, ps, rIn, 0.86F, 0.97F, 1.0F, a2);
+            ps.popPose();
+        }
+
+        // Layer 3 & 4: Outward Prismatic Glass Wedges + Fast Shards
+        if (progress >= 0.05F && progress < 0.68F) {
+            float p3 = (progress - 0.05F) / 0.63F;
+            float drag = 1.0F - (1.0F - p3) * (1.0F - p3);
+            float sFade = p3 > 0.65F ? (1.0F - p3) / 0.35F : 1.0F;
+            for (int i = 0; i < 18; i++) {
+                double yaw = (Math.PI * 2.0 * i / 18.0) + (rand.nextDouble() - 0.5) * 0.3;
+                double elev = 0.08 + rand.nextDouble() * 0.68;
+                float spd = radius * (0.42F + rand.nextFloat() * 0.62F);
+                float sz = (0.42F + rand.nextFloat() * 0.45F) * sFade;
+                if (sz <= 0.05F) continue;
+                ps.pushPose();
+                ps.translate(Math.cos(yaw) * Math.cos(elev) * spd * drag,
+                        Math.max(0.1, 0.45 + Math.sin(elev) * spd * drag - p3 * p3 * 2.0),
+                        Math.sin(yaw) * Math.cos(elev) * spd * drag);
+                ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(yaw) + p3 * 240.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(45.0F + p3 * 200.0F));
+                emitFlatQuakeQuad(i % 4 == 0 ? voidSolid : shardVc, ps, sz,
+                        i % 4 == 0 ? 0.03F : 0.88F, i % 4 == 0 ? 0.04F : 0.97F, i % 4 == 0 ? 0.06F : 1.0F,
+                        i % 4 == 0 ? 1.0F : sFade * 0.85F);
+                ps.popPose();
+            }
+        }
+
+        // Layer 5: Outer Counter-Rotating Pressure Ring
+        if (progress >= 0.14F && progress < 0.86F) {
+            float p5 = (progress - 0.14F) / 0.72F;
+            float rOut = radius * (0.36F + 0.78F * Mth.sin(p5 * (float) (Math.PI * 0.5)));
+            float a5 = (p5 < 0.20F ? p5 / 0.20F : (1.0F - p5) / 0.80F) * 0.80F;
+            ps.pushPose();
+            ps.translate(0, 0.26F + p5 * 0.32F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(-p5 * 95.0F));
+            emitFlatQuakeQuad(ringVc, ps, rOut, 0.76F, 0.95F, 1.0F, a5);
+            ps.popPose();
+        }
+
+        // Layer 6: Seismic Air-Dust Pressure Mist
+        if (progress >= 0.18F) {
+            float p6 = (progress - 0.18F) / 0.82F;
+            float mA = (p6 < 0.18F ? p6 / 0.18F : (1.0F - p6) / 0.82F) * 0.58F;
+            for (int i = 0; i < 8; i++) {
+                float a = (float) (2.0 * Math.PI * i / 8.0) + (rand.nextFloat() - 0.5F) * 0.4F;
+                float dist = radius * (0.28F + p6 * 0.62F);
+                float pr = Math.min(5.6F, radius * (0.24F + p6 * 0.15F));
+                ps.pushPose();
+                ps.translate(Mth.cos(a) * dist, 0.38F + p6 * 1.4F + (i % 3) * 0.3F, Mth.sin(a) * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(i * 45.0F + p6 * 20.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(62.0F));
+                emitFlatQuakeQuad(mistVc, ps, pr, 0.92F, 0.98F, 1.0F, mA);
+                ps.popPose();
+            }
+        }
+        ps.popPose();
+    }
+
+    private static void emitFlatQuakeQuad(VertexConsumer vc, PoseStack ps, float r, float cr, float cg, float cb, float a) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f n = ps.last().normal();
+        int l = LightTexture.FULL_BRIGHT;
+        vc.vertex(m, -r, -r, 0).color(cr, cg, cb, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m,  r, -r, 0).color(cr, cg, cb, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m,  r,  r, 0).color(cr, cg, cb, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m, -r,  r, 0).color(cr, cg, cb, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+
+        vc.vertex(m,  r, -r, 0).color(cr, cg, cb, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m, -r, -r, 0).color(cr, cg, cb, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m, -r,  r, 0).color(cr, cg, cb, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m,  r,  r, 0).color(cr, cg, cb, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
     }
 }

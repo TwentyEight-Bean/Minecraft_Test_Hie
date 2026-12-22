@@ -89,7 +89,8 @@ public final class GuraClientVfxState {
                  GuraEffectS2C.FX_AIR_STEP_CRACK,
                  GuraEffectS2C.FX_RESONANCE_LINK,
                  GuraEffectS2C.FX_METEOR_TARGET,
-                 GuraEffectS2C.FX_PIERCE_GLASS_WALL -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
+                 GuraEffectS2C.FX_PIERCE_GLASS_WALL,
+                 GuraEffectS2C.FX_QUAKE_EXPLOSION -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
             default -> {}
         }
     }

@@ -16,6 +16,8 @@ import com.yonkofruits.core.IYonkoCoreData;
 import com.yonkofruits.core.YonkoCombatCore;
 import com.yonkofruits.core.YonkoCoreProvider;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -51,6 +53,17 @@ public final class YonkoModernHudOverlay {
     };
 
     public static final IGuiOverlay HUD_IMPACT_FRAME = (gui, gg, pt, w, h) -> {
+        // 1) Hieu ung MAU AM BANG (True Inverted Screen Color) trong 0.2 giay (4 ticks) khi Mui Khoan Bang [R] tiep dat!
+        if (MaguClientVfxState.negativeFrameTicks > 0) {
+            gg.flush();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ZERO);
+            gg.fill(0, 0, w, h, 0xFFFFFFFF);
+            gg.flush();
+            RenderSystem.defaultBlendFunc();
+            return;
+        }
+        // 2) 3-Tick Anime Impact Frame cho cac don no lon khac
         int t = MaguClientVfxState.impactFrameTicks;
         if (t <= 0) return;
         if (t >= 3) gg.fill(0, 0, w, h, 0xA8051324);

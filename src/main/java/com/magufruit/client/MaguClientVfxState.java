@@ -33,6 +33,7 @@ public final class MaguClientVfxState {
     public static int shakeMaxTicks = 1;
 
     public static int impactFrameTicks = 0;
+    public static int negativeFrameTicks = 0; // 4 ticks = 0.2s hieu ung mau AM BANG toan man hinh!
 
     public static float volcanicSkyStrength = 0.0F;
     public static int volcanicSkyTicks = 0;
@@ -166,6 +167,7 @@ public final class MaguClientVfxState {
         selectedSlot = 0;
         dockSpringPos = 0.0F;
         dockSpringVel = 0.0F;
+        negativeFrameTicks = 0;
         shakeIntensity = 0.0F;
         shakeTicks = 0;
         impactFrameTicks = 0;
@@ -235,6 +237,7 @@ public final class MaguClientVfxState {
         if (!combatMode && dockSpringPos < 0.005F && Math.abs(dockSpringVel) < 0.005F) {
             dockSpringPos = 0.0F;
             dockSpringVel = 0.0F;
+        negativeFrameTicks = 0;
         }
         for (int i = 0; i < 7; i++) {
             float st = (i == selectedSlot) ? 1.14F : 1.0F;

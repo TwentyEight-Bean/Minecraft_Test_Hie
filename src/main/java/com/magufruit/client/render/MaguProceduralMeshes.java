@@ -44,6 +44,14 @@ public final class MaguProceduralMeshes {
             new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/magma_aura.png");
     public static final ResourceLocation TEX_HAKI_GLOW =
             new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/haki_glow.png");
+    public static final ResourceLocation TEX_MAGMA_SLASH_4X4 =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/magma_slash_4x4.png");
+    public static final ResourceLocation TEX_MAGMA_CORE_STAR =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/magma_core_star.png");
+    public static final ResourceLocation TEX_MAGMA_SWIRL_RING =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/magma_swirl_ring.png");
+    public static final ResourceLocation TEX_MAGMA_ASH_MIST =
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/magma_ash_mist.png");
 
     private MaguProceduralMeshes() {}
 
@@ -1316,5 +1324,191 @@ public final class MaguProceduralMeshes {
         if (target.lengthSquared() < 1e-6F) return;
         target.normalize();
         ps.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), target));
+    }
+
+    /**
+     * [M1] MAGU FLIPBOOK 4x4 CURVED MOLTEN CRESCENT SLASH (Thay hoan toan cai hop vuong cu xau te!):
+     */
+    public static void renderFlipbookMagmaSlash(PoseStack ps, MultiBufferSource buffers,
+                                                Vec3 pos, float scale, float progress, float yawDeg) {
+        int frameIdx = Math.min(15, Math.max(0, (int) Math.floor(progress * 15.99F)));
+        if (frameIdx >= 15) return;
+
+        int col = frameIdx % 4, row = frameIdx / 4;
+        float iu = 0.5F / 256.0F, iv = 0.5F / 256.0F;
+        float uMin = (col / 4.0F) + iu, uMax = ((col + 1) / 4.0F) - iu;
+        float vMin = (row / 4.0F) + iv, vMax = ((row + 1) / 4.0F) - iv;
+
+        VertexConsumer slashVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SLASH_4X4));
+        float rOuter = scale * (0.72F + progress * 0.28F);
+        float rInner = rOuter * 0.44F;
+        int segs = 12;
+        float arcSpan = (float) Math.toRadians(148.0);
+
+        ps.pushPose();
+        ps.translate(pos.x, pos.y, pos.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
+        ps.mulPose(Axis.ZP.rotationDegrees(15.0F * (yawDeg >= 0 ? 1.0F : -1.0F)));
+
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        int l = LightTexture.FULL_BRIGHT;
+        for (int i = 0; i < segs; i++) {
+            float f0 = i / (float) segs, f1 = (i + 1) / (float) segs;
+            float a0 = -arcSpan * 0.5F + f0 * arcSpan, a1 = -arcSpan * 0.5F + f1 * arcSpan;
+            float u0 = Mth.lerp(f0, uMin, uMax), u1 = Mth.lerp(f1, uMin, uMax);
+            float x0i = Mth.sin(a0) * rInner, z0i = Mth.cos(a0) * rInner;
+            float x1i = Mth.sin(a1) * rInner, z1i = Mth.cos(a1) * rInner;
+            float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter;
+            float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter;
+
+            slashVc.vertex(m, x0i, 0, z0i).color(1F, 1F, 1F, 0.96F).uv(u0, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            slashVc.vertex(m, x1i, 0, z1i).color(1F, 1F, 1F, 0.96F).uv(u1, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            slashVc.vertex(m, x1o, 0.12F, z1o).color(1F, 1F, 1F, 0.96F).uv(u1, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            slashVc.vertex(m, x0o, 0.12F, z0o).color(1F, 1F, 1F, 0.96F).uv(u0, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+
+            slashVc.vertex(m, x1i, 0, z1i).color(1F, 1F, 1F, 0.96F).uv(u1, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+            slashVc.vertex(m, x0i, 0, z0i).color(1F, 1F, 1F, 0.96F).uv(u0, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+            slashVc.vertex(m, x0o, 0.12F, z0o).color(1F, 1F, 1F, 0.96F).uv(u0, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+            slashVc.vertex(m, x1o, 0.12F, z1o).color(1F, 1F, 1F, 0.96F).uv(u1, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+        }
+        ps.popPose();
+    }
+
+    /**
+     * VU NO DUNG NHAM 6 LOP PHAN RA THEO THOI GIAN (Dong bo chuan dep ngang Hie Hie — 0% trang xoa!):
+     *  Layer 1 (0..18%) : Core Star Flash (Premultiplied Black!)
+     *  Layer 2 (3..54%) : Inner Swirling Lava Ring (entityTranslucent)
+     *  Layer 3 (5..68%) : 16 Fast Molten Magma Shards
+     *  Layer 4 (4..60%) : 8 Outward Volcanic Basalt/Magma Spikes
+     *  Layer 5 (14..86%): Outer Counter-Rotating Fire Ring (entityTranslucent)
+     *  Layer 6 (18..100%): Billowing Volcanic Ash & Glowing Ember Mist
+     */
+    public static void renderLayeredMagmaExplosion(PoseStack ps, MultiBufferSource buffers,
+                                                   Vec3 center, float radius, float progress, long seed) {
+        Random rand = new Random(seed);
+        VertexConsumer starGlow = buffers.getBuffer(RenderType.eyes(TEX_MAGMA_CORE_STAR));
+        VertexConsumer ringVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
+        VertexConsumer ashVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_ASH_MIST));
+        VertexConsumer magmaSolid = buffers.getBuffer(RenderType.entitySolid(TEX_MAGMA_FLOW));
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entitySolid(TEX_BASALT_CRACKED));
+
+        ps.pushPose();
+        ps.translate(center.x, center.y, center.z);
+
+        // Layer 1: Core Star Flash
+        if (progress < 0.18F) {
+            float p1 = progress / 0.18F;
+            float sz = radius * (0.30F + 0.56F * Mth.sin(p1 * (float) Math.PI));
+            float a1 = (1.0F - p1 * p1) * 0.92F;
+            for (int k = 0; k < 3; k++) {
+                ps.pushPose();
+                ps.translate(0, 0.5F, 0);
+                if (k == 0) ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+                else ps.mulPose(Axis.YP.rotationDegrees(k * 60.0F));
+                emitFlatQuadBoth(starGlow, ps, sz, 1.0F, 0.90F, 0.65F, a1);
+                ps.popPose();
+            }
+        }
+
+        // Layer 2: Inner Lava Swirl Ring
+        if (progress >= 0.03F && progress < 0.54F) {
+            float p2 = (progress - 0.03F) / 0.51F;
+            float rIn = radius * (0.20F + 0.68F * Mth.sin(p2 * (float) (Math.PI * 0.5)));
+            float a2 = Mth.sin(Math.min(1.0F, p2 * 1.15F) * (float) Math.PI) * 0.90F;
+            ps.pushPose();
+            ps.translate(0, 0.14F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(p2 * 115.0F));
+            emitFlatQuadBoth(ringVc, ps, rIn, 1.0F, 0.85F, 0.68F, a2);
+            ps.popPose();
+        }
+
+        // Layer 4: 8 Outward Volcanic Spikes (Basalt + Glowing Magma)
+        if (progress >= 0.04F && progress < 0.60F) {
+            float p4 = (progress - 0.04F) / 0.56F;
+            float erupt = p4 < 0.22F ? (p4 / 0.22F) : (p4 > 0.72F ? (1.0F - p4) / 0.28F : 1.0F);
+            int cnt = radius >= 14.0F ? 12 : 8;
+            for (int i = 0; i < cnt; i++) {
+                float a = (float) (2.0 * Math.PI * i / cnt) + (rand.nextFloat() - 0.5F) * 0.28F;
+                float dx = Mth.cos(a), dz = Mth.sin(a);
+                float dist = radius * (0.22F + p4 * 0.28F);
+                float h = Math.min(7.5F, radius * (0.34F + rand.nextFloat() * 0.16F)) * erupt;
+                float br = Math.min(1.45F, radius * 0.085F);
+                ps.pushPose();
+                ps.translate(dx * dist, -0.15F, dz * dist);
+                ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(dx, dz))));
+                ps.mulPose(Axis.XP.rotationDegrees(38.0F + rand.nextFloat() * 18.0F));
+                renderCylinderY(ps, (i % 2 == 0) ? magmaSolid : basaltSolid, 0, h, br, br * 0.06F, 6, 1.0F, 0.92F, 0.85F, 1.0F);
+                ps.popPose();
+            }
+        }
+
+        // Layer 3: 16 Fast Magma Embers/Shards
+        if (progress >= 0.05F && progress < 0.68F) {
+            float p3 = (progress - 0.05F) / 0.63F;
+            float drag = 1.0F - (1.0F - p3) * (1.0F - p3);
+            float scF = p3 > 0.65F ? (1.0F - p3) / 0.35F : 1.0F;
+            for (int i = 0; i < 16; i++) {
+                double yaw = rand.nextDouble() * Math.PI * 2.0;
+                double elev = 0.12 + rand.nextDouble() * 0.72;
+                float spd = radius * (0.45F + rand.nextFloat() * 0.65F);
+                float sz = (0.34F + rand.nextFloat() * 0.36F) * scF;
+                if (sz <= 0.05F) continue;
+                ps.pushPose();
+                ps.translate(Math.cos(yaw) * Math.cos(elev) * spd * drag,
+                        Math.max(0.1, 0.4 + Math.sin(elev) * spd * drag - p3 * p3 * 2.2),
+                        Math.sin(yaw) * Math.cos(elev) * spd * drag);
+                ps.mulPose(Axis.YP.rotationDegrees(p3 * 300.0F + i * 33F));
+                renderBox(ps, (i % 3 == 0) ? basaltSolid : magmaSolid, sz, sz * 1.4F, sz, 1.0F, 0.92F, 0.82F, 1.0F, LightTexture.FULL_BRIGHT);
+                ps.popPose();
+            }
+        }
+
+        // Layer 5: Outer Counter-Rotating Fire Ring
+        if (progress >= 0.14F && progress < 0.86F) {
+            float p5 = (progress - 0.14F) / 0.72F;
+            float rOut = radius * (0.38F + 0.78F * Mth.sin(p5 * (float) (Math.PI * 0.5)));
+            float a5 = (p5 < 0.20F ? p5 / 0.20F : (1.0F - p5) / 0.80F) * 0.84F;
+            ps.pushPose();
+            ps.translate(0, 0.28F + p5 * 0.35F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(-p5 * 95.0F));
+            emitFlatQuadBoth(ringVc, ps, rOut, 1.0F, 0.72F, 0.45F, a5);
+            ps.popPose();
+        }
+
+        // Layer 6: Billowing Volcanic Ash & Ember Mist (lingers longest!)
+        if (progress >= 0.18F) {
+            float p6 = (progress - 0.18F) / 0.82F;
+            float mA = (p6 < 0.18F ? p6 / 0.18F : (1.0F - p6) / 0.82F) * 0.65F;
+            for (int i = 0; i < 8; i++) {
+                float a = (float) (2.0 * Math.PI * i / 8.0) + (rand.nextFloat() - 0.5F) * 0.4F;
+                float dist = radius * (0.28F + p6 * 0.62F);
+                float pr = Math.min(5.8F, radius * (0.25F + p6 * 0.16F));
+                ps.pushPose();
+                ps.translate(Mth.cos(a) * dist, 0.45F + p6 * 1.6F + (i % 3) * 0.35F, Mth.sin(a) * dist);
+                ps.mulPose(Axis.YP.rotationDegrees(i * 45.0F + p6 * 22.0F));
+                ps.mulPose(Axis.XP.rotationDegrees(62.0F));
+                emitFlatQuadBoth(ashVc, ps, pr, 1.0F, 1.0F, 1.0F, mA);
+                ps.popPose();
+            }
+        }
+        ps.popPose();
+    }
+
+    private static void emitFlatQuadBoth(VertexConsumer vc, PoseStack ps, float r, float cr, float cg, float cb, float a) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f n = ps.last().normal();
+        int l = LightTexture.FULL_BRIGHT;
+        vc.vertex(m, -r, -r, 0).color(cr, cg, cb, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m,  r, -r, 0).color(cr, cg, cb, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m,  r,  r, 0).color(cr, cg, cb, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+        vc.vertex(m, -r,  r, 0).color(cr, cg, cb, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, 1, 0).endVertex();
+
+        vc.vertex(m,  r, -r, 0).color(cr, cg, cb, a).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m, -r, -r, 0).color(cr, cg, cb, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m, -r,  r, 0).color(cr, cg, cb, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
+        vc.vertex(m,  r,  r, 0).color(cr, cg, cb, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(n, 0, -1, 0).endVertex();
     }
 }

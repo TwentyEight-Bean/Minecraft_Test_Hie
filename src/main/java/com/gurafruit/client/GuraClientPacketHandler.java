@@ -22,7 +22,7 @@ public final class GuraClientPacketHandler {
             d.setFTarget(m.fTargetX, m.fTargetY, m.fTargetZ);
             d.setCdM1(m.cdM1); d.setCdZ(m.cdZ); d.setCdX(m.cdX);
             d.setCdC(m.cdC); d.setCdG(m.cdG); d.setCdV(m.cdV);
-            d.setCdR(m.cdR); d.setCdF(m.cdF);
+            d.setCdR(m.cdR); d.setCdF(m.cdF); d.setCdBisento(m.cdBisento);
             d.setM1Combo(m.m1Combo);
             d.setM1AnimTicks(m.m1AnimTicks);
             d.setChargingZ(m.chargingZ);

@@ -15,7 +15,7 @@ public class SyncGuraDataS2C {
     public final int activeFractureCount;
     public final int fState, fStateTicks;
     public final double fTargetX, fTargetY, fTargetZ;
-    public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF;
+    public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdBisento;
     public final int m1Combo, m1AnimTicks;
     public final boolean chargingZ;
     public final int zChargeTicks, kaishinTicks, zCrackTicks, zCrackMaxTicks;
@@ -37,7 +37,7 @@ public class SyncGuraDataS2C {
         this.fTargetZ = d.getFTargetZ();
         this.cdM1 = d.getCdM1(); this.cdZ = d.getCdZ(); this.cdX = d.getCdX();
         this.cdC = d.getCdC(); this.cdG = d.getCdG(); this.cdV = d.getCdV();
-        this.cdR = d.getCdR(); this.cdF = d.getCdF();
+        this.cdR = d.getCdR(); this.cdF = d.getCdF(); this.cdBisento = d.getCdBisento();
         this.m1Combo = d.getM1Combo();
         this.m1AnimTicks = d.getM1AnimTicks();
         this.chargingZ = d.isChargingZ();
@@ -70,7 +70,7 @@ public class SyncGuraDataS2C {
         this.fTargetZ = buf.readDouble();
         this.cdM1 = buf.readVarInt(); this.cdZ = buf.readVarInt(); this.cdX = buf.readVarInt();
         this.cdC = buf.readVarInt(); this.cdG = buf.readVarInt(); this.cdV = buf.readVarInt();
-        this.cdR = buf.readVarInt(); this.cdF = buf.readVarInt();
+        this.cdR = buf.readVarInt(); this.cdF = buf.readVarInt(); this.cdBisento = buf.readVarInt();
         this.m1Combo = buf.readVarInt();
         this.m1AnimTicks = buf.readVarInt();
         this.chargingZ = buf.readBoolean();
@@ -103,7 +103,7 @@ public class SyncGuraDataS2C {
         buf.writeDouble(m.fTargetZ);
         buf.writeVarInt(m.cdM1); buf.writeVarInt(m.cdZ); buf.writeVarInt(m.cdX);
         buf.writeVarInt(m.cdC); buf.writeVarInt(m.cdG); buf.writeVarInt(m.cdV);
-        buf.writeVarInt(m.cdR); buf.writeVarInt(m.cdF);
+        buf.writeVarInt(m.cdR); buf.writeVarInt(m.cdF); buf.writeVarInt(m.cdBisento);
         buf.writeVarInt(m.m1Combo);
         buf.writeVarInt(m.m1AnimTicks);
         buf.writeBoolean(m.chargingZ);

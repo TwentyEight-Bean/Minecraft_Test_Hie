@@ -23,7 +23,8 @@ public class GuraEffectS2C {
     public static final int FX_RESONANCE_LINK = 12;  // Tia lien ket khong gian den-trang khi [X] kich no day chuyen Neo!
     public static final int FX_METEOR_TARGET = 13;
     public static final int FX_EXTREME_SHAKE = 14;
-    public static final int FX_PIERCE_GLASS_WALL = 15; // Tang kinh khong gian bi dam xuyen vo ngay khi lao [F] Dive!   // Rung lac man hinh du doi PvP (1.8s cho [F] Stomp / Dive rim!)   // Vong khoa muc tieu mat dat xoay dong cho [R] Pha 2 Apex Charge!
+    public static final int FX_PIERCE_GLASS_WALL = 15;
+    public static final int FX_QUAKE_EXPLOSION = 16; // Vu no chan dong 6 lop chuan Hie! // Tang kinh khong gian bi dam xuyen vo ngay khi lao [F] Dive!   // Rung lac man hinh du doi PvP (1.8s cho [F] Stomp / Dive rim!)   // Vong khoa muc tieu mat dat xoay dong cho [R] Pha 2 Apex Charge!
 
     public final int effectType;
     public final double x, y, z;

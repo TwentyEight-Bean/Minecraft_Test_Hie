@@ -62,6 +62,7 @@ public final class GuraSkillManager {
     public static final int CD_V = 300;
     public static final int CD_R = 440;
     public static final int CD_F = 220;
+    public static final int CD_BISENTO = 200; // 10.0s hoi chieu Chuot Phai Murakumogiri!
 
     // [Z] Kaishin timings
     public static final int Z_HOLD_THRESHOLD = 9;    // 0.45s
@@ -195,6 +196,10 @@ public final class GuraSkillManager {
     public static void applyGuraDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target,
                                        float rawDamage, boolean armorPierce) {
         float total = rawDamage * getDamageMultiplier();
+        if (caster != null && isHoldingMurakumogiri(caster)) {
+            boolean nearFracture = !sl.getEntitiesOfClass(SpatialFractureEntity.class, target.getBoundingBox().inflate(7.5)).isEmpty();
+            if (nearFracture) total *= 1.20F; // Noi tai Murakumogiri: +20% sat thuong cong huong gan Vet Nut!
+        }
         if (armorPierce) {
             float pierce = total * 0.50F;
             float normal = total - pierce;
@@ -213,6 +218,67 @@ public final class GuraSkillManager {
     // =========================================================================
     // 1. [M1] HEAVY QUAKE STRIKES / MURAKUMOGIRI BISENTO ARTS (3 Nhip nang tay)
     // =========================================================================
+    /**
+     * CHUOT PHAI KHI CAM MURAKUMOGIRI — DAO CHAN PHA THIEN (Bisento Quake Cleave, CD 10s, 120 MP):
+     *  - Vung Dai Dao 180° xuyen khong khi + dap vo tam kinh 7x7 ngay mui dao
+     *  - Khoet ranh nut dia chan 14 block + hat tung 12 khoi Block that bay len troi
+     *  - Tu dong kich no day chuyen moi Vet Nut Khong Gian (SpatialFractureEntity) nam trong tam!
+     */
+    public static boolean triggerMurakumogiriCleave(ServerPlayer player, IGuraData data) {
+        if (data.getCdBisento() > 0 || !YonkoCombatCore.tryStartSkill(player, 120.0F)) return false;
+
+        ServerLevel sl = player.serverLevel();
+        data.setCdBisento(scaledCooldown(CD_BISENTO));
+        data.setM1AnimTicks(12);
+
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 horiz = new Vec3(look.x, 0, look.z);
+        if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
+        horiz = horiz.normalize();
+
+        Vec3 slashPos = eye.add(look.scale(3.6));
+        Vec3 impactPt = player.position().add(horiz.scale(6.5));
+        BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(impactPt.x, impactPt.y + 3.0, impactPt.z));
+        Vec3 ground = new Vec3(impactPt.x, g.getY() + 1.0, impactPt.z);
+
+        // 1) Dai Dao luoi liem 180° + Kinh vo 7x7 + Ranh nut 14b + Vu no 6 lop + 12 Block bay!
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_BLADE_ARC, slashPos.x, slashPos.y - 0.15, slashPos.z, 10.5F, 14, player.getYRot()), sl, slashPos, 96.0);
+        SpatialFractureEntity.spawn(sl, player, slashPos, look, 7.2F, 26, false, true);
+        TectonicTerrainDestroyer.carveSeismicTrench(sl, player.position().add(horiz.scale(2.0)), horiz, 14.0, 2.2, 1.8);
+        MaguSkillManager.launchFlyingTerrainBlocks(sl, ground, 5.5, 12, 0.72, 1.30);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, ground.x, ground.y + 0.18, ground.z, 10.5F, 32), sl, ground, 128.0);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 1.9F, 12), sl, ground, 80.0);
+
+        sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 2.2F, 0.48F);
+        sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.2F, 0.56F);
+        sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.8F, 0.55F);
+
+        // 2) Sat thuong hinh quat 180° phia truoc (tam 13.5b, xuyen 50% giap)
+        AABB box = new AABB(player.position(), player.position()).inflate(14.0, 7.0, 14.0);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> isEnemyTarget(player, en))) {
+            Vec3 toE = e.position().subtract(player.position());
+            double d = toE.length();
+            if (d > 13.8) continue;
+            if (d < 3.5 || new Vec3(toE.x, 0, toE.z).normalize().dot(horiz) >= -0.05) {
+                applyGuraDamage(sl, player, e, 19.5F, true);
+                GuraCombatEvents.markFractureTarget(sl, e);
+                Vec3 out = toE.lengthSqr() < 0.05 ? horiz : toE.normalize();
+                e.setDeltaMovement(out.scale(1.85).add(0, 0.85, 0));
+                e.hurtMarked = true;
+            }
+        }
+
+        // 3) Kich no day chuyen moi Vet Nut Khong Gian (SpatialFractureEntity) nam phia truoc duong chem!
+        for (SpatialFractureEntity anc : getActiveAnchors(sl, player, 18.0)) {
+            Vec3 toA = anc.position().subtract(player.position());
+            if (toA.length() < 4.0 || new Vec3(toA.x, 0, toA.z).normalize().dot(horiz) > 0.25) {
+                anc.detonateResonance(sl, player);
+            }
+        }
+        return true;
+    }
+
     public static void toggleSummonMurakumogiri(ServerPlayer player) {
         ServerLevel sl = player.serverLevel();
         net.minecraft.world.item.ItemStack main = player.getMainHandItem();
@@ -575,6 +641,7 @@ public final class GuraSkillManager {
             GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, groundCenter, new Vec3(0, 1, 0), 5.5F, 20.0F, 28);
             // OUTRO VO NAT KINH BAN RA KHAP NOI!
             MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, center.x, center.y, center.z, 14.5F, 34), sl, center, 144.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, groundCenter.x, groundCenter.y + 0.18, groundCenter.z, 12.5F, 36), sl, groundCenter, 144.0);
             MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, groundCenter.x, groundCenter.y + 0.14, groundCenter.z, 12.0F, 22), sl, groundCenter, 128.0);
             MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 2.5F, 20), sl, center, 112.0);
 
@@ -677,7 +744,8 @@ public final class GuraSkillManager {
             TectonicTerrainDestroyer.carveSeismicCrater(sl, center, 8.2, 2.6);
             MaguSkillManager.launchFlyingTerrainBlocks(sl, center, 6.5, 16, 0.75, 1.38);
             YonkoCombatCore.applyPostCastGcd(player);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.2, center.z, 18.5F, 34), sl, center, 150.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.2, center.z, 14.5F, 30), sl, center, 150.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, center.x, center.y + 0.20, center.z, 13.5F, 36), sl, center, 150.0);
 
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 2.4F, 0.42F);
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.46F);
@@ -931,7 +999,7 @@ public final class GuraSkillManager {
 
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_SKY_RAIN_SHARDS, center.x, apexY + 8.0, center.z, 38.0F, 56), sl, center, 192.0);
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CONQUEROR_HAKI, center.x, center.y + 1.5, center.z, 28.0F, 42), sl, center, 192.0);
-                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, center.x, center.y + 0.4, center.z, 27.0F, 30), sl, center, 192.0);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, center.x, center.y + 0.3, center.z, 25.0F, 44), sl, center, 192.0);
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_WORLD_TILT, center.x, center.y, center.z, 14.0F, 28), sl, center, 128.0);
                 GuraVfxEntity.spawn(sl, player, GuraVfxEntity.TYPE_QUAKE_PILLAR, new Vec3(center.x, craterFloor.getY() + 1.0, center.z), new Vec3(0, 1, 0), 9.5F, 36.0F, 38);
 
@@ -1172,6 +1240,7 @@ public final class GuraSkillManager {
         }
 
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, ground.x, ground.y + 1.4, ground.z, 9.5F, 28), sl, ground, 128.0);
+        MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, ground.x, ground.y + 0.18, ground.z, 11.5F, 34), sl, ground, 128.0);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, ground.x, ground.y + 0.14, ground.z, 12.0F, 20), sl, ground, 112.0);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, ground.x, ground.y + 0.28, ground.z, 8.5F, 15), sl, ground, 112.0);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 2.4F, 18), sl, ground, 96.0);
@@ -1221,6 +1290,7 @@ public final class GuraSkillManager {
             if (data.getCdV() > 0) { data.setCdV(data.getCdV() - 1); dirty = true; }
             if (data.getCdR() > 0) { data.setCdR(data.getCdR() - 1); dirty = true; }
             if (data.getCdF() > 0) { data.setCdF(data.getCdF() - 1); dirty = true; }
+            if (data.getCdBisento() > 0) { data.setCdBisento(data.getCdBisento() - 1); dirty = true; }
             if (data.getCdCounter() > 0) { data.setCdCounter(data.getCdCounter() - 1); }
             if (data.getFallImmuneTicks() > 0) { data.setFallImmuneTicks(data.getFallImmuneTicks() - 1); }
             if (data.getM1AnimTicks() > 0) { data.setM1AnimTicks(data.getM1AnimTicks() - 1); dirty = true; }

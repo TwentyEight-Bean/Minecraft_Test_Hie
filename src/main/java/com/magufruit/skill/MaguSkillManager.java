@@ -57,7 +57,7 @@ public final class MaguSkillManager {
     public static final int Z_MAX_CHARGE = 24;   // 1.2s
     public static final int C_HOLD_THRESHOLD = 8; // 0.4s
     public static final int SURGE_MAX_TICKS = 360; // 18.0s
-    public static final int DOMAIN_CAST_DURATION = 32; // 1.6s gong tu luc & dam dat
+    public static final int DOMAIN_CAST_DURATION = 36; // 1.8s bay cao +8.5b -> dung dinh -> lao dam xuong!
     public static final int DOMAIN_PULL_DURATION = 28; // 1.4s hut toan bo ke dich vao tam truoc khi no xoay lua
     public static final int DOMAIN_DURATION = 240; // 12.0s
 
@@ -816,8 +816,9 @@ public final class MaguSkillManager {
         player.fallDistance = 0;
 
         if (ct <= 20) {
-            // Gong tu luc: nang nhe nguoi choi len (+0.85 block) tao than thai Do Doc
-            double lift = Math.sin((ct / 20.0) * (Math.PI * 0.5)) * 0.85;
+            // Bay vut len cao +8.5 block (oai hung nhu Do Doc Akainu tren dinh nui lua!)
+            double p = ct / 20.0;
+            double lift = Math.sin(p * (Math.PI * 0.5)) * 8.5;
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, center.y + lift, center.z);
 
@@ -837,10 +838,15 @@ public final class MaguSkillManager {
             if (ct == 12) {
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.4F, 0.72F);
             }
+        } else if (ct <= 26) {
+            // Ticks 21..26: Lo lung uy nghiem tai dinh +8.5b tu luc dung nham cuc dai!
+            player.setDeltaMovement(Vec3.ZERO);
+            player.teleportTo(center.x, center.y + 8.5, center.z);
+            sl.sendParticles(ParticleTypes.LAVA, center.x, center.y + 9.0, center.z, 10, 1.4, 0.8, 1.4, 0.12);
         } else if (ct < DOMAIN_CAST_DURATION) {
-            // Ticks 21..31: Lao xuong dam manh 2 tay dung nham xuong mat dat!
-            double dropProg = (ct - 20) / 11.0;
-            double lift = (1.0 - dropProg * dropProg) * 0.85;
+            // Ticks 27..35: Lao sao bang thang dung tu +8.5b dam 2 tay dung nham xuong mat dat!
+            double dropProg = (ct - 26) / (double) (DOMAIN_CAST_DURATION - 26);
+            double lift = Math.max(0.0, (1.0 - dropProg * dropProg * dropProg) * 8.5);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, center.y + lift, center.z);
             sl.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.5, center.z, 12, 0.9, 0.4, 0.9, 0.15);

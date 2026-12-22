@@ -10,7 +10,7 @@ public class GuraData implements IGuraData {
     private int fStateTicks = 0;
     private double fTargetX, fTargetY, fTargetZ;
 
-    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdCounter;
+    private int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdBisento, cdCounter;
     private int m1Combo, m1ResetTicks, m1AnimTicks;
 
     private boolean chargingZ;
@@ -69,6 +69,8 @@ public class GuraData implements IGuraData {
     @Override public void setCdR(int t) { this.cdR = Math.max(0, t); }
     @Override public int getCdF() { return cdF; }
     @Override public void setCdF(int t) { this.cdF = Math.max(0, t); }
+    @Override public int getCdBisento() { return cdBisento; }
+    @Override public void setCdBisento(int t) { this.cdBisento = Math.max(0, t); }
     @Override public int getCdCounter() { return cdCounter; }
     @Override public void setCdCounter(int t) { this.cdCounter = Math.max(0, t); }
 
@@ -174,7 +176,7 @@ public class GuraData implements IGuraData {
 
     @Override
     public void resetAllCooldowns() {
-        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdF = 0; cdCounter = 0;
+        cdM1 = 0; cdZ = 0; cdX = 0; cdC = 0; cdG = 0; cdV = 0; cdR = 0; cdF = 0; cdBisento = 0; cdCounter = 0;
     }
 
     @Override
@@ -202,7 +204,7 @@ public class GuraData implements IGuraData {
         this.fTargetX = o.getFTargetX(); this.fTargetY = o.getFTargetY(); this.fTargetZ = o.getFTargetZ();
         this.cdM1 = o.getCdM1(); this.cdZ = o.getCdZ(); this.cdX = o.getCdX();
         this.cdC = o.getCdC(); this.cdG = o.getCdG(); this.cdV = o.getCdV();
-        this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdCounter = o.getCdCounter();
+        this.cdR = o.getCdR(); this.cdF = o.getCdF(); this.cdBisento = o.getCdBisento(); this.cdCounter = o.getCdCounter();
         this.m1Combo = o.getM1Combo(); this.m1ResetTicks = o.getM1ResetTicks(); this.m1AnimTicks = o.getM1AnimTicks();
         this.chargingZ = o.isChargingZ(); this.zChargeTicks = o.getZChargeTicks(); this.kaishinTicks = o.getKaishinTicks();
         this.zCrackTicks = o.getZCrackTicks(); this.zCrackMaxTicks = o.getZCrackMaxTicks();
