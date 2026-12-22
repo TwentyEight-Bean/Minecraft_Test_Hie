@@ -294,7 +294,7 @@ public final class YonkoModernHudOverlay {
     private static String[] getSkillNames(int fruitId) {
         return switch (fruitId) {
             case 1 -> new String[]{"Dai Funka", "Volcanic Eruption", "Inugami Guren", "Meigo (Haki)", "Ryusei Kazan", "Punk Hazard", "Magma Surge"};
-            case 2 -> new String[]{"Kaishin", "Resonance Rupture", "Spatial Clamp", "Heaven Splitter", "Twin Tsunamis", "Shima Yurashi", "Sovereign's Leap"};
+            case 2 -> new String[]{"Kaishin", "Seismic Faultline", "Spatial Clamp", "Heaven Splitter", "Twin Tsunamis", "Shima Yurashi", "Sovereign's Leap"};
             default -> new String[]{"Ice Partisan", "Pheasant Beak", "Ice Time Capsule", "Ice Glove (Haki)", "Glacial Meteor", "ICE AGE", "Glacial Slipstream"};
         };
     }

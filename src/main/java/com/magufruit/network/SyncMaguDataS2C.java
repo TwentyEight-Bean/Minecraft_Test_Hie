@@ -20,6 +20,7 @@ public class SyncMaguDataS2C {
     public final int m1Combo, chargingSkill, chargeTicks;
     public final int houndPhase, houndTicks, houndTargetId;
     public final int meigoPhase, meigoTicks, meigoTargetId;
+    public final int eruptionTicks;
     public final int stormTicks;
     public final int domainCastTicks;
     public final int domainPullTicks;
@@ -45,6 +46,7 @@ public class SyncMaguDataS2C {
         this.meigoPhase = d.getMeigoPhase();
         this.meigoTicks = d.getMeigoTicks();
         this.meigoTargetId = d.getMeigoTargetId();
+        this.eruptionTicks = d.getEruptionTicks();
         this.stormTicks = d.getStormTicks();
         this.domainCastTicks = d.getDomainCastTicks();
         this.domainPullTicks = d.getDomainPullTicks();
@@ -73,6 +75,7 @@ public class SyncMaguDataS2C {
         this.meigoPhase = buf.readVarInt();
         this.meigoTicks = buf.readVarInt();
         this.meigoTargetId = buf.readInt();
+        this.eruptionTicks = buf.readVarInt();
         this.stormTicks = buf.readVarInt();
         this.domainCastTicks = buf.readVarInt();
         this.domainPullTicks = buf.readVarInt();
@@ -101,6 +104,7 @@ public class SyncMaguDataS2C {
         buf.writeVarInt(m.meigoPhase);
         buf.writeVarInt(m.meigoTicks);
         buf.writeInt(m.meigoTargetId);
+        buf.writeVarInt(m.eruptionTicks);
         buf.writeVarInt(m.stormTicks);
         buf.writeVarInt(m.domainCastTicks);
         buf.writeVarInt(m.domainPullTicks);

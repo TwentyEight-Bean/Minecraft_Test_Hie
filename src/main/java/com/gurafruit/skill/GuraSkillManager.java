@@ -70,6 +70,10 @@ public final class GuraSkillManager {
     public static final int Z_CRACK_TAP_TICKS = 28;  // 1.40s kinh lan rong roi vo -> song canh quat
     public static final int Z_CRACK_HOLD_TICKS = 34; // 1.70s kinh lan rong roi vo -> dai song canh quat
 
+    // [X] Seismic Faultline (Rework 100%: 0.50s stomp -> 6 surging waves across 24 blocks!)
+    public static final int FAULTLINE_STOMP_TICK = 10;
+    public static final int FAULTLINE_END_TICK   = 26;
+
     // [C] Spatial Clamp 3-stage stepped crush exact timings
     public static final int CLAMP_STAGE2_TICK = 21;  // +1.0s: vut giat tu 5b -> 3b & to hon
     public static final int CLAMP_STAGE3_TICK = 31;  // +0.5s: sap cham nhau 0b -> no lon & vo kinh outro!
@@ -461,62 +465,121 @@ public final class GuraSkillManager {
     }
 
     // =========================================================================
-    // 3. [X] RESONANCE RUPTURE — Chain Detonate Anchors OR 5 Tectonic Stone Slabs
+    // 3. [X] SEISMIC FAULTLINE — DIA CHAN XE DOI (REWORK HOAN TOAN TU CON SO 0!)
+    //    - 0.50s (10 ticks): Dam chan chan dong manh xuong dat + kich no day chuyen moi Vet Nut Khong Gian gan do!
+    //    - 6 Dot song dut gay lao thang 24 block ve phia truoc: xe ranh nut + dung 12 Phien Da Dia Tang (6 cap trai/phai)
+    //      + no Vom Ap Suat 3D + hat tung Block dia hinh bay len troi + sat thuong xuyen giap!
     // =========================================================================
     private static void triggerResonanceRupture(ServerPlayer player, IGuraData data) {
-        if (data.getCdX() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
+        if (data.getCdX() > 0 || data.getFaultlineTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
 
         ServerLevel sl = player.serverLevel();
-        List<SpatialFractureEntity> anchors = getActiveAnchors(sl, player, 40.0);
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0, look.z);
+        if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
+        horiz = horiz.normalize();
+
         data.setCdX(scaledCooldown(CD_X));
+        data.setFaultlineTicks(1);
+        data.setFaultlineOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
+        data.setRuptureAnimMode(2);
+        data.setRuptureAnimTicks(14);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.4F, 0.58F);
+    }
 
-        if (!anchors.isEmpty()) {
-            data.setRuptureAnimMode(1);
-            data.setRuptureAnimTicks(14);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.35F, 0.62F);
+    private static void tickSeismicFaultline(ServerPlayer player, IGuraData data) {
+        int t = data.getFaultlineTicks();
+        if (t <= 0) return;
+        ServerLevel sl = player.serverLevel();
+        t++;
+        data.setFaultlineTicks(t);
 
-            Vec3 prevNode = player.getEyePosition().add(0, -0.1, 0);
-            for (SpatialFractureEntity f : anchors) {
-                Vec3 fPos = f.position();
-                MaguNetwork.sendNear(
-                        new GuraEffectS2C(GuraEffectS2C.FX_RESONANCE_LINK, prevNode.x, prevNode.y, prevNode.z,
-                                fPos.x, fPos.y, fPos.z, 1.0F, 14, 0.0F),
-                        sl, fPos, 96.0
-                );
-                prevNode = fPos;
-                f.detonateResonance(sl, player);
+        if (t < FAULTLINE_STOMP_TICK) {
+            if (t % 2 == 0) {
+                sl.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.25, player.getZ(), 5, 0.45, 0.15, 0.45, 0.04);
             }
-            data.setActiveFractureCount(0);
-        } else {
-            data.setRuptureAnimMode(2);
-            data.setRuptureAnimTicks(15);
-            Vec3 aim = MaguSkillManager.raycastPoint(sl, player, 20.0);
-            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(aim.x, aim.y + 2.0, aim.z));
-            Vec3 center = new Vec3(aim.x, g.getY() + 1.0, aim.z);
-            BlockState groundSt = sl.getBlockState(g);
-            if (!groundSt.blocksMotion()) groundSt = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            return;
+        }
 
-            TectonicTerrainDestroyer.carveSeismicCrater(sl, center, 5.5, 1.6);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, center.x, center.y + 0.12, center.z, 7.0F, 16), sl, center, 80.0);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 1.4F, 12), sl, center, 64.0);
-            sl.playSound(null, center.x, center.y, center.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 2.2F, 0.48F);
-            sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.6F, 0.60F);
+        // TICK 10 (0.50s): CU DAM CHAN CHAM DAT -> Kich no day chuyen moi Vet Nut Khong Gian + Bat dau Xe Doi Dia Hinh!
+        if (t == FAULTLINE_STOMP_TICK) {
+            Vec3 look = player.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0, look.z);
+            if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(data.getFaultlineDirX(), 0, data.getFaultlineDirZ());
+            horiz = horiz.normalize();
+            data.setFaultlineOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
 
-            for (int i = 0; i < 5; i++) {
-                double a = (Math.PI * 2.0 * i) / 5.0 + sl.random.nextDouble() * 0.25;
-                double rad = 2.6 + sl.random.nextDouble() * 1.1;
-                Vec3 sPos = center.add(Math.cos(a) * rad, -0.4, Math.sin(a) * rad);
-                float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), -Math.sin(a)));
-                float h = 4.2F + (i % 2) * 0.9F;
-                TectonicSlabEntity.spawn(sl, sPos, groundSt, h, yaw, 24.0F + (i % 3) * 4.0F, 48);
+            BlockPos fg = MaguSkillManager.findGround(sl, player.blockPosition());
+            Vec3 foot = new Vec3(player.getX(), fg.getY() + 1.0, player.getZ());
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, foot.x, foot.y + 0.12, foot.z, 7.5F, 16), sl, foot, 96.0);
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, foot.x, foot.y, foot.z, 1.8F, 14), sl, foot, 80.0);
+            sl.playSound(null, foot.x, foot.y, foot.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.9F, 0.48F);
+            sl.playSound(null, foot.x, foot.y, foot.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.6F, 0.56F);
+
+            // Bonus Synergy: Tu dong kich no day chuyen moi Vet Nut Khong Gian (SpatialFractureEntity) trong 36 block!
+            List<SpatialFractureEntity> anchors = getActiveAnchors(sl, player, 36.0);
+            if (!anchors.isEmpty()) {
+                Vec3 prevNode = player.getEyePosition().add(0, -0.1, 0);
+                for (SpatialFractureEntity f : anchors) {
+                    Vec3 fPos = f.position();
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_RESONANCE_LINK, prevNode.x, prevNode.y, prevNode.z,
+                            fPos.x, fPos.y, fPos.z, 1.0F, 16, 0.0F), sl, fPos, 112.0);
+                    prevNode = fPos;
+                    f.detonateResonance(sl, player);
+                }
+                data.setActiveFractureCount(0);
+            }
+            GuraCapabilityEvents.syncToAll(player);
+        }
+
+        // 6 DOT SONG XE DOI DIA HINH LAO THANG 24 BLOCK (ticks 10, 12, 14, 16, 18, 20)!
+        if (t >= FAULTLINE_STOMP_TICK && t <= 20 && (t - FAULTLINE_STOMP_TICK) % 2 == 0) {
+            int waveIdx = (t - FAULTLINE_STOMP_TICK) / 2; // 0..5
+            Vec3 origin = new Vec3(data.getFaultlineX(), data.getFaultlineY(), data.getFaultlineZ());
+            Vec3 dir = new Vec3(data.getFaultlineDirX(), 0, data.getFaultlineDirZ()).normalize();
+            Vec3 side = dir.cross(new Vec3(0, 1, 0)).normalize();
+
+            double dist = 3.5 + waveIdx * 4.0; // 3.5 -> 23.5 block!
+            Vec3 pt = origin.add(dir.scale(dist));
+            BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(pt.x, pt.y + 4.0, pt.z));
+            Vec3 ground = new Vec3(pt.x, g.getY() + 1.0, pt.z);
+            BlockState gState = sl.getBlockState(g);
+            if (!gState.blocksMotion()) gState = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+
+            // 1) Khoet ranh dut gay + hat tung 5 Block dia hinh bay len troi
+            TectonicTerrainDestroyer.carveSeismicTrench(sl, ground.subtract(dir.scale(1.5)), dir, 4.5, 2.4, 1.9);
+            MaguSkillManager.launchFlyingTerrainBlocks(sl, ground, 3.2, 5, 0.72, 1.32);
+
+            // 2) Dung 1 cap Phien Da Dia Tang (TectonicSlabEntity) nghieng ra 2 ben ranh dut gay!
+            float baseYaw = (float) Math.toDegrees(Math.atan2(dir.x, dir.z));
+            for (int lr = -1; lr <= 1; lr += 2) {
+                Vec3 slabPos = ground.add(side.scale(lr * (2.2 + waveIdx * 0.12)));
+                float sYaw = baseYaw + lr * 72.0F;
+                float sH = 4.6F + waveIdx * 0.55F;
+                TectonicSlabEntity.spawn(sl, slabPos.add(0, -0.3, 0), gState, sH, sYaw, 26.0F, 56);
             }
 
-            AABB aoe = new AABB(center, center).inflate(5.8, 5.0, 5.8);
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> isEnemyTarget(player, en))) {
-                applyGuraDamage(sl, player, e, 16.5F, true);
-                e.setDeltaMovement(e.getDeltaMovement().x * 0.2, 1.38, e.getDeltaMovement().z * 0.2);
+            // 3) No Vom Ap Suat 3D & Sat thuong xuyen giap doc hanh lang 6.5 block!
+            if (waveIdx % 2 == 0 || waveIdx == 5) {
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, ground.x, ground.y + 0.15, ground.z, 7.2F + waveIdx * 0.6F, 26), sl, ground, 128.0);
+            }
+            sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 2.0F, 0.50F + waveIdx * 0.04F);
+            sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4F, 0.65F);
+
+            AABB hitBox = new AABB(ground.x - 3.6, ground.y - 1.5, ground.z - 3.6, ground.x + 3.6, ground.y + 5.5, ground.z + 3.6);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, hitBox, en -> isEnemyTarget(player, en))) {
+                applyGuraDamage(sl, player, e, 19.5F, true);
+                GuraCombatEvents.markFractureTarget(sl, e);
+                e.setDeltaMovement(dir.scale(0.85).add(0, 1.32, 0));
                 e.hurtMarked = true;
             }
+        }
+
+        if (t >= FAULTLINE_END_TICK) {
+            data.setFaultlineTicks(0);
+            YonkoCombatCore.applyPostCastGcd(player);
+            GuraCapabilityEvents.syncToAll(player);
         }
     }
 
@@ -1360,13 +1423,14 @@ public final class GuraSkillManager {
             }
 
             tickKaishin(player, data);
+            tickSeismicFaultline(player, data);
             tickSpatialClamp(player, data);
             tickHeavenSplitter(player, data);
             tickTwinTsunamis(player, data);
             tickShimaYurashi(player, data);
             tickSovereignLeap(player, data);
 
-            boolean activelyCasting = data.isChargingZ() || data.getKaishinTicks() > 0 || data.getZCrackTicks() > 0
+            boolean activelyCasting = data.isChargingZ() || data.getKaishinTicks() > 0 || data.getZCrackTicks() > 0 || data.getFaultlineTicks() > 0
                     || data.getClampPhase() > 0 || data.getMeidoPhase() > 0
                     || data.getTsunamiTicks() > 0 || data.getShimaPhase() > 0
                     || data.getFState() != IGuraData.F_IDLE;

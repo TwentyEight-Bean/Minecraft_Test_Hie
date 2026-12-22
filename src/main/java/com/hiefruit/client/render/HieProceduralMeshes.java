@@ -409,8 +409,8 @@ public final class HieProceduralMeshes {
     // =========================================================================
     public static void renderGatheringGlacialMeteor(PoseStack ps, MultiBufferSource buffers,
                                                     Vec3 casterPos, float chargeRatio, float timeTicks) {
-        Vec3 orbCenter = casterPos.add(0, 9.5, 0);
         float r = Mth.clamp(chargeRatio, 0.0F, 1.0F);
+        Vec3 orbCenter = casterPos.add(0, 12.0 + r * 4.5, 0); // Cao han tren troi (+12..+16.5b), khong sat dau nguoi choi!
         float orbRadius = 0.85F + r * 4.55F; // 0.85b -> 5.40b!
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);

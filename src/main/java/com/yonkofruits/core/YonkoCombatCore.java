@@ -119,6 +119,7 @@ public final class YonkoCombatCore {
     public static boolean isAnySkillChanneling(Player player) {
         boolean maguBusy = player.getCapability(MaguDataProvider.MAGU_DATA).map(m ->
                 m.hasFruit() && (m.getChargingSkill() != IMaguData.CHARGE_NONE
+                        || (m.getEruptionTicks() > 0 && m.getEruptionTicks() <= 10)
                         || m.getHoundPhase() > 0
                         || m.getMeigoPhase() > 0
                         || m.getDomainCastTicks() > 0
@@ -131,6 +132,7 @@ public final class YonkoCombatCore {
                 g.hasFruit() && (g.isChargingZ()
                         || g.getKaishinTicks() > 0
                         || g.getZCrackTicks() > 0
+                        || (g.getFaultlineTicks() > 0 && g.getFaultlineTicks() <= 10)
                         || g.getClampPhase() > 0
                         || g.getMeidoPhase() > 0
                         || (g.getTsunamiTicks() > 0 && g.getTsunamiTicks() <= 35)
@@ -142,6 +144,7 @@ public final class YonkoCombatCore {
         return player.getCapability(HieDataProvider.HIE_DATA).map(h ->
                 h.hasFruit() && (h.isChargingZ()
                         || h.getPartisanVolleyLeft() > 0
+                        || (h.getCapsuleAnimTicks() > 0 && h.getCapsuleAnimTicks() <= 10)
                         || h.getPheasantTicks() > 0
                         || h.getGlovePhase() > 0
                         || h.getMeteorPhase() > 0

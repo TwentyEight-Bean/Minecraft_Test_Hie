@@ -56,9 +56,13 @@ public interface IGuraData {
     double getZCrackDirX(); double getZCrackDirY(); double getZCrackDirZ();
     void setZCrackOrigin(double x, double y, double z, double dx, double dy, double dz);
 
-    // [X] Resonance Rupture
+    // [X] Seismic Faultline (Rework 100%: 0.5s stomp wind-up -> 24b surging tectonic rift + 12 slabs + Fracture Chain!)
     int getRuptureAnimMode(); void setRuptureAnimMode(int mode);
     int getRuptureAnimTicks(); void setRuptureAnimTicks(int t);
+    int getFaultlineTicks(); void setFaultlineTicks(int t);
+    double getFaultlineX(); double getFaultlineY(); double getFaultlineZ();
+    double getFaultlineDirX(); double getFaultlineDirZ();
+    void setFaultlineOrigin(double x, double y, double z, double dx, double dz);
 
     // [C] Spatial Clamp (3 nac: 5b -> 3b -> 0b)
     int getClampPhase(); void setClampPhase(int p);

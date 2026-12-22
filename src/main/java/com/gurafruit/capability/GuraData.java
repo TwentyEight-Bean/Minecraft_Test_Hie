@@ -20,7 +20,8 @@ public class GuraData implements IGuraData {
     private boolean zCrackOvercharged;
     private double zCrackX, zCrackY, zCrackZ, zCrackDirX, zCrackDirY, zCrackDirZ;
 
-    private int ruptureAnimMode, ruptureAnimTicks;
+    private int ruptureAnimMode, ruptureAnimTicks, faultlineTicks;
+    private double faultlineX, faultlineY, faultlineZ, faultlineDirX, faultlineDirZ;
 
     private int clampPhase, clampTicks;
     private int clampLeftId = -1, clampRightId = -1;
@@ -110,6 +111,17 @@ public class GuraData implements IGuraData {
     @Override public void setRuptureAnimMode(int mode) { this.ruptureAnimMode = mode; }
     @Override public int getRuptureAnimTicks() { return ruptureAnimTicks; }
     @Override public void setRuptureAnimTicks(int t) { this.ruptureAnimTicks = Math.max(0, t); }
+    @Override public int getFaultlineTicks() { return faultlineTicks; }
+    @Override public void setFaultlineTicks(int t) { this.faultlineTicks = Math.max(0, t); }
+    @Override public double getFaultlineX() { return faultlineX; }
+    @Override public double getFaultlineY() { return faultlineY; }
+    @Override public double getFaultlineZ() { return faultlineZ; }
+    @Override public double getFaultlineDirX() { return faultlineDirX; }
+    @Override public double getFaultlineDirZ() { return faultlineDirZ; }
+    @Override public void setFaultlineOrigin(double x, double y, double z, double dx, double dz) {
+        this.faultlineX = x; this.faultlineY = y; this.faultlineZ = z;
+        this.faultlineDirX = dx; this.faultlineDirZ = dz;
+    }
 
     @Override public int getClampPhase() { return clampPhase; }
     @Override public void setClampPhase(int p) { this.clampPhase = p; }
@@ -187,7 +199,7 @@ public class GuraData implements IGuraData {
         m1AnimTicks = 0;
         chargingZ = false; zChargeTicks = 0; kaishinTicks = 0;
         zCrackTicks = 0; zCrackMaxTicks = 28;
-        ruptureAnimMode = 0; ruptureAnimTicks = 0;
+        ruptureAnimMode = 0; ruptureAnimTicks = 0; faultlineTicks = 0;
         clampPhase = 0; clampTicks = 0; clampLeftId = -1; clampRightId = -1;
         meidoPhase = 0; meidoTicks = 0;
         tsunamiTicks = 0; tsunamiHakiEmpowered = false;
@@ -212,6 +224,9 @@ public class GuraData implements IGuraData {
         this.zCrackX = o.getZCrackX(); this.zCrackY = o.getZCrackY(); this.zCrackZ = o.getZCrackZ();
         this.zCrackDirX = o.getZCrackDirX(); this.zCrackDirY = o.getZCrackDirY(); this.zCrackDirZ = o.getZCrackDirZ();
         this.ruptureAnimMode = o.getRuptureAnimMode(); this.ruptureAnimTicks = o.getRuptureAnimTicks();
+        this.faultlineTicks = o.getFaultlineTicks();
+        this.faultlineX = o.getFaultlineX(); this.faultlineY = o.getFaultlineY(); this.faultlineZ = o.getFaultlineZ();
+        this.faultlineDirX = o.getFaultlineDirX(); this.faultlineDirZ = o.getFaultlineDirZ();
         this.clampPhase = o.getClampPhase(); this.clampTicks = o.getClampTicks();
         this.clampLeftId = o.getClampLeftId(); this.clampRightId = o.getClampRightId();
         this.clampX = o.getClampX(); this.clampY = o.getClampY(); this.clampZ = o.getClampZ();

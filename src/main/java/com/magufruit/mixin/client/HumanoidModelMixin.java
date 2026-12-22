@@ -42,7 +42,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
         if (!(entity instanceof Player player)) return;
         if (EpicFightCompat.isInBattleMode(player)) return;
 
-        // 1) MAGU MAGU ANIMATIONS
+        // 1) MAGU MAGU ANIMATIONS (Day du hoat anh cho ca 6 chieu: M1, Z, X, C, G, V, R, F!)
         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
             if (!data.hasFruit()) {
                 this.rightLeg.visible = true;
@@ -53,39 +53,135 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             this.rightLeg.visible = !flying;
             this.leftLeg.visible = !flying;
 
+            // [R] Punk Hazard: Bay cao +8.5b (1..20) -> Lo lung dinh (21..26) -> Lao dam 2 tay (27..36) | Recast Pull!
             int castT = data.getDomainCastTicks();
             if (castT > 0) {
-                float tremor = Mth.sin(ageInTicks * 2.2F) * 0.09F;
+                float tremor = Mth.sin(ageInTicks * 2.4F) * 0.08F;
                 if (castT <= 20) {
                     float p = Mth.clamp(castT / 20.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = Mth.lerp(p, -1.6F, -2.55F) + tremor;
-                    this.leftArm.xRot = Mth.lerp(p, -1.6F, -2.55F) - tremor;
-                    this.rightArm.zRot = 0.58F + p * 0.25F + tremor * 0.5F;
-                    this.leftArm.zRot = -0.58F - p * 0.25F - tremor * 0.5F;
-                    this.head.xRot = -0.38F * p;
+                    this.rightArm.xRot = Mth.lerp(p, -1.4F, -2.65F) + tremor;
+                    this.leftArm.xRot  = Mth.lerp(p, -1.4F, -2.65F) - tremor;
+                    this.rightArm.zRot = 0.55F + p * 0.35F;
+                    this.leftArm.zRot  = -0.55F - p * 0.35F;
+                    this.head.xRot = -0.35F * p;
                     this.body.xRot = -0.14F * p;
-                    this.rightLeg.zRot = 0.22F * p;
-                    this.leftLeg.zRot = -0.22F * p;
+                    this.rightLeg.xRot = 0.32F * p;
+                    this.leftLeg.xRot  = -0.18F * p;
+                } else if (castT <= 26) {
+                    this.rightArm.xRot = -2.85F + tremor;
+                    this.leftArm.xRot  = -2.85F - tremor;
+                    this.rightArm.zRot = 0.42F;
+                    this.leftArm.zRot  = -0.42F;
+                    this.head.xRot = 0.28F;
                 } else {
-                    float slamP = Mth.clamp((castT - 20) / 10.0F, 0.0F, 1.0F);
+                    float slamP = Mth.clamp((castT - 26) / 10.0F, 0.0F, 1.0F);
                     float ease = slamP * slamP;
-                    this.rightArm.xRot = Mth.lerp(ease, -2.45F, -0.58F);
-                    this.leftArm.xRot = Mth.lerp(ease, -2.45F, -0.58F);
-                    this.rightArm.zRot = Mth.lerp(ease, 0.72F, -0.22F);
-                    this.leftArm.zRot = Mth.lerp(ease, -0.72F, 0.22F);
-                    this.body.xRot = Mth.lerp(ease, -0.10F, 0.48F);
-                    this.head.xRot = Mth.lerp(ease, -0.30F, 0.36F);
+                    this.rightArm.xRot = Mth.lerp(ease, -2.85F, -0.55F);
+                    this.leftArm.xRot  = Mth.lerp(ease, -2.85F, -0.55F);
+                    this.rightArm.zRot = Mth.lerp(ease, 0.42F, -0.20F);
+                    this.leftArm.zRot  = Mth.lerp(ease, -0.42F, 0.20F);
+                    this.body.xRot = Mth.lerp(ease, -0.10F, 0.52F);
+                    this.head.xRot = Mth.lerp(ease, 0.20F, 0.42F);
                 }
                 return;
             }
-            if (data.getStormTicks() > 0 && data.getStormTicks() <= 20) {
-                this.rightArm.xRot = -2.85F;
-                this.leftArm.xRot = -2.85F;
+            if (data.getDomainPullTicks() > 0) {
+                float p = Mth.clamp(data.getDomainPullTicks() / 28.0F, 0.0F, 1.0F);
+                float tr = Mth.sin(ageInTicks * 3.0F) * 0.07F;
+                this.rightArm.xRot = -1.55F + tr;
+                this.leftArm.xRot  = -1.55F - tr;
+                this.rightArm.yRot = Mth.lerp(p, -0.55F, 0.52F);
+                this.leftArm.yRot  = Mth.lerp(p, 0.55F, -0.52F);
+                this.rightArm.zRot = Mth.lerp(p, 0.85F, 0.12F);
+                this.leftArm.zRot  = Mth.lerp(p, -0.85F, -0.12F);
+                this.body.xRot = -0.10F;
+                return;
+            }
+
+            // [X] Volcanic Eruption (Skill 2): DO CHAN PHAI LEN -> DAM MANH XUONG DAT TRONG 0.5s (10 ticks)!
+            int erT = data.getEruptionTicks();
+            if (erT > 0 && erT <= 15) {
+                if (erT <= 6) {
+                    float lift = erT / 6.0F;
+                    float e = lift * lift * (3.0F - 2.0F * lift);
+                    this.rightLeg.xRot = -1.35F * e; // Do cao chan phai!
+                    this.leftLeg.xRot  = 0.22F * e;
+                    this.rightArm.xRot = -0.65F * e; this.rightArm.zRot = 0.62F * e;
+                    this.leftArm.xRot  = -0.65F * e; this.leftArm.zRot  = -0.62F * e;
+                    this.body.xRot = -0.14F * e;
+                } else if (erT <= 10) {
+                    float slam = (erT - 6) / 4.0F;
+                    float ease = slam * slam;
+                    this.rightLeg.xRot = Mth.lerp(ease, -1.35F, 0.36F); // Dap manh chan xuong dat!
+                    this.leftLeg.xRot  = -0.25F * ease;
+                    this.body.xRot = Mth.lerp(ease, -0.14F, 0.34F);
+                    this.head.xRot = 0.22F * ease;
+                    this.rightArm.xRot = Mth.lerp(ease, -0.65F, 0.45F); this.rightArm.zRot = 0.50F;
+                    this.leftArm.xRot  = Mth.lerp(ease, -0.65F, 0.45F); this.leftArm.zRot  = -0.50F;
+                } else {
+                    float rec = (erT - 10) / 5.0F;
+                    this.rightLeg.xRot = Mth.lerp(rec, 0.36F, 0.0F);
+                    this.body.xRot = Mth.lerp(rec, 0.34F, 0.0F);
+                    this.rightArm.xRot = Mth.lerp(rec, 0.45F, 0.0F);
+                    this.leftArm.xRot  = Mth.lerp(rec, 0.45F, 0.0F);
+                }
+                return;
+            }
+
+            // [C] Inugami Guren (Skill 3): Gong tai cho -> Thoc thang canh tay hoa Dau Cho Soi!
+            if (data.getChargingSkill() == IMaguData.CHARGE_C) {
+                float tr = Mth.sin(ageInTicks * 2.5F) * 0.06F;
+                this.body.xRot = 0.16F; this.body.yRot = 0.36F;
+                this.rightArm.xRot = 0.42F + tr; this.rightArm.zRot = 0.45F;
+                this.leftArm.xRot  = -1.35F;     this.leftArm.yRot  = 0.35F;
+                return;
+            }
+            if (data.getHoundPhase() > 0) {
+                float tr = Mth.sin(ageInTicks * 2.2F) * 0.05F;
+                this.body.xRot = 0.28F; this.body.yRot = -0.32F;
+                this.rightArm.xRot = -1.62F + tr; this.rightArm.yRot = -0.12F;
+                this.leftArm.xRot  = 0.48F;       this.leftArm.zRot  = -0.35F;
+                this.rightLeg.xRot = -0.38F;      this.leftLeg.xRot  = 0.42F;
+                return;
+            }
+
+            // [G] Meigo (Skill 4): Pha 1 keo sau vai -> Pha 2 lao dam thoc -> Pha 3 chem hat len!
+            if (data.getMeigoPhase() == 1) {
+                this.body.yRot = 0.42F;
+                this.rightArm.xRot = 0.68F;  this.rightArm.zRot = 0.42F;
+                this.leftArm.xRot  = -1.35F; this.leftArm.yRot  = 0.25F;
+                return;
+            } else if (data.getMeigoPhase() == 2) {
+                this.body.xRot = 0.34F; this.body.yRot = -0.45F;
+                this.rightArm.xRot = -1.78F; this.rightArm.yRot = -0.18F;
+                this.leftArm.xRot  = 0.55F;
+                return;
+            } else if (data.getMeigoPhase() == 3) {
+                this.body.yRot = -0.25F;
+                this.rightArm.xRot = -2.45F; this.rightArm.zRot = 0.32F;
+                this.leftArm.xRot  = -0.65F;
+                return;
+            }
+
+            // [V] Ryusei Kazan (Skill 5): Dam lien hoan 2 nam dam dung nham len bau troi!
+            if (data.getStormTicks() > 0 && data.getStormTicks() <= 32) {
+                float alt = Mth.sin(ageInTicks * 1.45F);
+                this.rightArm.xRot = -2.75F + alt * 0.48F;
+                this.leftArm.xRot  = -2.75F - alt * 0.48F;
                 this.rightArm.zRot = 0.22F;
-                this.leftArm.zRot = -0.22F;
-            } else if (data.getChargingSkill() == IMaguData.CHARGE_Z || data.getMeigoPhase() == 1) {
-                this.rightArm.xRot = -1.45F;
+                this.leftArm.zRot  = -0.22F;
+                this.head.xRot = -0.42F;
+                this.body.xRot = -0.14F;
+                return;
+            }
+
+            // [Z] Dai Funka Charge
+            if (data.getChargingSkill() == IMaguData.CHARGE_Z) {
+                float tr = Mth.sin(ageInTicks * 2.2F) * 0.06F;
+                this.body.yRot = 0.32F;
+                this.rightArm.xRot = -1.48F + tr;
                 this.rightArm.yRot = -0.15F;
+                this.leftArm.xRot  = -0.85F;
             }
         });
 
@@ -224,34 +320,37 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                     this.rightLeg.zRot = 0.20F * e;
                     this.leftLeg.zRot  = -0.20F * e;
                 } else if (ts <= 23) {
+                    // FIX EULER Z*Y*X: xRot ve 0.0F de zRot = +1.57F / -1.57F DAM BUNG THANG SANG 2 BEN TRAI & PHAI!
                     float p = (ts - 17) / 6.0F;
-                    float snap = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p); // ease-out cubic cuc nhanh!
-                    this.rightArm.xRot = Mth.lerp(snap, -1.28F, -1.52F);
-                    this.leftArm.xRot  = Mth.lerp(snap, -1.28F, -1.52F);
-                    this.rightArm.yRot = Mth.lerp(snap, 0.78F, -0.18F);
-                    this.leftArm.yRot  = Mth.lerp(snap, -0.78F, 0.18F);
-                    this.rightArm.zRot = Mth.lerp(snap, -0.22F, 1.56F);  // Bung thang sang ben phai!
-                    this.leftArm.zRot  = Mth.lerp(snap, 0.22F, -1.56F);  // Bung thang sang ben trai!
-                    this.body.xRot     = Mth.lerp(snap, 0.18F, -0.12F);  // Uon nguc khi bung luc!
+                    float snap = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
+                    this.rightArm.xRot = Mth.lerp(snap, -1.28F, 0.0F);
+                    this.leftArm.xRot  = Mth.lerp(snap, -1.28F, 0.0F);
+                    this.rightArm.yRot = Mth.lerp(snap, 0.78F, 0.0F);
+                    this.leftArm.yRot  = Mth.lerp(snap, -0.78F, 0.0F);
+                    this.rightArm.zRot = Mth.lerp(snap, -0.22F, 1.62F);  // Bung thang sang ngang ben PHAI!
+                    this.leftArm.zRot  = Mth.lerp(snap, 0.22F, -1.62F);  // Bung thang sang ngang ben TRAI!
+                    this.body.xRot     = Mth.lerp(snap, 0.18F, -0.14F);
                     this.head.xRot     = -0.18F * snap;
-                    this.rightLeg.zRot = 0.24F;
-                    this.leftLeg.zRot  = -0.24F;
+                    this.rightLeg.zRot = 0.26F;
+                    this.leftLeg.zRot  = -0.26F;
                 } else if (ts <= 33) {
-                    this.rightArm.xRot = -1.52F + tremor;
-                    this.leftArm.xRot  = -1.52F - tremor;
-                    this.rightArm.zRot = 1.56F + tremor * 0.5F;
-                    this.leftArm.zRot  = -1.56F - tremor * 0.5F;
-                    this.body.xRot     = -0.10F;
+                    this.rightArm.xRot = tremor * 0.6F;
+                    this.leftArm.xRot  = -tremor * 0.6F;
+                    this.rightArm.yRot = 0.0F;
+                    this.leftArm.yRot  = 0.0F;
+                    this.rightArm.zRot = 1.62F + tremor * 0.5F;
+                    this.leftArm.zRot  = -1.62F - tremor * 0.5F;
+                    this.body.xRot     = -0.12F;
                     this.head.xRot     = -0.14F;
-                    this.rightLeg.zRot = 0.24F;
-                    this.leftLeg.zRot  = -0.24F;
+                    this.rightLeg.zRot = 0.26F;
+                    this.leftLeg.zRot  = -0.26F;
                 } else {
                     float p = (ts - 33) / 5.0F;
-                    this.rightArm.xRot = Mth.lerp(p, -1.52F, -0.35F);
-                    this.leftArm.xRot  = Mth.lerp(p, -1.52F, -0.35F);
-                    this.rightArm.zRot = Mth.lerp(p, 1.56F, 0.12F);
-                    this.leftArm.zRot  = Mth.lerp(p, -1.56F, -0.12F);
-                    this.body.xRot     = Mth.lerp(p, -0.10F, 0.0F);
+                    this.rightArm.xRot = Mth.lerp(p, 0.0F, -0.25F);
+                    this.leftArm.xRot  = Mth.lerp(p, 0.0F, -0.25F);
+                    this.rightArm.zRot = Mth.lerp(p, 1.62F, 0.08F);
+                    this.leftArm.zRot  = Mth.lerp(p, -1.62F, -0.08F);
+                    this.body.xRot     = Mth.lerp(p, -0.12F, 0.0F);
                 }
                 return;
             }
@@ -290,7 +389,32 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [X] Resonance Rupture: Mode 1 bop tay | Mode 2 giam chan
+            // [X] Seismic Faultline (0.50s do chan phai len -> dam manh xe doi mat dat!)
+            int flT = g.getFaultlineTicks();
+            if (flT > 0 && flT <= 15) {
+                if (flT <= 6) {
+                    float e = (flT / 6.0F);
+                    e = e * e * (3.0F - 2.0F * e);
+                    this.rightLeg.xRot = -1.35F * e;
+                    this.leftLeg.xRot  = 0.22F * e;
+                    this.rightArm.xRot = -1.45F * e; this.rightArm.zRot = 0.58F * e;
+                    this.leftArm.xRot  = -1.45F * e; this.leftArm.zRot  = -0.58F * e;
+                    this.body.xRot = -0.14F * e;
+                } else if (flT <= 10) {
+                    float s = (flT - 6) / 4.0F;
+                    float ease = s * s;
+                    this.rightLeg.xRot = Mth.lerp(ease, -1.35F, 0.36F);
+                    this.leftLeg.xRot  = -0.24F * ease;
+                    this.body.xRot = Mth.lerp(ease, -0.14F, 0.36F);
+                    this.rightArm.xRot = Mth.lerp(ease, -1.45F, 0.42F);
+                    this.leftArm.xRot  = Mth.lerp(ease, -1.45F, 0.42F);
+                } else {
+                    float rec = (flT - 10) / 5.0F;
+                    this.rightLeg.xRot = Mth.lerp(rec, 0.36F, 0.0F);
+                    this.body.xRot = Mth.lerp(rec, 0.36F, 0.0F);
+                }
+                return;
+            }
             if (g.getRuptureAnimTicks() > 0) {
                 if (g.getRuptureAnimMode() == 1) {
                     this.rightArm.xRot = -2.25F;
@@ -369,24 +493,32 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 }
                 return;
             }
-            // [C] Ice Time Capsule: Hoat anh DAM CHAN PHAI MANH XUONG DAT!
+            // [C] Ice Time Capsule: 0.50s DO CHAN PHAI LEN (1..6) -> DAP MANH XUONG DAT (7..10) -> THU CHAN (11..15)!
             if (h.getCapsuleAnimTicks() > 0) {
-                int st = h.getCapsuleAnimTicks(); // 12 -> 1
-                if (st >= 8) {
-                    float lift = (12 - st) / 4.0F;
-                    this.rightLeg.xRot = -1.25F * lift;
-                    this.leftLeg.xRot = 0.18F * lift;
-                    this.rightArm.xRot = -0.65F * lift; this.rightArm.zRot = 0.55F * lift;
-                    this.leftArm.xRot = -0.65F * lift;  this.leftArm.zRot = -0.55F * lift;
-                    this.body.xRot = -0.12F * lift;
+                int st = h.getCapsuleAnimTicks();
+                if (st <= 6) {
+                    float lift = st / 6.0F;
+                    float e = lift * lift * (3.0F - 2.0F * lift);
+                    this.rightLeg.xRot = -1.35F * e;
+                    this.leftLeg.xRot  = 0.22F * e;
+                    this.rightArm.xRot = -0.65F * e; this.rightArm.zRot = 0.62F * e;
+                    this.leftArm.xRot  = -0.65F * e; this.leftArm.zRot  = -0.62F * e;
+                    this.body.xRot = -0.14F * e;
+                } else if (st <= 10) {
+                    float slam = (st - 6) / 4.0F;
+                    float ease = slam * slam;
+                    this.rightLeg.xRot = Mth.lerp(ease, -1.35F, 0.36F);
+                    this.leftLeg.xRot  = -0.25F * ease;
+                    this.body.xRot = Mth.lerp(ease, -0.14F, 0.34F);
+                    this.head.xRot = 0.22F * ease;
+                    this.rightArm.xRot = Mth.lerp(ease, -0.65F, 0.45F); this.rightArm.zRot = 0.50F;
+                    this.leftArm.xRot  = Mth.lerp(ease, -0.65F, 0.45F); this.leftArm.zRot  = -0.50F;
                 } else {
-                    float slam = Mth.clamp((8 - st) / 3.0F, 0.0F, 1.0F);
-                    this.rightLeg.xRot = Mth.lerp(slam, -1.25F, 0.30F);
-                    this.leftLeg.xRot = -0.22F;
-                    this.body.xRot = 0.30F * slam;
-                    this.head.xRot = 0.20F * slam;
-                    this.rightArm.xRot = 0.45F * slam; this.rightArm.zRot = 0.42F;
-                    this.leftArm.xRot = 0.45F * slam;  this.leftArm.zRot = -0.42F;
+                    float rec = Mth.clamp((st - 10) / 5.0F, 0.0F, 1.0F);
+                    this.rightLeg.xRot = Mth.lerp(rec, 0.36F, 0.0F);
+                    this.body.xRot = Mth.lerp(rec, 0.34F, 0.0F);
+                    this.rightArm.xRot = Mth.lerp(rec, 0.45F, 0.0F);
+                    this.leftArm.xRot  = Mth.lerp(rec, 0.45F, 0.0F);
                 }
                 return;
             }
@@ -405,13 +537,13 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             } else if (h.getMeteorPhase() == 2) {
                 int mt = h.getMeteorTicks();
-                if (mt < 29) {
-                    float vib = mt >= 9 ? Mth.sin(ageInTicks * 2.6F) * 0.07F : 0.0F;
+                if (mt < 34) {
+                    float vib = mt >= 12 ? Mth.sin(ageInTicks * 2.8F) * 0.07F : 0.0F;
                     this.rightArm.xRot = -2.95F + vib; this.leftArm.xRot = -2.95F - vib;
                     this.rightArm.zRot = 0.25F; this.leftArm.zRot = -0.25F;
                     this.rightLeg.xRot = -0.42F; this.leftLeg.xRot = 0.32F;
                 } else {
-                    float p = Mth.clamp((mt - 28) / 5.0F, 0.0F, 1.0F);
+                    float p = Mth.clamp((mt - 33) / 6.0F, 0.0F, 1.0F);
                     this.rightArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
                     this.leftArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
                     this.body.xRot = 0.38F * p;

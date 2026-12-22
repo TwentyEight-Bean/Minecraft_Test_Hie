@@ -277,6 +277,8 @@ public final class MaguSkillManager {
     // =========================================================================
     // 3. [X] VOLCANIC ERUPTION (Dia Chan Nham Thach — Nut mach + 4 tru phun trao)
     // =========================================================================
+    public static final int ERUPTION_STOMP_TICK = 10; // 0.50s do chan phai len -> dap manh xuong dat!
+
     private static void triggerVolcanicEruption(ServerPlayer player, IMaguData data) {
         if (data.getCdX() > 0 || data.getEruptionTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
         if (data.isSurgeActive()) stopMagmaSurge(player, data, true);
@@ -290,28 +292,49 @@ public final class MaguSkillManager {
         data.setCdX(scaledCooldown(player, data, CD_X));
         data.setEruptionOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
         data.setEruptionTicks(1);
-
-        // Pha 1: Duong nut dia chat phat sang 18 block phia truoc (don sach co/hoa doc duong nut)
-        for (int step = 2; step <= 18; step += 2) {
-            VolcanicTerrainDestroyer.clearFoliageInRadius(sl, player.position().add(horiz.scale(step)), 2.2);
-        }
-        MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_FISSURE_LINE,
-                player.position().add(horiz.scale(1.5)).add(0, 0.05, 0), horiz, 18.0F, 1.4F, 36);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BASALT_BREAK, SoundSource.PLAYERS, 1.8F, 0.55F);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.1F, 0.5F);
-        MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.9F, 10), sl, player.position(), 40.0);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 1.2F, 0.65F);
     }
 
     private static void tickVolcanicEruption(ServerPlayer player, IMaguData data) {
         int t = data.getEruptionTicks();
         if (t <= 0) return;
+        ServerLevel sl = player.serverLevel();
         t++;
         data.setEruptionTicks(t);
 
-        // Pha 2: 4 cot dung nham xoan phun trao tai ticks 8, 13, 18, 23 (cach nhau 4 block, cao 11 block)
-        if (t == 8 || t == 13 || t == 18 || t == 23) {
-            int idx = (t - 8) / 5; // 0..3
-            ServerLevel sl = player.serverLevel();
+        // Ticks 1..9: Nang chan phai len tich dung nham duoi ban chan
+        if (t < ERUPTION_STOMP_TICK) {
+            if (t % 2 == 0) {
+                sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.35, player.getZ(), 4, 0.35, 0.25, 0.35, 0.06);
+                sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 0.25, player.getZ(), 6, 0.45, 0.20, 0.45, 0.04);
+            }
+            return;
+        }
+
+        // Tick 10 (0.50s): DAM CHAN XUONG DAT -> Xe ranh nut dia chat 18 block phia truoc!
+        if (t == ERUPTION_STOMP_TICK) {
+            Vec3 look = player.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0, look.z);
+            if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(data.getEruptionDirX(), 0, data.getEruptionDirZ());
+            horiz = horiz.normalize();
+            data.setEruptionOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
+
+            for (int step = 2; step <= 18; step += 2) {
+                VolcanicTerrainDestroyer.clearFoliageInRadius(sl, player.position().add(horiz.scale(step)), 2.2);
+            }
+            MaguVfxEntity.spawn(sl, MaguVfxEntity.TYPE_FISSURE_LINE,
+                    player.position().add(horiz.scale(1.5)).add(0, 0.05, 0), horiz, 18.0F, 1.4F, 36);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.6F, 0.52F);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BASALT_BREAK, SoundSource.PLAYERS, 2.0F, 0.55F);
+            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 1.2F, 10), sl, player.position(), 48.0);
+            sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 0.2, player.getZ(), 18, 1.2, 0.25, 1.2, 0.14);
+            return;
+        }
+
+        // Pha 2: 4 cot dung nham xoan phun trao tai ticks 15, 20, 25, 30 (sau cu dam chan 0.5s!)
+        if (t == 15 || t == 20 || t == 25 || t == 30) {
+            int idx = (t - 15) / 5; // 0..3
             double dist = 4.0 + idx * 4.2;
             double px = data.getEruptionStartX() + data.getEruptionDirX() * dist;
             double pz = data.getEruptionStartZ() + data.getEruptionDirZ() * dist;
@@ -356,7 +379,7 @@ public final class MaguSkillManager {
                 addCoreHeat(player, 5.5F);
             }
         }
-        if (t >= 30) {
+        if (t >= 36) {
             data.setEruptionTicks(0);
         }
     }

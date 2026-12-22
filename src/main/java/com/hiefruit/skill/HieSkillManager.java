@@ -82,7 +82,10 @@ public final class HieSkillManager {
     public static final double ICE_AGE_RADIUS = 36.0;
 
     public static final int GLIDE_MAX_TICKS = 320;   // 16.0s
+    public static final int CAPSULE_STOMP_TICK = 10; // 0.50s do chan phai len -> dap manh xuong dat!
     public static final int METEOR_MAX_CHARGE = 90;  // 4.5s tu cau bang khong lo tren troi
+    public static final int METEOR_HOVER_START = 12; // 0.60s nhay vot len dinh
+    public static final int METEOR_THROW_TICK  = 34; // +1.10s khung tren khong tu luc cuoi -> tick 34 NEM!
     public static final int METEOR_MIN_THROW = 16;   // 0.8s toi thieu truoc khi nem
 
     private static final UUID GLIDE_STEP_UUID = UUID.fromString("92f6c114-50e4-43c1-a9e8-2381c041e777");
@@ -453,30 +456,55 @@ public final class HieSkillManager {
     // 4. [C] ICE TIME CAPSULE — WIDE 10B FROST WAVE -> 5-LAYER GLACIAL TOMBS (4.5s)!
     // =========================================================================
     private static void triggerIceTimeCapsule(ServerPlayer player, IHieData data) {
-        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        if (data.getCdC() > 0 || data.getCapsuleAnimTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
         ServerLevel sl = player.serverLevel();
         data.setCdC(scaledCooldown(CD_C, isInsideOwnDomain(player, data)));
+        data.setCapsuleAnimTicks(1); // Bat dau 0.50s (10 ticks) do chan phai len -> dap manh xuong dat!
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.15F);
+    }
 
-        Vec3 look = player.getLookAngle();
-        Vec3 horiz = new Vec3(look.x, 0, look.z);
-        if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
-        horiz = horiz.normalize();
+    private static void tickIceTimeCapsuleStomp(ServerPlayer player, IHieData data) {
+        int ct = data.getCapsuleAnimTicks();
+        if (ct <= 0) return;
+        ServerLevel sl = player.serverLevel();
+        ct++;
+        data.setCapsuleAnimTicks(ct);
 
-        // Hoat anh DAM CHAN XUONG DAT manh me + vong bang tai ban chan + phong song bang chay doc mat dat!
-        data.setCapsuleAnimTicks(12);
-        BlockPos g = findGround(sl, player.blockPosition());
-        Vec3 footPos = new Vec3(player.getX(), g.getY() + 1.0, player.getZ());
-        Vec3 start = new Vec3(player.getX() + horiz.x * 1.8, g.getY() + 1.0, player.getZ() + horiz.z * 1.8);
-        HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_FROST_WAVE, start, horiz, 1.45, 2.2F, 12.5F, 20);
+        if (ct < CAPSULE_STOMP_TICK) {
+            if (ct % 2 == 0) {
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 0.35, player.getZ(), 6, 0.4, 0.25, 0.4, 0.03);
+            }
+            return;
+        }
 
-        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, footPos.x, footPos.y + 0.08, footPos.z, 5.2F, 14, player.getYRot()), sl, footPos, 80.0);
-        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, footPos.x, footPos.y, footPos.z, 1.15F, 8), sl, footPos, 64.0);
-        sl.sendParticles(ParticleTypes.SNOWFLAKE, footPos.x, footPos.y + 0.25, footPos.z, 22, 1.4, 0.25, 1.4, 0.08);
+        if (ct == CAPSULE_STOMP_TICK) {
+            // TICK 10 (0.50s): DAM CHAN PHAI MANH XUONG DAT -> PHONG SONG BANG CHAY TOI MUC TIEU!
+            Vec3 look = player.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0, look.z);
+            if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
+            horiz = horiz.normalize();
 
-        addAbsoluteZero(player, 10.0F);
-        sl.playSound(null, footPos.x, footPos.y, footPos.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.5F, 0.56F);
-        sl.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.9F, 0.68F);
-        sl.playSound(null, start.x, start.y, start.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6F, 0.85F);
+            BlockPos g = findGround(sl, player.blockPosition());
+            Vec3 footPos = new Vec3(player.getX(), g.getY() + 1.0, player.getZ());
+            Vec3 start = new Vec3(player.getX() + horiz.x * 1.8, g.getY() + 1.0, player.getZ() + horiz.z * 1.8);
+            HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_FROST_WAVE, start, horiz, 1.45, 2.2F, 12.5F, 20);
+
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, footPos.x, footPos.y + 0.08, footPos.z, 5.5F, 14, player.getYRot()), sl, footPos, 80.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, footPos.x, footPos.y, footPos.z, 1.25F, 9), sl, footPos, 64.0);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, footPos.x, footPos.y + 0.25, footPos.z, 26, 1.5, 0.25, 1.5, 0.08);
+
+            addAbsoluteZero(player, 10.0F);
+            sl.playSound(null, footPos.x, footPos.y, footPos.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.6F, 0.56F);
+            sl.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.9F, 0.68F);
+            sl.playSound(null, start.x, start.y, start.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6F, 0.85F);
+            HieCapabilityEvents.syncToAll(player);
+        }
+
+        if (ct >= 15) {
+            data.setCapsuleAnimTicks(0);
+            HieCapabilityEvents.syncToAll(player);
+        }
     }
 
     // =========================================================================
@@ -586,8 +614,8 @@ public final class HieSkillManager {
         player.setOnGround(false);
         player.fallDistance = 0;
 
-        // Nhay vot len khong trung chuan bi nem qua cau bang khong lo!
-        Vec3 leapVel = new Vec3(0.0, 1.12, 0.0);
+        // Nhay vot cao len khong trung chuan bi khung 1.1s tu luc lan cuoi roi nem!
+        Vec3 leapVel = new Vec3(0.0, 1.28, 0.0);
         player.setDeltaMovement(leapVel);
         player.hurtMarked = true;
         MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
@@ -610,7 +638,7 @@ public final class HieSkillManager {
             data.setMeteorChargeRatio(ratio);
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 3, false, false));
 
-            Vec3 orbCenter = player.position().add(0, 9.5, 0);
+            Vec3 orbCenter = player.position().add(0, 12.0 + ratio * 4.5, 0);
             // Hat tuyet & khong khi hut nguoc tu mat dat bay len vao qua cau bang!
             if (t % 3 == 0) {
                 for (int k = 0; k < 4; k++) {
@@ -637,34 +665,34 @@ public final class HieSkillManager {
         }
 
         if (phase == 2) {
-            // Pha 2: Nhay len dinh (1..8t) -> KHUNG LAI TREN KHONG 1.0 GIAY TU LUC LAN CUOI (9..28t, ZERO setNoGravity!) -> Tick 29 NEM MANH!
+            // Pha 2: Nhay vot len dinh (1..11t) -> DUNG KHUNG TREN KHONG 1.10s TU LUC LAN CUOI (12..33t, ZERO setNoGravity!) -> Tick 34 NEM THANG!
             player.fallDistance = 0;
-            data.setFallImmuneTicks(90);
+            data.setFallImmuneTicks(110);
 
-            if (t >= 9 && t < 29) {
-                // Giữ trọng lực vanilla, chỉ hãm nhẹ như cọng lông tạo nhịp khựng uy lực trên không!
+            if (t >= METEOR_HOVER_START && t < METEOR_THROW_TICK) {
+                // Lo lung on dinh tren dinh nhay trong 1.1s (dung velocity clamp chuan -> ZERO setNoGravity!)
                 Vec3 vel = player.getDeltaMovement();
-                double vx = vel.x * 0.45;
-                double vy = Math.max(vel.y, -0.025);
-                if (vy > 0.08) vy *= 0.45;
-                double vz = vel.z * 0.45;
+                double vx = vel.x * 0.35;
+                double vy = 0.025; // Triet tieu dung luc hut ~0.025/t de dung vung tren khong 1.1s khong roi tut!
+                double vz = vel.z * 0.35;
                 player.setDeltaMovement(vx, vy, vz);
                 player.hurtMarked = true;
                 MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vx, vy, vz, 1.0F, 1), player);
 
-                if (t == 9 || t == 17 || t == 24) {
-                    float f = (t - 9) / 20.0F;
-                    sl.playSound(null, player.getX(), player.getY() + 6.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.8F, 0.85F + f * 0.65F);
-                    sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 6.8, player.getZ(), 18, 2.4, 2.0, 2.4, 0.05);
+                if (t == 12 || t == 20 || t == 28) {
+                    float f = (t - METEOR_HOVER_START) / (float) (METEOR_THROW_TICK - METEOR_HOVER_START);
+                    sl.playSound(null, player.getX(), player.getY() + 12.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.0F, 0.80F + f * 0.72F);
+                    sl.playSound(null, player.getX(), player.getY() + 12.0, player.getZ(), SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.7F, 0.72F + f * 0.65F);
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 12.5, player.getZ(), 22, 3.0, 2.5, 3.0, 0.06);
                 }
             }
 
-            if (t == 29) {
+            if (t == METEOR_THROW_TICK) {
                 float ratio = data.getMeteorChargeRatio();
-                float meteorRadius = 2.1F + ratio * 3.5F;
+                float meteorRadius = 2.2F + ratio * 3.5F;
                 float dmg = 24.0F + ratio * 18.0F;
 
-                Vec3 launchOrigin = player.position().add(0, 6.8, 0);
+                Vec3 launchOrigin = player.position().add(0, 12.5, 0);
                 Vec3 aimTarget = raycastPoint(sl, player, 48.0);
                 final Vec3 lookDir = player.getLookAngle().normalize();
                 final Vec3 eyePos = player.getEyePosition();
@@ -691,7 +719,7 @@ public final class HieSkillManager {
                 addAbsoluteZero(player, 18.0F + ratio * 8.0F);
                 data.setCdV(scaledCooldown(CD_V, isInsideOwnDomain(player, data)));
             }
-            if (t >= 35) {
+            if (t >= 41) {
                 data.setMeteorPhase(0);
                 data.setMeteorTicks(0);
                 YonkoCombatCore.applyPostCastGcd(player);
@@ -1159,7 +1187,6 @@ public final class HieSkillManager {
             if (data.getGlideJumpCd() > 0) { data.setGlideJumpCd(data.getGlideJumpCd() - 1); }
             if (data.getFallImmuneTicks() > 0) { data.setFallImmuneTicks(data.getFallImmuneTicks() - 1); }
             if (data.getM1AnimTicks() > 0) { data.setM1AnimTicks(data.getM1AnimTicks() - 1); dirty = true; }
-            if (data.getCapsuleAnimTicks() > 0) { data.setCapsuleAnimTicks(data.getCapsuleAnimTicks() - 1); dirty = true; }
             if (data.getM1ResetTicks() > 0) {
                 data.setM1ResetTicks(data.getM1ResetTicks() - 1);
                 if (data.getM1ResetTicks() == 0) { data.setM1Combo(0); dirty = true; }
@@ -1178,6 +1205,7 @@ public final class HieSkillManager {
 
             tickIcePartisan(player, data);
             tickPheasantBeak(player, data);
+            tickIceTimeCapsuleStomp(player, data);
             tickIceGlove(player, data);
             tickGlacialMeteor(player, data);
             tickIceAge(player, data);

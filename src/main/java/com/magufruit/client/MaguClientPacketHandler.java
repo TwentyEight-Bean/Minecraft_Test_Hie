@@ -35,6 +35,7 @@ public final class MaguClientPacketHandler {
             d.setMeigoPhase(m.meigoPhase);
             d.setMeigoTicks(m.meigoTicks);
             d.setMeigoTargetId(m.meigoTargetId);
+            d.setEruptionTicks(m.eruptionTicks);
             d.setStormTicks(m.stormTicks);
             d.setDomainCastTicks(m.domainCastTicks);
             d.setDomainPullTicks(m.domainPullTicks);

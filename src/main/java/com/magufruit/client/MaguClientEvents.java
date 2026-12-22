@@ -369,14 +369,22 @@ public final class MaguClientEvents {
                     MaguProceduralMeshes.orientPoseAlong(ps, look);
                     MaguProceduralMeshes.renderMagmaFist(ps, buffers, 0.56F + grow * 0.68F, time, 0.96F); ps.popPose();
                 }
+                // [C] Inugami Guren: Tu dong chinh goc/do trong cho Goc Nhin Thu 1 (POV 1) de nhin ro muc tieu, POV 3 giu nguyen cuc dep!
                 int hPhase = data.getHoundPhase();
                 if (hPhase >= 1 && hPhase <= 3) {
-                    float houndScale = (hPhase == 3)
+                    boolean fpLocal = (p == mc.player && mc.options.getCameraType().isFirstPerson());
+                    float baseScale = (hPhase == 3)
                             ? 3.25F + 0.65F * Mth.clamp((data.getHoundTicks() - 52 + pt) / 13.0F, 0.0F, 1.0F) : 3.15F;
-                    Vec3 headPos = pPos.add(0, 1.55, 0).add(look.scale(2.15));
+                    float houndScale = fpLocal ? (baseScale * 0.54F) : baseScale;
+                    float houndAlpha = fpLocal ? 0.38F : 0.97F;
+                    Vec3 rawR = look.cross(new Vec3(0, 1, 0));
+                    Vec3 rightVec = rawR.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : rawR.normalize();
+                    Vec3 headPos = fpLocal
+                            ? eyePos.add(look.scale(3.65)).add(rightVec.scale(0.70)).add(0, -0.52, 0)
+                            : pPos.add(0, 1.55, 0).add(look.scale(2.15));
                     ps.pushPose(); ps.translate(headPos.x, headPos.y, headPos.z);
                     MaguProceduralMeshes.orientPoseAlong(ps, look);
-                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, houndScale, time, 0.97F); ps.popPose();
+                    MaguProceduralMeshes.renderMagmaHoundHead(ps, buffers, houndScale, time, houndAlpha); ps.popPose();
                     if (hPhase == 3 && data.getCoreHeat() >= 100.0F) {
                         MaguProceduralMeshes.renderMeigoHandHaki(ps, buffers, headPos.add(look.scale(1.8)), time);
                     }
@@ -454,12 +462,21 @@ public final class MaguClientEvents {
                 }
                 if (h.getMeteorPhase() == 1) {
                     HieProceduralMeshes.renderGatheringGlacialMeteor(ps, buffers, pPos, h.getMeteorChargeRatio(), time);
-                } else if (h.getMeteorPhase() == 2 && h.getMeteorTicks() < 29) {
+                } else if (h.getMeteorPhase() == 2 && h.getMeteorTicks() < HieSkillManager.METEOR_THROW_TICK) {
+                    // Trong pha nhay len (1..11) va KHUNG TREN KHONG 1.1s TU LUC CUOI (12..33): qua cau lo lung CAO (+12.5b) & nen chat!
                     int mt = h.getMeteorTicks();
-                    float pulse = mt >= 9 ? (1.0F + 0.06F * Mth.sin((mt + pt) * 1.6F)) : 1.0F;
-                    float orbR = (2.1F + h.getMeteorChargeRatio() * 3.5F) * pulse;
-                    ps.pushPose(); ps.translate(pPos.x, pPos.y + 6.8, pPos.z);
-                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * 2.4F); ps.popPose();
+                    boolean hovering = mt >= HieSkillManager.METEOR_HOVER_START;
+                    float hoverProg = hovering ? Mth.clamp((mt - HieSkillManager.METEOR_HOVER_START + pt) / (float) (HieSkillManager.METEOR_THROW_TICK - HieSkillManager.METEOR_HOVER_START), 0.0F, 1.0F) : 0.0F;
+                    float pulse = hovering ? (1.0F + 0.055F * Mth.sin((mt + pt) * 1.8F)) : 1.0F;
+                    float orbR = (2.2F + h.getMeteorChargeRatio() * 3.5F) * pulse;
+                    ps.pushPose(); ps.translate(pPos.x, pPos.y + 12.5, pPos.z);
+                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * (hovering ? 3.2F : 2.0F));
+                    if (hovering) {
+                        // Vong hoi tu nen chat bao hieu 1.0s tu luc cuoi tren khong!
+                        HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, new Vec3(0, -orbR * 0.55F, 0),
+                                Mth.lerp(hoverProg, orbR * 2.2F, orbR * 1.15F), 0.35F, time * 14.0F);
+                    }
+                    ps.popPose();
                 }
                 if (h.getIceAgeCastTicks() > 0) {
                     Vec3 dc = new Vec3(h.getIceAgeX(), h.getIceAgeY(), h.getIceAgeZ());
