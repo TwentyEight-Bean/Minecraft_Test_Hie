@@ -3,11 +3,11 @@ package com.hiefruit.skill;
 import com.hiefruit.capability.HieCapabilityEvents;
 import com.hiefruit.capability.HieDataProvider;
 import com.hiefruit.capability.IHieData;
-import com.hiefruit.config.HieConfig;
-import com.hiefruit.network.HieDamageNumberS2C;
+import com.magufruit.config.MaguConfig;
+import com.magufruit.network.MaguDamageNumberS2C;
 import com.hiefruit.network.HieEffectS2C;
-import com.hiefruit.network.HieNetwork;
-import com.hiefruit.network.QuickHieActionC2S;
+import com.magufruit.network.MaguNetwork;
+import com.magufruit.network.QuickFruitActionC2S;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,14 +41,6 @@ public final class HieCombatEvents {
         else NEXT_HIT_SHATTER.remove(targetId);
     }
 
-    @SubscribeEvent
-    public static void onFinishUseItem(LivingEntityUseItemEvent.Finish event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getItem().is(Items.MILK_BUCKET)) {
-            boolean has = player.getCapability(HieDataProvider.HIE_DATA).map(IHieData::hasFruit).orElse(false);
-            if (has) QuickHieActionC2S.clearHie(player);
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -66,7 +58,7 @@ public final class HieCombatEvents {
                 event.setCanceled(true);
                 ServerLevel sl = player.serverLevel();
                 Vec3 p = player.position().add(0, 1.0, 0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, p.x, p.y, p.z, 3.0F, 16), sl, p, 64.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, p.x, p.y, p.z, 3.0F, 16), sl, p, 64.0);
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 22, 0.6, 0.8, 0.6, 0.08);
                 sl.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 1.35F);
                 if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != player) {
@@ -106,7 +98,7 @@ public final class HieCombatEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDamage(LivingDamageEvent event) {
         if (event.isCanceled() || event.getAmount() <= 0.05F) return;
-        if (!HieConfig.SHOW_DAMAGE_NUMBERS.get()) return;
+        if (!MaguConfig.SHOW_DAMAGE_NUMBERS.get()) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
         LivingEntity target = event.getEntity();
         if (attacker == target || !(target.level() instanceof ServerLevel sl)) return;
@@ -116,10 +108,10 @@ public final class HieCombatEvents {
 
         boolean shatter = Boolean.TRUE.equals(NEXT_HIT_SHATTER.remove(target.getUUID()));
         int style = (shatter || event.getAmount() >= 18.0F)
-                ? HieDamageNumberS2C.STYLE_SHATTER_CRIT
-                : (event.getAmount() >= 8.0F ? HieDamageNumberS2C.STYLE_FROST : HieDamageNumberS2C.STYLE_NORMAL);
+                ? MaguDamageNumberS2C.STYLE_CRITICAL_HAKI
+                : (event.getAmount() >= 8.0F ? MaguDamageNumberS2C.STYLE_HEAVY : MaguDamageNumberS2C.STYLE_NORMAL);
 
         Vec3 popPos = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.85 + 0.15, target.getZ());
-        HieNetwork.sendNear(new HieDamageNumberS2C(popPos.x, popPos.y, popPos.z, event.getAmount(), style, attacker.getId()), sl, popPos, 48.0);
+        MaguNetwork.sendNear(new MaguDamageNumberS2C(popPos.x, popPos.y, popPos.z, event.getAmount(), style, attacker.getId()), sl, popPos, 48.0);
     }
 }

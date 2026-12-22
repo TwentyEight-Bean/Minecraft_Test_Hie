@@ -39,6 +39,8 @@ public class HieFruitItem extends Item {
     }
 
     public static void activateHieOn(ServerPlayer player) {
+        com.magufruit.network.QuickFruitActionC2S.clearMagu(player);
+        com.magufruit.network.QuickFruitActionC2S.clearGura(player);
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(data -> {
             data.setHasFruit(true);
             data.resetAllCooldowns();

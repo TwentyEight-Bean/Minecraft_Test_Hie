@@ -3,14 +3,15 @@ package com.hiefruit.skill;
 import com.hiefruit.capability.HieCapabilityEvents;
 import com.hiefruit.capability.HieDataProvider;
 import com.hiefruit.capability.IHieData;
-import com.hiefruit.config.HieConfig;
+import com.magufruit.config.MaguConfig;
+import com.yonkofruits.core.YonkoCombatCore;
 import com.hiefruit.entity.HieIceDebrisEntity;
 import com.hiefruit.entity.HiePrisonEntity;
 import com.hiefruit.entity.HieProjectileEntity;
 import com.hiefruit.entity.HieSpireEntity;
 import com.hiefruit.network.HieEffectS2C;
 import com.hiefruit.network.HieInputC2S;
-import com.hiefruit.network.HieNetwork;
+import com.magufruit.network.MaguNetwork;
 import com.hiefruit.registry.HieItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -145,13 +146,13 @@ public final class HieSkillManager {
     }
 
     private static int scaledCooldown(int base, boolean insideDomain) {
-        float cdMult = HieConfig.COOLDOWN_MULTIPLIER.get().floatValue() * (insideDomain ? 0.70F : 1.0F);
+        float cdMult = MaguConfig.COOLDOWN_MULTIPLIER.get().floatValue() * (insideDomain ? 0.70F : 1.0F);
         return Math.max(2, Math.round(base * cdMult));
     }
 
     public static void applyHieDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target,
                                       float rawDamage, boolean armorPierce, boolean isShatterCrit) {
-        float total = rawDamage * HieConfig.DAMAGE_MULTIPLIER.get().floatValue();
+        float total = rawDamage * MaguConfig.DAMAGE_MULTIPLIER.get().floatValue();
         HieCombatEvents.markNextHitShatter(target.getUUID(), isShatterCrit);
         if (armorPierce) {
             float pierce = total * 0.50F;
@@ -233,7 +234,7 @@ public final class HieSkillManager {
             player.getInventory().add(main.copy());
         }
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(HieItems.ICE_SABER.get()));
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, player.getX(), player.getY() + 1.1, player.getZ(), 2.4F, 14), sl, player.position(), 56.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, player.getX(), player.getY() + 1.1, player.getZ(), 2.4F, 14), sl, player.position(), 56.0);
         sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.2, player.getZ(), 26, 0.5, 0.5, 0.5, 0.06);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.28F);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2F, 1.10F);
@@ -244,7 +245,7 @@ public final class HieSkillManager {
      * CHUOT PHAI KHI CAM ICE SABER 2.0 — GOI DAY 5 KHOI BANG + HAT TUNG BLOCK (HOI CHIEU 10 GIAY!):
      */
     public static boolean triggerIceSaberRidge(ServerPlayer player, IHieData data) {
-        if (data.getCdSaber() > 0) return false;
+        if (data.getCdSaber() > 0 || !YonkoCombatCore.tryStartSkill(player, 110.0F)) return false;
         ServerLevel sl = player.serverLevel();
         boolean inDom = isInsideOwnDomain(player, data);
         data.setCdSaber(scaledCooldown(CD_SABER, inDom));
@@ -276,7 +277,7 @@ public final class HieSkillManager {
         Vec3 groundMid = new Vec3(mid.x, mg.getY() + 1.0, mid.z);
 
         launchFlyingTerrainBlocks(sl, groundMid, 4.2, 10, 0.62, 1.05);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, groundMid.x, groundMid.y + 0.15, groundMid.z, 7.0F, 30), sl, groundMid, 96.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, groundMid.x, groundMid.y + 0.15, groundMid.z, 7.0F, 30), sl, groundMid, 96.0);
         sl.playSound(null, groundMid.x, groundMid.y, groundMid.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.2F, 0.70F);
         sl.playSound(null, groundMid.x, groundMid.y, groundMid.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.72F);
         return true;
@@ -286,7 +287,7 @@ public final class HieSkillManager {
     // 1. [M1] NORMAL COMBO 3 NHIP CAN BANG (Khong con tao 5 khoi bang qua ba o don danh thuong!)
     // =========================================================================
     private static void triggerM1(ServerPlayer player, IHieData data) {
-        if (data.getCdM1() > 0 || data.isChargingZ() || data.getPheasantTicks() > 0 || data.getGlovePhase() > 0) return;
+        if (data.getCdM1() > 0 || YonkoCombatCore.isAnySkillChanneling(player)) return;
 
         ServerLevel sl = player.serverLevel();
         Vec3 eye = player.getEyePosition();
@@ -301,7 +302,7 @@ public final class HieSkillManager {
             Vec3 slashPos = eye.add(look.scale(saber ? 2.7 : 2.1)).add(0, -0.15, 0);
             int hits = hitCone(sl, player, eye, look, reach, 2.4, dmg, 0.50, 0.18, saber, inDom);
             if (hits > 0) addAbsoluteZero(player, 5.0F);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
                     saber ? 4.4F : 3.2F, 10, player.getYRot() + (step == 0 ? -22F : 22F)), sl, slashPos, 64.0);
             sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.3F, step == 0 ? 1.15F : 1.32F);
             sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 0.9F, 1.28F);
@@ -314,9 +315,9 @@ public final class HieSkillManager {
             Vec3 slashPos = eye.add(look.scale(saber ? 3.1 : 2.4)).add(0, -0.10, 0);
             int hits = hitCone(sl, player, eye, look, reach, 2.8, dmg, 0.95, 0.36, true, inDom);
             if (hits > 0) addAbsoluteZero(player, 7.5F);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
                     saber ? 5.6F : 4.2F, 12, player.getYRot()), sl, slashPos, 72.0);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, slashPos.x, slashPos.y, slashPos.z, 3.2F, 14), sl, slashPos, 64.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, slashPos.x, slashPos.y, slashPos.z, 3.2F, 14), sl, slashPos, 64.0);
             sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.85F);
             sl.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.1F, 1.15F);
             data.setM1Combo(0);
@@ -331,7 +332,7 @@ public final class HieSkillManager {
     //    Tap (<0.4s): 16 thuong trong 3.2s | Hold (0.4..1.2s): 28 thuong trong 4.0s + 4 Dai Thuong ket lieu!
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IHieData data) {
-        if (data.getCdZ() > 0 || data.isChargingZ() || data.getPartisanVolleyLeft() > 0) return;
+        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_1_Z)) return;
         data.setChargingZ(true);
         data.setZChargeTicks(1);
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.18F);
@@ -400,6 +401,7 @@ public final class HieSkillManager {
             sl.sendParticles(ParticleTypes.SNOWFLAKE, spawnPos.x, spawnPos.y, spawnPos.z, 6, 0.3, 0.3, 0.3, 0.04);
 
             data.setPartisanVolleyLeft(left - 1);
+            if (left - 1 <= 0) YonkoCombatCore.applyPostCastGcd(player);
             data.setPartisanVolleyTimer(over ? 3 : 4);
         } else {
             data.setPartisanVolleyTimer(timer);
@@ -410,7 +412,7 @@ public final class HieSkillManager {
     // 3. [X] ICE BLOCK: PHEASANT BEAK — COLOSSAL 3.8F 3D ICE BIRD (45 BLOCKS!)
     // =========================================================================
     private static void startPheasantBeak(ServerPlayer player, IHieData data) {
-        if (data.getCdX() > 0 || data.getPheasantTicks() > 0 || data.getGlovePhase() > 0) return;
+        if (data.getCdX() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
         data.setCdX(scaledCooldown(CD_X, isInsideOwnDomain(player, data)));
         data.setPheasantTicks(1);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PHEASANT_WINDUP + 2, 3, false, false));
@@ -434,13 +436,14 @@ public final class HieSkillManager {
             Vec3 start = player.getEyePosition().add(look.scale(2.8));
             // Colossal 3.8F scale, 32 ticks @ 1.45 b/t = ~46 blocks!
             HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_PHEASANT, start, look, 1.45, 3.8F, 22.0F, 32);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 7.5F, 18, player.getYRot()), sl, player.position(), 96.0);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, start.x, start.y, start.z, 1.8F, 12), sl, start, 80.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 7.5F, 18, player.getYRot()), sl, player.position(), 96.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, start.x, start.y, start.z, 1.8F, 12), sl, start, 80.0);
             sl.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.5F, 0.58F);
             sl.playSound(null, start.x, start.y, start.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 2.2F, 0.65F);
             addAbsoluteZero(player, 14.0F);
 
             data.setPheasantTicks(0);
+            YonkoCombatCore.applyPostCastGcd(player);
             HieCapabilityEvents.syncToAll(player);
         }
     }
@@ -449,7 +452,7 @@ public final class HieSkillManager {
     // 4. [C] ICE TIME CAPSULE — WIDE 10B FROST WAVE -> 5-LAYER GLACIAL TOMBS (4.5s)!
     // =========================================================================
     private static void triggerIceTimeCapsule(ServerPlayer player, IHieData data) {
-        if (data.getCdC() > 0 || data.getGlovePhase() > 0) return;
+        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
         ServerLevel sl = player.serverLevel();
         data.setCdC(scaledCooldown(CD_C, isInsideOwnDomain(player, data)));
 
@@ -472,7 +475,7 @@ public final class HieSkillManager {
     // 5. [G] ICE GLOVE: CONQUEROR'S FROST (Haki 2-Pass 18b + Glacier Pillar + Chain Shatter!)
     // =========================================================================
     private static void startIceGlove(ServerPlayer player, IHieData data) {
-        if (data.getCdG() > 0 || data.getGlovePhase() > 0) return;
+        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
         data.setCdG(scaledCooldown(CD_G, isInsideOwnDomain(player, data)));
         data.setGlovePhase(1);
         data.setGloveTicks(0);
@@ -494,7 +497,7 @@ public final class HieSkillManager {
                 Vec3 vel = new Vec3(look.x * 2.05, Math.max(0.12, look.y * 0.95), look.z * 2.05);
                 player.setDeltaMovement(vel);
                 player.hurtMarked = true;
-                HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vel.x, vel.y, vel.z, 1.0F, 1), player);
+                MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vel.x, vel.y, vel.z, 1.0F, 1), player);
                 sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 2.0F, 0.60F);
                 HieCapabilityEvents.syncToAll(player);
             }
@@ -510,8 +513,8 @@ public final class HieSkillManager {
                 Vec3 ground = new Vec3(center.x, g.getY() + 1.0, center.z);
                 GlacialTerrainFreezer.freezeArea(sl, ground, 11.0, false);
 
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_HAKI_FROST_BURST, center.x, center.y, center.z, 9.5F, 26), sl, center, 144.0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.18, ground.z, 9.5F, 34), sl, ground, 144.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_HAKI_FROST_BURST, center.x, center.y, center.z, 9.5F, 26), sl, center, 144.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.18, ground.z, 9.5F, 34), sl, ground, 144.0);
                 launchFlyingTerrainBlocks(sl, ground, 5.5, 14, 0.65, 1.15);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.8F, 0.48F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.6F, 0.56F);
@@ -535,6 +538,7 @@ public final class HieSkillManager {
 
                 data.setGlovePhase(0);
                 data.setGloveTicks(0);
+                YonkoCombatCore.applyPostCastGcd(player);
                 HieCapabilityEvents.syncToAll(player);
             }
         }
@@ -547,7 +551,7 @@ public final class HieSkillManager {
     // =========================================================================
     private static void handleGlacialMeteorInput(ServerPlayer player, IHieData data) {
         if (data.getMeteorPhase() == 0) {
-            if (data.getCdV() > 0) return;
+            if (data.getCdV() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
             data.setMeteorPhase(1);
             data.setMeteorTicks(0);
             data.setMeteorChargeRatio(0.0F);
@@ -578,8 +582,8 @@ public final class HieSkillManager {
         Vec3 leapVel = new Vec3(0.0, 1.12, 0.0);
         player.setDeltaMovement(leapVel);
         player.hurtMarked = true;
-        HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 5.5F, 14, player.getYRot()), sl, player.position(), 80.0);
+        MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 5.5F, 14, player.getYRot()), sl, player.position(), 80.0);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.9F, 0.65F);
         HieCapabilityEvents.syncToAll(player);
     }
@@ -615,7 +619,7 @@ public final class HieSkillManager {
             }
             if (t % 10 == 0) {
                 sl.playSound(null, orbCenter.x, orbCenter.y, orbCenter.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.5F, 0.62F + ratio * 0.65F);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.35F + ratio * 0.55F, 8), sl, player.position(), 48.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.35F + ratio * 0.55F, 8), sl, player.position(), 48.0);
             }
             // Dat max charge (4.5s) -> tu dong nhay len nem!
             if (t >= METEOR_MAX_CHARGE) {
@@ -638,7 +642,7 @@ public final class HieSkillManager {
                 double vz = vel.z * 0.45;
                 player.setDeltaMovement(vx, vy, vz);
                 player.hurtMarked = true;
-                HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vx, vy, vz, 1.0F, 1), player);
+                MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vx, vy, vz, 1.0F, 1), player);
 
                 if (t == 9 || t == 17 || t == 24) {
                     float f = (t - 9) / 20.0F;
@@ -670,9 +674,9 @@ public final class HieSkillManager {
                 Vec3 recoil = new Vec3(-throwDir.x * 0.45, 0.25, -throwDir.z * 0.45);
                 player.setDeltaMovement(recoil);
                 player.hurtMarked = true;
-                HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, recoil.x, recoil.y, recoil.z, 1.0F, 1), player);
+                MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, recoil.x, recoil.y, recoil.z, 1.0F, 1), player);
 
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, launchOrigin.x, launchOrigin.y, launchOrigin.z, 2.0F, 14), sl, launchOrigin, 112.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, launchOrigin.x, launchOrigin.y, launchOrigin.z, 2.0F, 14), sl, launchOrigin, 112.0);
                 sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.4F, 0.56F);
                 sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.52F);
 
@@ -682,6 +686,7 @@ public final class HieSkillManager {
             if (t >= 35) {
                 data.setMeteorPhase(0);
                 data.setMeteorTicks(0);
+                YonkoCombatCore.applyPostCastGcd(player);
                 HieCapabilityEvents.syncToAll(player);
             }
         }
@@ -711,6 +716,7 @@ public final class HieSkillManager {
             return;
         }
 
+        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
         ServerLevel sl = player.serverLevel();
         BlockPos g = findGround(sl, player.blockPosition());
         data.setAbsoluteZero(0.0F);
@@ -745,7 +751,7 @@ public final class HieSkillManager {
 
             if (castT % 6 == 0) {
                 float f = castT / (float) ICE_AGE_CAST_DURATION;
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.9F + f * 1.4F, 9), sl, center, 112.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.9F + f * 1.4F, 9), sl, center, 112.0);
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 1.4, center.z, 36, 4.0, 2.0, 4.0, 0.08);
             }
 
@@ -754,8 +760,8 @@ public final class HieSkillManager {
                 data.setIceAgeDomainTicks(1); // Bat dau 12 giay Lanh Dia Ky Bang Ha 36 block!
 
                 GlacialTerrainFreezer.freezeArea(sl, center, ICE_AGE_RADIUS, true);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_WAVE, center.x, center.y + 0.15, center.z, (float) ICE_AGE_RADIUS, 52), sl, center, 192.0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, center.x, center.y + 0.3, center.z, 28.0F, 44), sl, center, 192.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_WAVE, center.x, center.y + 0.15, center.z, (float) ICE_AGE_RADIUS, 52), sl, center, 192.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, center.x, center.y + 0.3, center.z, 28.0F, 44), sl, center, 192.0);
 
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.6F, 0.40F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.8F, 0.36F);
@@ -874,7 +880,7 @@ public final class HieSkillManager {
                 }
                 if (colT % 6 == 0) {
                     float f = colT / (float) ICE_AGE_DRILL_CHARGE_TICKS;
-                    HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.7F + f * 1.4F, 8), sl, center, 160.0);
+                    MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.7F + f * 1.4F, 8), sl, center, 160.0);
                     sl.playSound(null, center.x, center.y + 8.0, center.z, SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 2.2F, 0.55F + f * 0.85F);
                     sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 2.0F, 0.60F + f * 0.75F);
                     sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 6.0, center.z, 26, 4.5, 5.0, 4.5, 0.08);
@@ -890,8 +896,8 @@ public final class HieSkillManager {
                 GlacialTerrainFreezer.carveDrillCrater(sl, center, 18.0, 14.0);
 
                 // 2) Dai No 6 Lop Cap Do Lanh Dia + 3-Tick Impact Frame!
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_CATACLYSM, center.x, center.y + 0.35, center.z, 34.0F, 50), sl, center, 192.0);
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 3.4F, 26), sl, center, 192.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_AGE_CATACLYSM, center.x, center.y + 0.35, center.z, 34.0F, 50), sl, center, 192.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 3.4F, 26), sl, center, 192.0);
 
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.8F, 0.38F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.8F, 0.40F);
@@ -909,6 +915,7 @@ public final class HieSkillManager {
             } else if (colT >= ICE_AGE_COLLAPSE_DURATION) {
                 data.setIceAgeCollapseTicks(0);
                 data.setCdR(scaledCooldown(CD_R, false));
+                YonkoCombatCore.applyPostCastGcd(player);
                 HieCapabilityEvents.syncToAll(player);
             }
         }
@@ -923,7 +930,7 @@ public final class HieSkillManager {
             stopGlacialGlide(player, data, true);
             return;
         }
-        if (data.getCdF() > 0) return;
+        if (data.getCdF() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_7_F)) return;
         data.setGlideActive(true);
         data.setGlideTicks(0);
         data.setGlideJumpCd(0);
@@ -932,7 +939,7 @@ public final class HieSkillManager {
 
         ServerLevel sl = player.serverLevel();
         Vec3 pos = player.position();
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, pos.x, pos.y + 0.08, pos.z, 5.0F, 14, player.getYRot()), sl, pos, 72.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, pos.x, pos.y + 0.08, pos.z, 5.0F, 14, player.getYRot()), sl, pos, 72.0);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.6F, 1.05F);
     }
 
@@ -954,7 +961,7 @@ public final class HieSkillManager {
         // Dung 1 Tru Doc Bang 3D nghieng phia sau got chan!
         Vec3 rampPos = player.position().subtract(horiz.scale(1.0));
         HieSpireEntity.spawn(sl, rampPos.add(0, -0.5, 0), 4.2F, 1.1F, player.getYRot(), 38.0F, 30);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, rampPos.x, rampPos.y + 0.4, rampPos.z, 3.4F, 14), sl, rampPos, 64.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, rampPos.x, rampPos.y + 0.4, rampPos.z, 3.4F, 14), sl, rampPos, 64.0);
         sl.playSound(null, rampPos.x, rampPos.y, rampPos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.5F, 1.15F);
         sl.playSound(null, rampPos.x, rampPos.y, rampPos.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.4F, 0.95F);
 
@@ -962,7 +969,7 @@ public final class HieSkillManager {
         player.setOnGround(false);
         player.setDeltaMovement(boost);
         player.hurtMarked = true;
-        HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, boost.x, boost.y, boost.z, 1.0F, 1), player);
+        MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, boost.x, boost.y, boost.z, 1.0F, 1), player);
     }
 
     public static void stopGlacialGlide(ServerPlayer player, IHieData data, boolean applyDriftFinish) {
@@ -980,7 +987,7 @@ public final class HieSkillManager {
 
             // GLACIAL DRIFT FINISH: No 10b luoi liem bang + 5 gai bang nghieng + dong bang ke dich!
             GlacialTerrainFreezer.freezeArea(sl, ground, 6.5, false);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.15, ground.z, 8.5F, 30), sl, ground, 112.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.15, ground.z, 8.5F, 30), sl, ground, 112.0);
             launchFlyingTerrainBlocks(sl, ground, 4.2, 8, 0.55, 0.95);
             sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.2F, 0.72F);
             sl.playSound(null, ground.x, ground.y, ground.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.0F, 0.68F);
@@ -1037,7 +1044,7 @@ public final class HieSkillManager {
         double vy = player.onGround() ? 0.0 : Math.max(curY, -0.16);
         player.setDeltaMovement(horiz.x * speed, vy, horiz.z * speed);
         player.hurtMarked = true;
-        HieNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, horiz.x * speed, vy, horiz.z * speed, 1.0F, 1), player);
+        MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, horiz.x * speed, vy, horiz.z * speed, 1.0F, 1), player);
 
         // Vay bang 3D + Suong lanh + Dong bang & gay sat thuong cho ke dich luot qua!
         if (gt % 3 == 0) {
@@ -1045,7 +1052,7 @@ public final class HieSkillManager {
             sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 0.12, player.getZ(), 5, 0.45, 0.08, 0.45, 0.02);
         }
         if (gt % 5 == 0) {
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, player.getX(), player.getY() + 0.35, player.getZ(), 2.4F, 15), sl, player.position(), 56.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, player.getX(), player.getY() + 0.35, player.getZ(), 2.4F, 15), sl, player.position(), 56.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(2.4), en -> isEnemyTarget(player, en))) {
                 applyHieDamage(sl, player, e, 5.5F, false, false);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3, false, true));

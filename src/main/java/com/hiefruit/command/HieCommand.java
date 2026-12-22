@@ -2,10 +2,10 @@ package com.hiefruit.command;
 
 import com.hiefruit.capability.HieCapabilityEvents;
 import com.hiefruit.capability.HieDataProvider;
-import com.hiefruit.config.HieConfig;
+import com.magufruit.config.MaguConfig;
 import com.hiefruit.item.HieFruitItem;
-import com.hiefruit.network.QuickHieActionC2S;
-import com.hiefruit.network.RequestOpenHieConfigC2S;
+import com.magufruit.network.QuickFruitActionC2S;
+import com.magufruit.network.RequestOpenConfigC2S;
 import com.hiefruit.registry.HieItems;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
@@ -26,11 +26,11 @@ public final class HieCommand {
         event.getDispatcher().register(
                 Commands.literal("hie")
                         .then(Commands.literal("gui").executes(ctx -> {
-                            RequestOpenHieConfigC2S.sendOpenGuiTo(ctx.getSource().getPlayerOrException());
+                            RequestOpenConfigC2S.sendOpenGuiTo(ctx.getSource().getPlayerOrException());
                             return 1;
                         }))
                         .then(Commands.literal("menu").executes(ctx -> {
-                            RequestOpenHieConfigC2S.sendOpenGuiTo(ctx.getSource().getPlayerOrException());
+                            RequestOpenConfigC2S.sendOpenGuiTo(ctx.getSource().getPlayerOrException());
                             return 1;
                         }))
                         .then(Commands.literal("give").executes(ctx -> {
@@ -57,7 +57,7 @@ public final class HieCommand {
                             return 1;
                         })))
                         .then(Commands.literal("clear").executes(ctx -> {
-                            QuickHieActionC2S.clearHie(ctx.getSource().getPlayerOrException());
+                            QuickFruitActionC2S.clearHie(ctx.getSource().getPlayerOrException());
                             return 1;
                         }))
                         .then(Commands.literal("cooldown").then(Commands.literal("reset").executes(ctx -> {
@@ -73,14 +73,14 @@ public final class HieCommand {
                                 .then(Commands.literal("destruction").then(Commands.argument("level", StringArgumentType.word()).executes(ctx -> {
                                     String raw = StringArgumentType.getString(ctx, "level").toLowerCase(Locale.ROOT);
                                     int lvl = switch (raw) {
-                                        case "off", "0" -> HieConfig.DEST_OFF;
-                                        case "light", "1" -> HieConfig.DEST_LIGHT;
-                                        case "brutal", "3" -> HieConfig.DEST_BRUTAL;
-                                        default -> HieConfig.DEST_NORMAL;
+                                        case "off", "0" -> MaguConfig.DEST_OFF;
+                                        case "light", "1" -> MaguConfig.DEST_LIGHT;
+                                        case "brutal", "3" -> MaguConfig.DEST_BRUTAL;
+                                        default -> MaguConfig.DEST_NORMAL;
                                     };
-                                    HieConfig.DESTRUCTION_LEVEL.set(lvl);
-                                    HieConfig.COMMON_SPEC.save();
-                                    ctx.getSource().sendSuccess(() -> Component.literal("[Hie Config] Map Freeze = " + HieConfig.destructionLevelName(lvl)).withStyle(ChatFormatting.AQUA), false);
+                                    MaguConfig.DESTRUCTION_LEVEL.set(lvl);
+                                    MaguConfig.COMMON_SPEC.save();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("[Hie Config] Map Freeze = " + MaguConfig.destructionLevelName(lvl)).withStyle(ChatFormatting.AQUA), false);
                                     return 1;
                                 }))))
         );

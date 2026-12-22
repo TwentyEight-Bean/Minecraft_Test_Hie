@@ -1,6 +1,6 @@
 package com.hiefruit.registry;
 
-import com.hiefruit.HieFruitMod;
+import com.magufruit.MaguFruitMod;
 import com.hiefruit.entity.HieIceDebrisEntity;
 import com.hiefruit.entity.HiePrisonEntity;
 import com.hiefruit.entity.HieProjectileEntity;
@@ -14,7 +14,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 public final class HieEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HieFruitMod.MOD_ID);
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MaguFruitMod.MOD_ID);
 
     public static final RegistryObject<EntityType<HieProjectileEntity>> HIE_PROJECTILE = ENTITIES.register(
             "hie_projectile",
@@ -22,7 +22,7 @@ public final class HieEntities {
                     .sized(1.4F, 1.4F)
                     .clientTrackingRange(160)
                     .updateInterval(1)
-                    .build(new ResourceLocation(HieFruitMod.MOD_ID, "hie_projectile").toString())
+                    .build(new ResourceLocation(MaguFruitMod.MOD_ID, "hie_projectile").toString())
     );
 
     public static final RegistryObject<EntityType<HiePrisonEntity>> HIE_PRISON = ENTITIES.register(
@@ -31,7 +31,7 @@ public final class HieEntities {
                     .sized(2.2F, 3.0F)
                     .clientTrackingRange(128)
                     .updateInterval(1)
-                    .build(new ResourceLocation(HieFruitMod.MOD_ID, "hie_prison").toString())
+                    .build(new ResourceLocation(MaguFruitMod.MOD_ID, "hie_prison").toString())
     );
 
     public static final RegistryObject<EntityType<HieSpireEntity>> HIE_SPIRE = ENTITIES.register(
@@ -40,7 +40,7 @@ public final class HieEntities {
                     .sized(2.2F, 6.0F)
                     .clientTrackingRange(160)
                     .updateInterval(2)
-                    .build(new ResourceLocation(HieFruitMod.MOD_ID, "hie_spire").toString())
+                    .build(new ResourceLocation(MaguFruitMod.MOD_ID, "hie_spire").toString())
     );
 
     public static final RegistryObject<EntityType<HieIceDebrisEntity>> HIE_DEBRIS = ENTITIES.register(
@@ -49,7 +49,7 @@ public final class HieEntities {
                     .sized(0.75F, 0.75F)
                     .clientTrackingRange(96)
                     .updateInterval(1)
-                    .build(new ResourceLocation(HieFruitMod.MOD_ID, "hie_debris").toString())
+                    .build(new ResourceLocation(MaguFruitMod.MOD_ID, "hie_debris").toString())
     );
 
     private HieEntities() {}

@@ -1,7 +1,7 @@
 package com.hiefruit.entity;
 
 import com.hiefruit.network.HieEffectS2C;
-import com.hiefruit.network.HieNetwork;
+import com.magufruit.network.MaguNetwork;
 import com.hiefruit.registry.HieEntities;
 import com.hiefruit.skill.GlacialTerrainFreezer;
 import com.hiefruit.skill.HieSkillManager;
@@ -147,7 +147,7 @@ public class HieProjectileEntity extends Entity {
                     e.hurt(sl.damageSources().freeze(), damage);
                 }
                 HiePrisonEntity.encase(sl, owner, e, 95); // 4.75s trong Dai Mo Bang chong cheo!
-                HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, e.getX(), e.getY() + 0.2, e.getZ(), 5.5F, 26), sl, e.position(), 112.0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, e.getX(), e.getY() + 0.2, e.getZ(), 5.5F, 26), sl, e.position(), 112.0);
                 // Dung lai khi da troi du 3 muc tieu!
                 if (pierced.size() >= 3) {
                     this.discard();
@@ -158,7 +158,7 @@ public class HieProjectileEntity extends Entity {
             if (ageTicks >= getMaxLife()) {
                 // Neu het tam van chua trung ai -> Bung 1 vu no bang 6 lop nho & 3 gai bang o diem cuoi!
                 if (pierced.isEmpty()) {
-                    HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, cur.x, cur.y + 0.15, cur.z, 6.2F, 28), sl, cur, 112.0);
+                    MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, cur.x, cur.y + 0.15, cur.z, 6.2F, 28), sl, cur, 112.0);
                     sl.playSound(null, cur.x, cur.y, cur.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.9F, 0.65F);
                 }
                 this.discard();
@@ -245,9 +245,9 @@ public class HieProjectileEntity extends Entity {
             BlockPos g = HieSkillManager.findGround(sl, BlockPos.containing(pos.x, pos.y + 2.0, pos.z));
             Vec3 ground = new Vec3(pos.x, g.getY() + 1.0, pos.z);
             GlacialTerrainFreezer.freezeArea(sl, ground, 4.5, false);
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.15, ground.z, 6.0F, 28), sl, ground, 112.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.15, ground.z, 6.0F, 28), sl, ground, 112.0);
         } else {
-            HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y, pos.z, 2.2F, 14), sl, pos, 72.0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, pos.x, pos.y, pos.z, 2.2F, 14), sl, pos, 72.0);
         }
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, heavy ? 2.0F : 1.2F, heavy ? 0.68F : 1.15F);
         int shards = heavy ? 8 : 3;
@@ -266,9 +266,9 @@ public class HieProjectileEntity extends Entity {
         GlacialTerrainFreezer.freezeArea(sl, ground, 11.5, false);
 
         // 1 Goi FX_LAYERED_EXPLOSION tron ven 6 lop tach thoi gian (Core Flash -> Inner Ring -> Shards -> Outward Ice Blocks -> Outer Ring -> Frost Mist & Snowflakes!)
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.2, ground.z, 12.0F, 40), sl, ground, 160.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.2, ground.z, 12.0F, 40), sl, ground, 160.0);
         HieSkillManager.launchFlyingTerrainBlocks(sl, ground, 6.5, 16, 0.72, 1.32);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 2.1F, 16), sl, ground, 112.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 2.1F, 16), sl, ground, 112.0);
 
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.0F, 0.48F);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.9F, 0.58F);
@@ -300,9 +300,9 @@ public class HieProjectileEntity extends Entity {
         double rad = 9.5 + meteorScale * 1.4;
         GlacialTerrainFreezer.freezeArea(sl, ground, rad, false);
 
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.2, ground.z, (float) rad, 44), sl, ground, 176.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, ground.x, ground.y + 0.2, ground.z, (float) rad, 44), sl, ground, 176.0);
         HieSkillManager.launchFlyingTerrainBlocks(sl, ground, rad * 0.65, 22, 0.85, 1.55);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 2.5F, 18), sl, ground, 128.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, ground.x, ground.y, ground.z, 2.5F, 18), sl, ground, 128.0);
 
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.2F, 0.44F);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.0F, 0.46F);

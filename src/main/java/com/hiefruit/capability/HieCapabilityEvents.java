@@ -1,9 +1,7 @@
 package com.hiefruit.capability;
 
-import com.hiefruit.HieFruitMod;
-import com.hiefruit.config.HieConfig;
-import com.hiefruit.network.HieNetwork;
-import com.hiefruit.network.SyncHieClientConfigS2C;
+import com.magufruit.MaguFruitMod;
+import com.magufruit.network.MaguNetwork;
 import com.hiefruit.network.SyncHieDataS2C;
 import com.hiefruit.skill.HieSkillManager;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +15,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public final class HieCapabilityEvents {
-    private static final ResourceLocation CAP_ID = new ResourceLocation(HieFruitMod.MOD_ID, "hie_data");
+    private static final ResourceLocation CAP_ID = new ResourceLocation(MaguFruitMod.MOD_ID, "hie_data");
 
     private HieCapabilityEvents() {}
 
@@ -50,7 +48,6 @@ public final class HieCapabilityEvents {
     @SubscribeEvent
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            HieNetwork.sendToPlayer(new SyncHieClientConfigS2C(HieConfig.CAMERA_SHAKE_PERCENT.get()), sp);
             syncToAll(sp);
         }
     }
@@ -90,12 +87,12 @@ public final class HieCapabilityEvents {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer) {
             target.getCapability(HieDataProvider.HIE_DATA).ifPresent(data ->
-                    HieNetwork.sendToPlayer(new SyncHieDataS2C(target.getId(), data), viewer));
+                    MaguNetwork.sendToPlayer(new SyncHieDataS2C(target.getId(), data), viewer));
         }
     }
 
     public static void syncToAll(ServerPlayer player) {
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(data ->
-                HieNetwork.sendToTrackingAndSelf(new SyncHieDataS2C(player.getId(), data), player));
+                MaguNetwork.sendToTrackingAndSelf(new SyncHieDataS2C(player.getId(), data), player));
     }
 }

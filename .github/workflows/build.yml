@@ -1,4 +1,4 @@
-name: Build Hie Hie no Mi Forge 1.20.1 JAR
+name: Build Yonko Devil Fruits v5.0 (Magu + Gura + Hie) JAR
 
 on:
   push:
@@ -23,12 +23,16 @@ jobs:
         run: gradle clean build --no-daemon
       - name: Verify JAR Contents
         run: |
-          JAR_FILE=$(ls build/libs/hie-hie-stylized-mod-*.jar | head -n 1)
+          JAR_FILE=$(ls build/libs/yonko-fruits-big-update-mod-*.jar | head -n 1)
           echo "Inspecting $JAR_FILE"
-          jar tf "$JAR_FILE" | grep -E "META-INF/mods.toml|hiefruit.mixins.json|hiefruit.refmap.json|assets/hiefruit/|com/hiefruit/"
-          jar tf "$JAR_FILE" | grep -q "hiefruit.refmap.json"
+          jar tf "$JAR_FILE" | grep -q "META-INF/mods.toml"
+          jar tf "$JAR_FILE" | grep -q "yonkofruits.mixins.json"
+          jar tf "$JAR_FILE" | grep -q "yonkofruits.refmap.json"
+          jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/ice_saber.json"
+          jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/murakumogiri.json"
+          jar tf "$JAR_FILE" | grep -q "data/yonkofruits/capabilities/weapons/ice_saber.json"
       - name: Upload Compiled Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: hie-hie-stylized-mod-1.20.1-jar
-          path: build/libs/hie-hie-stylized-mod-*.jar
+          name: yonko-fruits-v5.0-1.20.1-jar
+          path: build/libs/yonko-fruits-big-update-mod-*.jar

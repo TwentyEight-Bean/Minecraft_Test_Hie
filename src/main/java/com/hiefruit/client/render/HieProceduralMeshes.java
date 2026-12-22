@@ -1,6 +1,6 @@
 package com.hiefruit.client.render;
 
-import com.hiefruit.HieFruitMod;
+import com.magufruit.MaguFruitMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -31,29 +31,29 @@ import java.util.Random;
  */
 public final class HieProceduralMeshes {
     public static final ResourceLocation WHITE_TEX =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/misc/white.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/misc/white.png");
     public static final ResourceLocation TEX_ICE_CRYSTAL =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_crystal.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_crystal.png");
     public static final ResourceLocation TEX_DEEP_CORE =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_deep_core.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_deep_core.png");
     public static final ResourceLocation TEX_BLIZZARD =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_blizzard_vortex.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_blizzard_vortex.png");
     public static final ResourceLocation TEX_ICE_RIME =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_ground_rime.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_ground_rime.png");
     public static final ResourceLocation TEX_EROSION_4X4 =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_erosion_4x4.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_erosion_4x4.png");
     public static final ResourceLocation TEX_SLASH_4X4 =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_slash_4x4.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_slash_4x4.png");
     public static final ResourceLocation TEX_HAKI_GLOW =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/haki_frost_glow.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/haki_frost_glow.png");
     public static final ResourceLocation TEX_CORE_STAR =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_core_star.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_core_star.png");
     public static final ResourceLocation TEX_SWIRL_RING =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_swirl_ring.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_swirl_ring.png");
     public static final ResourceLocation TEX_FROST_MIST =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_frost_mist.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_frost_mist.png");
     public static final ResourceLocation TEX_SNOWFLAKE =
-            new ResourceLocation(HieFruitMod.MOD_ID, "textures/vfx/ice_snowflake.png");
+            new ResourceLocation(MaguFruitMod.MOD_ID, "textures/vfx/ice_snowflake.png");
 
     // 6-Face Arctic Prism Palette matching our redesigned 2D hie_hie_no_mi.png icon!
     private static final float[][] PRISM_FACE_RGB = {
@@ -335,7 +335,7 @@ public final class HieProceduralMeshes {
         float orbRadius = 0.85F + chargeRatio * 4.55F; // Tu be 0.85b -> Khong lo 5.4b!
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);
-        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer windGlow = trans(buffers, TEX_BLIZZARD);
 
         // 1) QUA CAU BANG KHONG LO DA DIEN ARCTIC PRISM XOAY CHAM TREN TROI!
         ps.pushPose();
@@ -390,7 +390,7 @@ public final class HieProceduralMeshes {
     public static void renderGlacialMeteorSphere(PoseStack ps, MultiBufferSource buffers, float radius, float timeTicks) {
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);
-        VertexConsumer frostAura = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer frostAura = trans(buffers, TEX_BLIZZARD);
 
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 2.2F));
@@ -426,28 +426,18 @@ public final class HieProceduralMeshes {
     // =========================================================================
     public static void renderGlacialSurfWake(PoseStack ps, MultiBufferSource buffers, float timeTicks, float playerYaw) {
         VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
-        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer ringVc = trans(buffers, TEX_SWIRL_RING);
 
         ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(-playerYaw));
-
-        // 1) 1 vong suong bang mong nhe sat mat dat ngay duoi chan (y = 0.04)
-        ps.pushPose();
-        ps.translate(0, 0.04F, -0.15F);
+        ps.translate(0, 0.04F, 0);
         ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 4.5F));
-        emitDoubleQuad(ringGlow, ps.last().pose(), ps.last().normal(),
-                -0.85F, -0.85F, 0, 0.85F, -0.85F, 0, 0.85F, 0.85F, 0, -0.85F, 0.85F, 0,
-                0, 0, 1, 1, 0.65F, 0.94F, 1.0F, 0.45F);
-        ps.popPose();
-
-        // 2) 1 dai suong lanh mong truot phia sau got giay (mem mai, khong lo cung!)
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        emitDoubleQuad(mistVc, m, nMat,
-                -0.48F, 0.05F, 0.15F, 0.48F, 0.05F, 0.15F,
-                0.78F, 0.08F, -1.85F, -0.78F, 0.08F, -1.85F,
-                0, 0, 1, 1, 0.76F, 0.96F, 1.0F, 0.55F);
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 5.0F));
+        emitDoubleQuad(mistVc, ps.last().pose(), ps.last().normal(),
+                -0.95F, -0.95F, 0, 0.95F, -0.95F, 0, 0.95F, 0.95F, 0, -0.95F, 0.95F, 0,
+                0, 0, 1, 1, 0.76F, 0.95F, 1.0F, 0.46F);
+        emitDoubleQuad(ringVc, ps.last().pose(), ps.last().normal(),
+                -0.76F, -0.76F, 0.015F, 0.76F, -0.76F, 0.015F, 0.76F, 0.76F, 0.015F, -0.76F, 0.76F, 0.015F,
+                0, 0, 1, 1, 0.62F, 0.94F, 1.0F, 0.58F);
         ps.popPose();
     }
 
@@ -457,7 +447,7 @@ public final class HieProceduralMeshes {
     public static void renderTravelingFrostWaveFront(PoseStack ps, MultiBufferSource buffers, float scale, float timeTicks) {
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer mist = trans(buffers, TEX_FROST_MIST);
-        VertexConsumer swirl = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer swirl = trans(buffers, TEX_SWIRL_RING);
 
         ps.pushPose();
         // 3 mui bang nho nghieng ra phia truoc (+Z) tao dau mui song bang lao di!
@@ -494,9 +484,9 @@ public final class HieProceduralMeshes {
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);
         VertexConsumer starGlow = glow(buffers, TEX_CORE_STAR);
-        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer ringGlow = trans(buffers, TEX_SWIRL_RING);
         VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
-        VertexConsumer flakeGlow = glow(buffers, TEX_SNOWFLAKE);
+        VertexConsumer flakeGlow = trans(buffers, TEX_SNOWFLAKE);
 
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
@@ -641,8 +631,8 @@ public final class HieProceduralMeshes {
      */
     public static void renderIceAgeCastSkyBeam(PoseStack ps, MultiBufferSource buffers,
                                                Vec3 center, float progress, float timeTicks) {
-        VertexConsumer beamGlow = glow(buffers, TEX_BLIZZARD);
-        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer beamGlow = trans(buffers, TEX_BLIZZARD);
+        VertexConsumer ringGlow = trans(buffers, TEX_SWIRL_RING);
         float beamR = 1.65F * (1.0F - progress * 0.35F);
 
         ps.pushPose();
@@ -676,11 +666,11 @@ public final class HieProceduralMeshes {
      */
     public static void renderVolumetricDomainBlizzard(PoseStack ps, MultiBufferSource buffers,
                                                       Vec3 center, float radius, float timeTicks) {
-        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
-        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
+        VertexConsumer windGlow = trans(buffers, TEX_BLIZZARD);
+        VertexConsumer ringGlow = trans(buffers, TEX_SWIRL_RING);
         VertexConsumer rimeVc = trans(buffers, TEX_ICE_RIME);
         VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
-        VertexConsumer flakeGlow = glow(buffers, TEX_SNOWFLAKE);
+        VertexConsumer flakeGlow = trans(buffers, TEX_SNOWFLAKE);
 
         ps.pushPose();
         ps.translate(center.x, center.y, center.z);
@@ -758,8 +748,8 @@ public final class HieProceduralMeshes {
                                                   Vec3 center, float colTicks, float timeTicks) {
         VertexConsumer crystal = prismSolid(buffers);
         VertexConsumer deep = deepSolid(buffers);
-        VertexConsumer ringGlow = glow(buffers, TEX_SWIRL_RING);
-        VertexConsumer windGlow = glow(buffers, TEX_BLIZZARD);
+        VertexConsumer ringGlow = trans(buffers, TEX_SWIRL_RING);
+        VertexConsumer windGlow = trans(buffers, TEX_BLIZZARD);
         VertexConsumer mistVc = trans(buffers, TEX_FROST_MIST);
 
         float chargeEnd = 44.0F;
@@ -857,8 +847,8 @@ public final class HieProceduralMeshes {
         }
 
         if (drillScale > 0.05F) {
-            float drillH = 15.5F * drillScale;
-            float drillR = 4.2F * drillScale;
+            float drillH = 18.5F * drillScale;
+            float drillR = 5.0F * drillScale;
 
             ps.pushPose();
             ps.translate(0, drillY, 0);
@@ -868,7 +858,7 @@ public final class HieProceduralMeshes {
             ps.pushPose();
             ps.translate(0, drillH, 0);
             ps.mulPose(Axis.XP.rotationDegrees(180.0F));
-            renderArcticPrismSpire(ps, crystal, drillH, drillR);
+            renderArcticPrismSpire(ps, deep, drillH, drillR);
             ps.popPose();
 
             // 2) 4 LUOI XOAN OC MUI KHOAN (Helical Spiral Drill Flutes) chay doc theo than mui khoan!
@@ -886,7 +876,7 @@ public final class HieProceduralMeshes {
                     ps.translate(Mth.cos(ang) * rad, y, Mth.sin(ang) * rad);
                     ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(-ang) + 25.0F));
                     ps.mulPose(Axis.XP.rotationDegrees(52.0F));
-                    renderArcticPrismSpire(ps, (seg % 2 == 0) ? deep : crystal, bladeH, bladeR);
+                    renderArcticPrismSpire(ps, (seg % 2 == 0) ? crystal : deep, bladeH * 1.25F, bladeR * 1.22F);
                     ps.popPose();
                 }
             }

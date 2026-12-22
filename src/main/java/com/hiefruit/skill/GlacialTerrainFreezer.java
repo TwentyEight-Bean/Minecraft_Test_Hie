@@ -1,6 +1,6 @@
 package com.hiefruit.skill;
 
-import com.hiefruit.config.HieConfig;
+import com.magufruit.config.MaguConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -49,7 +49,7 @@ public final class GlacialTerrainFreezer {
                 || st.is(Blocks.REPEATING_COMMAND_BLOCK) || st.is(Blocks.REINFORCED_DEEPSLATE)) {
             return true;
         }
-        return HieConfig.PROTECT_TILE_ENTITIES.get() && sl.getBlockEntity(pos) != null;
+        return MaguConfig.PROTECT_TILE_ENTITIES.get() && sl.getBlockEntity(pos) != null;
     }
 
     public static void clearFoliageInRadius(ServerLevel sl, Vec3 center, double radius) {
@@ -77,9 +77,9 @@ public final class GlacialTerrainFreezer {
      */
     public static void freezeArea(ServerLevel sl, Vec3 center, double radius, boolean permanentIceAge) {
         clearFoliageInRadius(sl, center, radius + 2.5);
-        if (!HieConfig.isTerrainFreezeEnabled()) return;
+        if (!MaguConfig.isMapDestructionEnabled()) return;
 
-        double effR = Mth.clamp(radius * HieConfig.getTerrainScale(), 3.0, 32.0);
+        double effR = Mth.clamp(radius * MaguConfig.getEffectiveDestructionMultiplier(), 3.0, 32.0);
         int rInt = Mth.ceil(effR + 1.0);
         int cx = Mth.floor(center.x);
         int cy = Mth.floor(center.y);
@@ -155,8 +155,8 @@ public final class GlacialTerrainFreezer {
         int baseY = Mth.floor(center.y) - 1;
         int cz = Mth.floor(center.z);
 
-        if (HieConfig.isTerrainFreezeEnabled()) {
-            double scale = Mth.clamp(HieConfig.getTerrainScale(), 0.45, 1.45);
+        if (MaguConfig.isMapDestructionEnabled()) {
+            double scale = Mth.clamp(MaguConfig.getEffectiveDestructionMultiplier(), 0.45, 1.45);
             double effR = Mth.clamp(radius * scale, 9.0, 24.0);
             double effD = Mth.clamp(maxDepth * scale, 6.0, 17.0);
             int outerInt = Mth.ceil(effR * 1.14) + 1;

@@ -5,6 +5,7 @@ import com.hiefruit.capability.IHieData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
@@ -36,7 +37,8 @@ public final class TemporaryIceManager {
             return;
         }
         BlockState orig = sl.getBlockState(imm);
-        if (orig.is(Blocks.WATER) || orig.isAir()) {
+        // CHI dong bang nuoc that (FluidTags.WATER) — KHONG BAO GIO tao cau bang tren can/khong khi!
+        if (orig.getFluidState().is(FluidTags.WATER)) {
             RECORDS.put(imm, new TempIceRecord(sl, orig, expire));
             sl.setBlock(imm, iceState, 2);
         }

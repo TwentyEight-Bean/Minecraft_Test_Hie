@@ -1,7 +1,7 @@
 package com.hiefruit.entity;
 
 import com.hiefruit.network.HieEffectS2C;
-import com.hiefruit.network.HieNetwork;
+import com.magufruit.network.MaguNetwork;
 import com.hiefruit.registry.HieEntities;
 import com.hiefruit.skill.HieSkillManager;
 import net.minecraft.core.particles.ParticleTypes;
@@ -138,7 +138,7 @@ public class HiePrisonEntity extends Entity {
 
     public void shatterNormally(ServerLevel sl) {
         Vec3 c = position().add(0, getPrisonHeight() * 0.5, 0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, c.x, c.y, c.z, getPrisonWidth() * 1.6F, 18), sl, c, 80.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, c.x, c.y, c.z, getPrisonWidth() * 1.6F, 18), sl, c, 80.0);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6F, 0.78F);
         this.discard();
     }
@@ -148,7 +148,7 @@ public class HiePrisonEntity extends Entity {
      */
     public void triggerComboShatter(ServerLevel sl, ServerPlayer breaker, LivingEntity victim, float bonusDamage) {
         Vec3 c = position().add(0, getPrisonHeight() * 0.5, 0);
-        HieNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, getX(), getY() + 0.25, getZ(), Math.max(6.0F, getPrisonWidth() * 2.8F), 32), sl, c, 128.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_LAYERED_EXPLOSION, getX(), getY() + 0.25, getZ(), Math.max(6.0F, getPrisonWidth() * 2.8F), 32), sl, c, 128.0);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.52F);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.6F, 0.48F);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.6F, 0.72F);
