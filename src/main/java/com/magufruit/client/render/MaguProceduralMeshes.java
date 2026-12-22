@@ -730,7 +730,7 @@ public final class MaguProceduralMeshes {
             ps.translate(Mth.cos(ang) * rimR, h * 0.92F, Mth.sin(ang) * rimR);
             ps.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(-ang)));
             ps.mulPose(Axis.ZP.rotationDegrees(-20.0F));
-            renderTexturedPyramidSpike(ps, basaltSolid, baseR * 0.16F, h * (0.20F + (i % 2) * 0.09F), 0.90F, 0.76F, 0.70F, 1.0F);
+            renderTexturedPyramidSpike(ps, basaltSolid, baseR * 0.16F, h * (0.20F + (i % 2) * 0.09F), 0.90F, 0.76F, 0.70F, 1.0F, LightTexture.FULL_BRIGHT);
             ps.popPose();
         }
 
