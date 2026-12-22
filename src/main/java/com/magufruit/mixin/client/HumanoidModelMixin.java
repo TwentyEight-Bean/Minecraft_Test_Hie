@@ -340,12 +340,54 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             this.rightLeg.visible = true;
             this.leftLeg.visible = true;
 
+            // [R] ICE AGE: Bay len +6.5b giang 2 tay thi trien tu tren cao -> ha xuong dat!
             if (h.getIceAgeCastTicks() > 0) {
-                float p = Mth.clamp(h.getIceAgeCastTicks() / 16.0F, 0.0F, 1.0F);
-                this.body.xRot = 0.56F * p; this.head.xRot = 0.36F * p;
-                this.rightArm.xRot = -0.68F * p; this.leftArm.xRot = -0.68F * p;
-                this.rightArm.zRot = 0.28F * p; this.leftArm.zRot = -0.28F * p;
-                this.rightLeg.xRot = -0.35F * p; this.leftLeg.xRot = 0.35F * p;
+                int ct = h.getIceAgeCastTicks();
+                if (ct <= 16) {
+                    float p = ct / 16.0F;
+                    this.rightArm.xRot = -2.15F * p; this.leftArm.xRot = -2.15F * p;
+                    this.rightArm.zRot = 0.65F * p;  this.leftArm.zRot = -0.65F * p;
+                    this.head.xRot = -0.28F * p;
+                    this.rightLeg.xRot = 0.35F * p;  this.leftLeg.xRot = -0.22F * p;
+                } else if (ct <= 28) {
+                    // Tren dinh: giang rong 2 tay ap dat Ky Bang Ha xuong ben duoi!
+                    float p = Mth.clamp((ct - 16) / 10.0F, 0.0F, 1.0F);
+                    this.rightArm.xRot = Mth.lerp(p, -2.15F, -1.25F);
+                    this.leftArm.xRot  = Mth.lerp(p, -2.15F, -1.25F);
+                    this.rightArm.zRot = Mth.lerp(p, 0.65F, 1.15F);
+                    this.leftArm.zRot  = Mth.lerp(p, -0.65F, -1.15F);
+                    this.head.xRot = 0.18F * p;
+                    this.rightLeg.xRot = 0.28F; this.leftLeg.xRot = -0.18F;
+                } else {
+                    // Ha canh xuong mat dat
+                    float p = Mth.clamp((ct - 28) / 14.0F, 0.0F, 1.0F);
+                    this.rightArm.xRot = Mth.lerp(p, -1.25F, -0.20F);
+                    this.leftArm.xRot  = Mth.lerp(p, -1.25F, -0.20F);
+                    this.rightArm.zRot = Mth.lerp(p, 1.15F, 0.12F);
+                    this.leftArm.zRot  = Mth.lerp(p, -1.15F, -0.12F);
+                    this.body.xRot = 0.22F * (1.0F - p);
+                }
+                return;
+            }
+            // [C] Ice Time Capsule: Hoat anh DAM CHAN PHAI MANH XUONG DAT!
+            if (h.getCapsuleAnimTicks() > 0) {
+                int st = h.getCapsuleAnimTicks(); // 12 -> 1
+                if (st >= 8) {
+                    float lift = (12 - st) / 4.0F;
+                    this.rightLeg.xRot = -1.25F * lift;
+                    this.leftLeg.xRot = 0.18F * lift;
+                    this.rightArm.xRot = -0.65F * lift; this.rightArm.zRot = 0.55F * lift;
+                    this.leftArm.xRot = -0.65F * lift;  this.leftArm.zRot = -0.55F * lift;
+                    this.body.xRot = -0.12F * lift;
+                } else {
+                    float slam = Mth.clamp((8 - st) / 3.0F, 0.0F, 1.0F);
+                    this.rightLeg.xRot = Mth.lerp(slam, -1.25F, 0.30F);
+                    this.leftLeg.xRot = -0.22F;
+                    this.body.xRot = 0.30F * slam;
+                    this.head.xRot = 0.20F * slam;
+                    this.rightArm.xRot = 0.45F * slam; this.rightArm.zRot = 0.42F;
+                    this.leftArm.xRot = 0.45F * slam;  this.leftArm.zRot = -0.42F;
+                }
                 return;
             }
             if (h.getIceAgeCollapseTicks() > 0) {

@@ -74,6 +74,7 @@ public final class GuraClientVfxState {
                 ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
             }
             case GuraEffectS2C.FX_WORLD_TILT -> {
+                if (dist < 96.0) MaguClientVfxState.triggerSakugaImpact(500L);
                 if (dist < 48.0) {
                     worldTiltMaxDeg = m.intensity;
                     worldTiltTicks = Math.max(1, m.durationTicks);

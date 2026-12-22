@@ -11,6 +11,7 @@ public class HieData implements IHieData {
     private int m1Combo, m1ResetTicks, m1AnimTicks;
     private boolean chargingZ, partisanOvercharged;
     private int zChargeTicks, partisanVolleyLeft, partisanVolleyMax = 16, partisanVolleyTimer;
+    private int capsuleAnimTicks;
     private int pheasantTicks;
     private int glovePhase, gloveTicks;
     private int meteorPhase, meteorTicks;
@@ -70,6 +71,8 @@ public class HieData implements IHieData {
     @Override public int getPartisanVolleyTimer() { return partisanVolleyTimer; }
     @Override public void setPartisanVolleyTimer(int t) { this.partisanVolleyTimer = Math.max(0, t); }
 
+    @Override public int getCapsuleAnimTicks() { return capsuleAnimTicks; }
+    @Override public void setCapsuleAnimTicks(int t) { this.capsuleAnimTicks = Math.max(0, t); }
     @Override public int getPheasantTicks() { return pheasantTicks; }
     @Override public void setPheasantTicks(int t) { this.pheasantTicks = Math.max(0, t); }
 
@@ -115,6 +118,7 @@ public class HieData implements IHieData {
         reflexFlashTicks = 0; m1AnimTicks = 0;
         chargingZ = false; zChargeTicks = 0; partisanOvercharged = false;
         partisanVolleyLeft = 0; partisanVolleyMax = 16; partisanVolleyTimer = 0;
+        capsuleAnimTicks = 0;
         pheasantTicks = 0;
         glovePhase = 0; gloveTicks = 0;
         meteorPhase = 0; meteorTicks = 0; meteorChargeRatio = 0.0F;
@@ -136,6 +140,7 @@ public class HieData implements IHieData {
         this.partisanOvercharged = o.isPartisanOvercharged();
         this.partisanVolleyLeft = o.getPartisanVolleyLeft(); this.partisanVolleyMax = o.getPartisanVolleyMax();
         this.partisanVolleyTimer = o.getPartisanVolleyTimer();
+        this.capsuleAnimTicks = o.getCapsuleAnimTicks();
         this.pheasantTicks = o.getPheasantTicks();
         this.glovePhase = o.getGlovePhase(); this.gloveTicks = o.getGloveTicks();
         this.meteorPhase = o.getMeteorPhase(); this.meteorTicks = o.getMeteorTicks(); this.meteorChargeRatio = o.getMeteorChargeRatio();

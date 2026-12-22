@@ -17,7 +17,7 @@ public class SyncHieDataS2C {
     public final int m1Combo, m1AnimTicks;
     public final boolean chargingZ, partisanOvercharged;
     public final int zChargeTicks, partisanVolleyLeft, partisanVolleyMax;
-    public final int pheasantTicks;
+    public final int capsuleAnimTicks, pheasantTicks;
     public final int glovePhase, gloveTicks;
     public final int meteorPhase, meteorTicks;
     public final float meteorChargeRatio;
@@ -39,6 +39,7 @@ public class SyncHieDataS2C {
         this.zChargeTicks = d.getZChargeTicks();
         this.partisanVolleyLeft = d.getPartisanVolleyLeft();
         this.partisanVolleyMax = d.getPartisanVolleyMax();
+        this.capsuleAnimTicks = d.getCapsuleAnimTicks();
         this.pheasantTicks = d.getPheasantTicks();
         this.glovePhase = d.getGlovePhase(); this.gloveTicks = d.getGloveTicks();
         this.meteorPhase = d.getMeteorPhase(); this.meteorTicks = d.getMeteorTicks();
@@ -63,6 +64,7 @@ public class SyncHieDataS2C {
         this.zChargeTicks = b.readVarInt();
         this.partisanVolleyLeft = b.readVarInt();
         this.partisanVolleyMax = b.readVarInt();
+        this.capsuleAnimTicks = b.readVarInt();
         this.pheasantTicks = b.readVarInt();
         this.glovePhase = b.readVarInt(); this.gloveTicks = b.readVarInt();
         this.meteorPhase = b.readVarInt(); this.meteorTicks = b.readVarInt();
@@ -87,6 +89,7 @@ public class SyncHieDataS2C {
         b.writeVarInt(m.zChargeTicks);
         b.writeVarInt(m.partisanVolleyLeft);
         b.writeVarInt(m.partisanVolleyMax);
+        b.writeVarInt(m.capsuleAnimTicks);
         b.writeVarInt(m.pheasantTicks);
         b.writeVarInt(m.glovePhase); b.writeVarInt(m.gloveTicks);
         b.writeVarInt(m.meteorPhase); b.writeVarInt(m.meteorTicks);

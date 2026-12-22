@@ -814,15 +814,38 @@ public final class GuraSkillManager {
         Vec3 center = new Vec3(data.getTsunamiX(), data.getTsunamiY(), data.getTsunamiZ());
         Vec3 right = new Vec3(data.getTsunamiRightX(), 0, data.getTsunamiRightZ()).normalize();
 
-        // Tick 20 (1.0s): Dam bung 2 ben -> 2 Tam Kinh 9.0 -> 14.0 lan rong trong dung 0.75s (15 ticks)!
+        // Tick 20 (1.0s): DAM VAO KHONG KHI 2 BEN -> 2 BEN NO LON & NUT DIA HINH GIONG CHIEU 1 BAN PLUS (KAISHIN+) ROI MOI GOI SONG THAN!
         if (t == TSUNAMI_PUNCH_TICK) {
-            Vec3 leftWall = player.getEyePosition().add(right.scale(-4.2));
-            Vec3 rightWall = player.getEyePosition().add(right.scale(4.2));
-            SpatialFractureEntity lf = SpatialFractureEntity.spawn(sl, player, leftWall, right.scale(-1), 9.0F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
-            SpatialFractureEntity rf = SpatialFractureEntity.spawn(sl, player, rightWall, right, 9.0F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
-            lf.setEndSize(14.0F);
-            rf.setEndSize(14.0F);
-            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 1.6F, 14), sl, player.position(), 96.0);
+            Vec3 leftDir = right.scale(-1);
+            Vec3 rightDir = right;
+            Vec3 leftWall = player.getEyePosition().add(leftDir.scale(4.6));
+            Vec3 rightWall = player.getEyePosition().add(rightDir.scale(4.6));
+
+            // 1) 2 Tam Kinh Khong Gian Khong Lo 10.5 -> 16.0 lan rong trong 0.75s
+            SpatialFractureEntity lf = SpatialFractureEntity.spawn(sl, player, leftWall, leftDir, 10.5F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
+            SpatialFractureEntity rf = SpatialFractureEntity.spawn(sl, player, rightWall, rightDir, 10.5F, TSUNAMI_RELEASE_TICK - TSUNAMI_PUNCH_TICK, false, false);
+            lf.setEndSize(16.0F);
+            rf.setEndSize(16.0F);
+
+            // 2) NO & NUT DIA HINH 2 BEN GIONG KAISHIN-PLUS! (2 Song Canh Quat + 2 Ranh Nut 16b + 2 Ho Chan Dong + 16 Block Bay!)
+            GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN, leftWall, leftDir, 1.90, 3.0F, 18.0F, 15.0F, 11);
+            GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN, rightWall, rightDir, 1.90, 3.0F, 18.0F, 15.0F, 11);
+
+            for (Vec3 sideDir : new Vec3[]{leftDir, rightDir}) {
+                Vec3 flankPos = player.position().add(sideDir.scale(8.5));
+                BlockPos fg = MaguSkillManager.findGround(sl, BlockPos.containing(flankPos.x, flankPos.y + 4.0, flankPos.z));
+                Vec3 flankGround = new Vec3(flankPos.x, fg.getY() + 1.0, flankPos.z);
+
+                TectonicTerrainDestroyer.carveSeismicTrench(sl, player.position().add(sideDir.scale(2.2)), sideDir, 16.0, 3.0, 2.2);
+                TectonicTerrainDestroyer.carveSeismicCrater(sl, flankGround, 5.5, 2.0);
+                MaguSkillManager.launchFlyingTerrainBlocks(sl, flankGround, 5.0, 8, 0.75, 1.38);
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_EXPLOSION, flankGround.x, flankGround.y + 0.25, flankGround.z, 10.5F, 30), sl, flankGround, 144.0);
+            }
+
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, player.getX(), player.getY(), player.getZ(), 2.2F, 16), sl, player.position(), 112.0);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.4F, 0.50F);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.46F);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.44F);
         } else if (t == TSUNAMI_RELEASE_TICK) {
             // Tick 35 (1.75s): 2 Tam kinh VO TUNG CAI DUNG -> LUC NAY SONG THAN MOI TRAN RA!
             Vec3 leftPos = center.add(right.scale(-20.0));
@@ -943,12 +966,30 @@ public final class GuraSkillManager {
 
             if (t >= SHIMA_LEAP_TICKS) {
                 data.setShimaPhase(2);
+                // 1) Mang kinh vo khong gian phu kin bau troi + 2 tam kinh khong lo 2 ben tay luc nieng dao!
                 MaguNetwork.sendNear(
-                        new GuraEffectS2C(GuraEffectS2C.FX_SKY_VORONOI_WEB, center.x, apexY + 10.0, center.z, 38.0F, (SHIMA_SLAM_TICKS - SHIMA_LEAP_TICKS) + 6, player.getYRot()),
+                        new GuraEffectS2C(GuraEffectS2C.FX_SKY_VORONOI_WEB, center.x, apexY + 10.0, center.z, 42.0F, (SHIMA_SLAM_TICKS - SHIMA_LEAP_TICKS) + 6, player.getYRot()),
                         sl, center, 192.0
                 );
+                Vec3 rightAxis = new Vec3(-data.getShimaDirZ(), 0, data.getShimaDirX()).normalize();
+                SpatialFractureEntity sfL = SpatialFractureEntity.spawn(sl, player, new Vec3(center.x, apexY + 1.5, center.z).add(rightAxis.scale(-5.5)), rightAxis.scale(-1), 9.0F, SHIMA_CHARGE_TICKS - SHIMA_LEAP_TICKS + 4, false, false);
+                SpatialFractureEntity sfR = SpatialFractureEntity.spawn(sl, player, new Vec3(center.x, apexY + 1.5, center.z).add(rightAxis.scale(5.5)), rightAxis, 9.0F, SHIMA_CHARGE_TICKS - SHIMA_LEAP_TICKS + 4, false, false);
+                sfL.setEndSize(15.0F); sfR.setEndSize(15.0F);
+
+                // 2) 12 PHIEN DA DIA TANG KHONG LO DAC KHOI TECTONIC SLABS xe toac khoi mat dat nghieng ra ngoai quanh dau truong 22b!
+                for (int i = 0; i < 12; i++) {
+                    double a = (Math.PI * 2.0 * i) / 12.0 + (sl.random.nextDouble() - 0.5) * 0.18;
+                    double rad = 14.5 + (i % 2) * 5.0;
+                    Vec3 sp = center.add(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+                    BlockPos sg = MaguSkillManager.findGround(sl, BlockPos.containing(sp.x, sp.y + 6.0, sp.z));
+                    BlockState st = sl.getBlockState(sg);
+                    if (!st.blocksMotion()) st = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+                    float yaw = (float) Math.toDegrees(Math.atan2(Math.cos(a), Math.sin(a)));
+                    TectonicSlabEntity.spawn(sl, new Vec3(sp.x, sg.getY() + 0.2, sp.z), st, 8.5F + (i % 3) * 2.8F, yaw, 24.0F + (i % 2) * 8.0F, 95);
+                }
+
                 MaguNetwork.sendNear(
-                        new GuraEffectS2C(GuraEffectS2C.FX_METEOR_TARGET, center.x, center.y + 0.12, center.z, 22.0F, (SHIMA_SLAM_TICKS - SHIMA_LEAP_TICKS) + 2, 0.0F),
+                        new GuraEffectS2C(GuraEffectS2C.FX_METEOR_TARGET, center.x, center.y + 0.12, center.z, 24.0F, (SHIMA_SLAM_TICKS - SHIMA_LEAP_TICKS) + 2, 0.0F),
                         sl, center, 192.0
                 );
                 sl.playSound(null, center.x, apexY, center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 3.0F, 0.40F);
@@ -987,12 +1028,18 @@ public final class GuraSkillManager {
             player.teleportTo(center.x, Math.max(center.y, curY), center.z);
             sl.sendParticles(ParticleTypes.CLOUD, center.x, curY + 1.0, center.z, 14, 0.9, 1.2, 0.9, 0.10);
             sl.sendParticles(ParticleTypes.END_ROD, center.x, curY + 0.8, center.z, 10, 0.8, 1.0, 0.8, 0.08);
+            // Xuyen vo 3 tang kinh khong gian ngang khi lao sao bang xuong dat!
+            if (t == SHIMA_CHARGE_TICKS + 3 || t == SHIMA_CHARGE_TICKS + 7 || t == SHIMA_CHARGE_TICKS + 11) {
+                MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_PIERCE_GLASS_WALL, center.x, curY, center.z, center.x, curY - 1.0, center.z, 8.5F, 14, 0.0F), sl, center, 160.0);
+                sl.playSound(null, center.x, curY, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 2.2F, 0.65F);
+            }
 
             if (t >= SHIMA_SLAM_TICKS) {
                 data.setShimaPhase(4);
                 player.setNoGravity(false);
 
-                TectonicTerrainDestroyer.carveMeteorCrater(sl, center, 22.0, 13.0);
+                TectonicTerrainDestroyer.carveMeteorCrater(sl, center, 24.0, 14.0);
+                MaguSkillManager.launchFlyingTerrainBlocks(sl, center, 16.0, 48, 0.95, 1.90);
                 BlockPos craterFloor = MaguSkillManager.findGround(sl, BlockPos.containing(center.x, center.y + 2.0, center.z));
                 player.teleportTo(center.x, craterFloor.getY() + 1.0, center.z);
                 player.setDeltaMovement(Vec3.ZERO);

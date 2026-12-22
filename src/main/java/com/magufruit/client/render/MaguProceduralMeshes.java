@@ -706,8 +706,9 @@ public final class MaguProceduralMeshes {
      */
     public static void renderMiniVolcano(PoseStack ps, MultiBufferSource buffers,
                                          float baseR, float height, float progress, float timeTicks) {
-        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entitySolid(TEX_BASALT_CRACKED));
-        VertexConsumer lavaFlowSolid = buffers.getBuffer(RenderType.entitySolid(TEX_MAGMA_FLOW));
+        // Dung entityCutoutNoCull + outward CCW winding + nap ho dung nham dac de nui lua DAC RUOT 100% tu moi goc nhin!
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_BASALT_CRACKED));
+        VertexConsumer lavaFlowSolid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_MAGMA_FLOW));
         VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_CORE));
         VertexConsumer ashMist = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_ASH_MIST));
         VertexConsumer swirlRing = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
@@ -744,6 +745,10 @@ public final class MaguProceduralMeshes {
             renderTaperedLightningSegment(ps, lavaFlowSolid, topPt, midPt, baseR * 0.08F, baseR * 0.12F, 1.0F, 0.78F, 0.35F, 1.0F);
             renderTaperedLightningSegment(ps, lavaFlowSolid, midPt, botPt, baseR * 0.12F, baseR * 0.17F, 1.0F, 0.62F, 0.22F, 1.0F);
         }
+
+        // 3b) NAP HO DUNG NHAM SOI RUC BIT KIN MIENG NUI LUA (100% dac ruot khi nhin tu tren cao xuong!)
+        renderSolidCalderaDisc(ps, lavaFlowSolid, h * 0.91F, baseR * 0.39F, 12, 1.0F, 0.88F, 0.42F, 1.0F);
+        renderRuggedVolcanoTier(ps, basaltSolid, h * 0.90F, h, baseR * 0.34F, baseR * 0.37F, 12, 0.45F, 0.32F, 0.28F, 1.0F, 41);
 
         // 4) Dai Phun Nham Thach phun trao len troi tu mieng nui lua!
         float pulse = 0.85F + 0.25F * Mth.sin(timeTicks * 0.45F + baseR);
@@ -790,10 +795,28 @@ public final class MaguProceduralMeshes {
             float u0 = i / (float) segs * 3.0F;
             float u1 = (i + 1) / (float) segs * 3.0F;
 
-            vc.vertex(m, c0 * r0 * j0, y0, s0 * r0 * j0).color(cr, cg, cb, ca).uv(u0, 1.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0.35F, s0).endVertex();
+            // True Outward CCW Winding (c1 -> c0 -> c0_top -> c1_top) -> KHONG BAO GIO bi rong ruot khi bat culling!
             vc.vertex(m, c1 * r0 * j1, y0, s1 * r0 * j1).color(cr, cg, cb, ca).uv(u1, 1.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0.35F, s1).endVertex();
-            vc.vertex(m, c1 * r1 * j1, y1, s1 * r1 * j1).color(cr, cg, cb, ca).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0.35F, s1).endVertex();
+            vc.vertex(m, c0 * r0 * j0, y0, s0 * r0 * j0).color(cr, cg, cb, ca).uv(u0, 1.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0.35F, s0).endVertex();
             vc.vertex(m, c0 * r1 * j0, y1, s0 * r1 * j0).color(cr, cg, cb, ca).uv(u0, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0.35F, s0).endVertex();
+            vc.vertex(m, c1 * r1 * j1, y1, s1 * r1 * j1).color(cr, cg, cb, ca).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0.35F, s1).endVertex();
+        }
+    }
+
+    private static void renderSolidCalderaDisc(PoseStack ps, VertexConsumer vc, float y, float radius, int segs,
+                                               float cr, float cg, float cb, float ca) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f nMat = ps.last().normal();
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (2.0 * Math.PI * i / segs);
+            float a1 = (float) (2.0 * Math.PI * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            // Upward-facing CCW quad fan covering crater floor!
+            vc.vertex(m, 0, y, 0).color(cr, cg, cb, ca).uv(0.5F, 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c1 * radius, y, s1 * radius).color(cr, cg, cb, ca).uv(0.5F + c1 * 0.5F, 0.5F + s1 * 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c0 * radius, y, s0 * radius).color(cr, cg, cb, ca).uv(0.5F + c0 * 0.5F, 0.5F + s0 * 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, 0, y, 0).color(cr, cg, cb, ca).uv(0.5F, 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 0, 1, 0).endVertex();
         }
     }
 
@@ -916,10 +939,10 @@ public final class MaguProceduralMeshes {
             float u1 = ((i + 1) / (float) segs) * 2.0F;
             float vBot = vRepeat + vScroll;
             float vTop = vScroll;
-            vc.vertex(m, c0 * r0, y0, s0 * r0).color(r, g, b, a).uv(u0, vBot).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0, s0).endVertex();
             vc.vertex(m, c1 * r0, y0, s1 * r0).color(r, g, b, a).uv(u1, vBot).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0, s1).endVertex();
-            vc.vertex(m, c1 * r1, y1, s1 * r1).color(r, g, b, a).uv(u1, vTop).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0, s1).endVertex();
+            vc.vertex(m, c0 * r0, y0, s0 * r0).color(r, g, b, a).uv(u0, vBot).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0, s0).endVertex();
             vc.vertex(m, c0 * r1, y1, s0 * r1).color(r, g, b, a).uv(u0, vTop).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c0, 0, s0).endVertex();
+            vc.vertex(m, c1 * r1, y1, s1 * r1).color(r, g, b, a).uv(u1, vTop).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, c1, 0, s1).endVertex();
         }
     }
 
@@ -1022,8 +1045,8 @@ public final class MaguProceduralMeshes {
             float[] c0 = corners[i];
             float[] c1 = corners[(i + 1) % 4];
             float shade = 0.85F + 0.15F * (i % 2);
-            vc.vertex(m, c0[0], c0[1], c0[2]).color(r * shade, g * shade, b * shade, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 1, 0).endVertex();
             vc.vertex(m, c1[0], c1[1], c1[2]).color(r * shade, g * shade, b * shade, a).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 1, 0).endVertex();
+            vc.vertex(m, c0[0], c0[1], c0[2]).color(r * shade, g * shade, b * shade, a).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 1, 0).endVertex();
             vc.vertex(m, 0, height, 0).color(r, g, b, a).uv(0.5F, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 1, 0).endVertex();
             vc.vertex(m, 0, height, 0).color(r, g, b, a).uv(0.5F, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nMat, 0, 1, 0).endVertex();
         }

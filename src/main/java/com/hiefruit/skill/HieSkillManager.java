@@ -73,7 +73,7 @@ public final class HieSkillManager {
     public static final int GLOVE_WINDUP = 15;       // 0.75s
     public static final int GLOVE_END = 24;          // 1.20s
 
-    public static final int ICE_AGE_CAST_DURATION = 36;     // 1.8s gong & dam dat
+    public static final int ICE_AGE_CAST_DURATION = 42;     // 2.1s bay len +6.5b -> thi trien tu tren cao -> ha xuong dat!
     public static final int ICE_AGE_DOMAIN_DURATION = 240;  // 12.0s Lanh Dia Ky Bang Ha 36 block!
     public static final int ICE_AGE_DRILL_CHARGE_TICKS = 36; // 1.8s tu max & xoay tang toc tren do cao +48b (xa x3!)
     public static final int ICE_AGE_DRILL_RECOIL_END   = 44; // +0.4s lui nhe len tren (+48b -> +56.5b) lay da!
@@ -462,12 +462,19 @@ public final class HieSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        // Phong SONG BANG CHAY DAN DOC MAT DAT (1.45 b/t x 20 ticks = ~29 block!) toi muc tieu!
+        // Hoat anh DAM CHAN XUONG DAT manh me + vong bang tai ban chan + phong song bang chay doc mat dat!
+        data.setCapsuleAnimTicks(12);
         BlockPos g = findGround(sl, player.blockPosition());
+        Vec3 footPos = new Vec3(player.getX(), g.getY() + 1.0, player.getZ());
         Vec3 start = new Vec3(player.getX() + horiz.x * 1.8, g.getY() + 1.0, player.getZ() + horiz.z * 1.8);
         HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_FROST_WAVE, start, horiz, 1.45, 2.2F, 12.5F, 20);
 
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, footPos.x, footPos.y + 0.08, footPos.z, 5.2F, 14, player.getYRot()), sl, footPos, 80.0);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, footPos.x, footPos.y, footPos.z, 1.15F, 8), sl, footPos, 64.0);
+        sl.sendParticles(ParticleTypes.SNOWFLAKE, footPos.x, footPos.y + 0.25, footPos.z, 22, 1.4, 0.25, 1.4, 0.08);
+
         addAbsoluteZero(player, 10.0F);
+        sl.playSound(null, footPos.x, footPos.y, footPos.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.5F, 0.56F);
         sl.playSound(null, start.x, start.y, start.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.9F, 0.68F);
         sl.playSound(null, start.x, start.y, start.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6F, 0.85F);
     }
@@ -742,22 +749,38 @@ public final class HieSkillManager {
         ServerLevel sl = player.serverLevel();
         Vec3 center = new Vec3(data.getIceAgeX(), data.getIceAgeY(), data.getIceAgeZ());
 
-        // --- PHA 1: GONG LANH DIA 1.8s (I-FRAME 100%) ---
+        // --- PHA 1: BAY LEN CAO (+6.5b) -> THI TRIEN LANH DIA TU TREN CAO (tick 26) -> HA XUONG DAT (tick 42) ---
         int castT = data.getIceAgeCastTicks();
         if (castT > 0) {
             castT++;
             data.setIceAgeCastTicks(castT);
-            player.setDeltaMovement(Vec3.ZERO);
-            player.teleportTo(center.x, center.y, center.z);
+            player.fallDistance = 0;
+            data.setFallImmuneTicks(90);
 
-            if (castT % 6 == 0) {
-                float f = castT / (float) ICE_AGE_CAST_DURATION;
-                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.9F + f * 1.4F, 9), sl, center, 112.0);
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 1.4, center.z, 36, 4.0, 2.0, 4.0, 0.08);
+            double curLift;
+            if (castT <= 16) {
+                // Bay vot len cao +6.5 block muot ma
+                double p = castT / 16.0;
+                curLift = Math.sin(p * (Math.PI * 0.5)) * 6.5;
+            } else if (castT <= 28) {
+                // Lo lung uy nghiem tren cao (+6.5b) va phong song dong bang xuong toan dau truong!
+                curLift = 6.5 + Math.sin((castT - 16) * 0.35) * 0.22;
+            } else {
+                // Ha xuong mat dat muot ma (+6.5b -> 0.0b)
+                double p = Math.min(1.0, (castT - 28) / (double) (ICE_AGE_CAST_DURATION - 28));
+                curLift = Math.max(0.0, (1.0 - p * p) * 6.5);
+            }
+            player.setDeltaMovement(Vec3.ZERO);
+            player.teleportTo(center.x, center.y + curLift, center.z);
+
+            if (castT % 5 == 0) {
+                float f = Math.min(1.0F, castT / 26.0F);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 0.85F + f * 1.25F, 8), sl, center, 112.0);
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + curLift + 0.8, center.z, 32, 3.5, 2.0, 3.5, 0.08);
             }
 
-            if (castT >= ICE_AGE_CAST_DURATION) {
-                data.setIceAgeCastTicks(0);
+            // TAI TICK 26 (Tren dinh +6.5b): THI TRIEN TOAN BO LANH DIA KY BANG HA 36 BLOCK!
+            if (castT == 26) {
                 data.setIceAgeDomainTicks(1); // Bat dau 12 giay Lanh Dia Ky Bang Ha 36 block!
 
                 GlacialTerrainFreezer.freezeArea(sl, center, ICE_AGE_RADIUS, true);
@@ -804,6 +827,15 @@ public final class HieSkillManager {
                     applyHieDamage(sl, player, e, 16.0F, true, false);
                     HiePrisonEntity.encase(sl, player, e, 65);
                 }
+                HieCapabilityEvents.syncToAll(player);
+            }
+            if (castT >= ICE_AGE_CAST_DURATION) {
+                // Ha canh em xuong mat dat trung tam!
+                player.setDeltaMovement(Vec3.ZERO);
+                player.teleportTo(center.x, center.y, center.z);
+                data.setIceAgeCastTicks(0);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, center.x, center.y + 0.08, center.z, 6.5F, 14, player.getYRot()), sl, center, 80.0);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.4F, 0.85F);
                 HieCapabilityEvents.syncToAll(player);
             }
             return;
@@ -1127,6 +1159,7 @@ public final class HieSkillManager {
             if (data.getGlideJumpCd() > 0) { data.setGlideJumpCd(data.getGlideJumpCd() - 1); }
             if (data.getFallImmuneTicks() > 0) { data.setFallImmuneTicks(data.getFallImmuneTicks() - 1); }
             if (data.getM1AnimTicks() > 0) { data.setM1AnimTicks(data.getM1AnimTicks() - 1); dirty = true; }
+            if (data.getCapsuleAnimTicks() > 0) { data.setCapsuleAnimTicks(data.getCapsuleAnimTicks() - 1); dirty = true; }
             if (data.getM1ResetTicks() > 0) {
                 data.setM1ResetTicks(data.getM1ResetTicks() - 1);
                 if (data.getM1ResetTicks() == 0) { data.setM1Combo(0); dirty = true; }

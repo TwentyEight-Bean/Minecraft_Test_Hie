@@ -32,6 +32,9 @@ public interface IHieData {
     int getPartisanVolleyMax(); void setPartisanVolleyMax(int m);
     int getPartisanVolleyTimer(); void setPartisanVolleyTimer(int t);
 
+    // [C] Ice Time Capsule stomp animation
+    int getCapsuleAnimTicks(); void setCapsuleAnimTicks(int t);
+
     // [X] Pheasant Beak
     int getPheasantTicks(); void setPheasantTicks(int t);
 

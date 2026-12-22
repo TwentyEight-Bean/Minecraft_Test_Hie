@@ -1,20 +1,19 @@
-# Yonko Devil Fruits v5.2.0 — Visual Polish & Epic Fight 20.14.17 Diagnostics (Magu · Gura · Hie — Forge 1.20.1)
+# Yonko Devil Fruits v5.3.0 — Precision Polish & Epic Fight 20.14.17 Overhaul (Forge 1.20.1)
 
-Bản nâng cấp **v5.2.0** khắc phục dứt điểm lỗi trắng màn hình ở hiệu ứng Âm Bản, làm lại sóng chấn động Gura 3D, nâng cấp núi lửa/nham thạch Punk Hazard `[R]` cho Magu, dựng lại Quả Cầu Băng 5 giai đoạn / 6 lớp chuẩn tham khảo cho Hie, và bổ sung đầy đủ SLF4J diagnostics + tương thích `AssetAccessor<StaticAnimation>` / `StaticAnimation` cho **Epic Fight 20.14.17**.
+Bản nâng cấp chất lượng cao **v5.3.0** (Magu Magu · Gura Gura · Hie Hie trên **Minecraft Forge 1.20.1, Forge 47.3.0, Java 17, Official Mojang Mappings**).
 
-## Những nâng cấp & sửa lỗi chính ở v5.2.0
-1. **Sửa dứt điểm lỗi trắng xóa màn hình của hiệu ứng Âm Bản (`0.2s`):**
-   - Sửa lỗi `negativeFrameTicks` chưa được giảm trong `MaguClientVfxState.tick()` + thêm chốt an toàn wall-clock `200ms` (`negativeFrameEndMs`) nên tuyệt đối không bao giờ bị kẹt.
-   - Đổi sang vẽ trực tiếp bằng `Tesselator` + `BufferBuilder` + `RenderSystem.blendFuncSeparate(ONE_MINUS_DST_COLOR, ZERO, ZERO, ONE)` (không dùng `gg.fill` vì `RenderType.gui()` tự ghi đè blendFunc thành khối trắng đặc).
-2. **Làm lại hiệu ứng Sóng Xung Kích Trái Gura (`renderLayeredQuakeExplosion`):**
-   - Bỏ hẳn các tấm sticker xoay phẳng giả tạo; thay bằng **Vòm Áp Suất Chấn Động Bán Cầu 3D (`renderSeismicPressureDome`)** + **2 vòng chân không đồng tâm 3D** + **20 mảnh lăng kính pha lê 3D có bề dày thật** + bụi áp suất dịu.
-3. **Nâng cấp đồ họa Ultimate `[R]` Punk Hazard của Trái Magu:**
-   - **8 Ngọn Núi Lửa 3D (`baseR=4.2, height=11.5`)** 3 tầng đá Bazan-Obsidian đặc khối + 8 dòng sông dung nham chảy dọc sườn + đài phun nham thạch và 3 tầng mây tro núi lửa cuộn trên miệng núi.
-   - Cột dung nham (`renderVolcanicPillar`) có lõi đặc nóng chảy + 4 dải vỏ bazan xoắn ốc + tán tro đen; Pha hút (`renderDomainPullVortex`) thêm 3 vòng xoáy dung nham + 20 khối bazan/magma hút xoáy + 14 tia Haki 2-Pass.
-4. **Làm lại Quả Cầu Băng `[V]` của Trái Hie (5 Giai Đoạn · 6 Lớp chuẩn tham khảo):**
-   - Sinh mới texture **`ice_sphere_facet.png` (256×256)** mặt cắt pha lê sắc cạnh trong suốt có viền sáng trắng.
-   - 6 lớp thật: Lõi năng lượng sao băng chiếu xuyên từ bên trong → Mạng ánh sáng nội xoay → Lớp vỏ băng pha lê đa giác trong suốt (`entityTranslucent`) → 14 khối gai băng nhọn & 16 mảnh pha lê bay quỹ đạo → 3 vòng xoáy năng lượng đa trục → Sương tuyết & bông tuyết nền dưới chân.
-5. **Nâng cấp `EpicFightCompat.java` cho Epic Fight 20.14.17:**
-   - Thay toàn bộ `catch (Throwable ignored)` bằng `LOGGER.warn("[YonkoFruits][EpicFight] ...", t)`.
-   - In rõ bảng tóm tắt lúc `init()` (`loaded`, `playerPatchFound`, `ANIM_CACHE.size()`, kiểu phần tử mẫu, và chữ ký chính xác của cả `playAnimation(AssetAccessor, float)` lẫn `playAnimation(StaticAnimation, float)`).
-   - Tự động gọi `AssetAccessor.get()` nếu runtime chỉ có overload `StaticAnimation`, hỗ trợ quét trễ nếu `Animations` load sau `FMLClientSetupEvent`, và log 1 dòng cảnh báo có rate-limit `5s` khi thiếu animation hoặc gọi lỗi.
+## Tổng hợp các sửa lỗi & nâng cấp trọng tâm ở v5.3.0
+1. **Sửa dứt điểm lỗi núi lửa rỗng ruột (Magu Skill 6 Punk Hazard) & compile fix `MaguProceduralMeshes:733`:**
+   - Đảo toàn bộ winding order của `renderRuggedVolcanoTier`, `renderScrollingCylinderY` và `renderTexturedPyramidSpike` về **Outward CCW chuẩn OpenGL**, bổ sung `LightTexture.FULL_BRIGHT`, chuyển núi lửa sang `entityCutoutNoCull` và thêm **nắp hồ dung nham sôi (`renderSolidCalderaDisc`)** bịt kín miệng núi — 100% đặc ruột từ mọi góc nhìn.
+2. **Tạo mới 100% Quả Cầu Băng Hie Skill 5 (`[V]` Geodesic Glacial Core):**
+   - Xóa hoàn toàn quả cầu cũ; dựng mới từ đầu bằng khối **Geodesic Icosahedron 80 mặt tam giác pha lê đều** (`entitySolid` + texture 256×256 `ice_sphere_facet.png` tự phát sáng nổi khối sâu) + **12 lưỡi tinh thể hàn chặt vào 12 đỉnh khối xoay đồng nhất** — **0% nhấp nháy, 0% mờ nhạt, 0% chắp vá**, kèm 2 vòng gió băng tách biệt và 14 mảnh quỹ đạo.
+3. **Hiệu ứng Anime Sakuga Impact Frame `0.5s` (`500ms`) + Bay Lên Thi Triển Hie Skill 6 (`[R]` ICE AGE) + Dậm Chân Hie Skill 3 (`[C]`):**
+   - Khi Mũi Khoan Băng `[R]` hoặc Gura `[R]` chạm đất: kích hoạt chuỗi **6 nhịp chớp Sakuga Impact trong đúng `0.5` giây** (Âm bản thật → Xám mực tương phản → Âm bản → Xám bạc lực nổ → Âm bản chớp cuối → Tan mượt) kèm **28 tia tốc độ manga** quanh viền màn hình (hard-cap `500ms` theo đồng hồ thực).
+   - Hie `[R]` bay mượt lên `+6.5` block → giang tay thi triển Lãnh Địa từ trên cao → hạ cánh êm xuống đất.
+   - Hie `[C]` bổ sung hoạt ảnh **dậm chân phải mạnh xuống đất** (`capsuleAnimTicks`), âm thanh dậm nặng và vòng băng ngay dưới gót chân.
+4. **Nâng cấp lớn cho Trái Gura (`[V]` Twin Tsunamis & `[R]` Shima Yurashi + giữ `getCdBisento` trong `IGuraData`):**
+   - **`[V]` Twin Tsunamis:** Khi đấm không khí 2 bên, cả 2 bên **nổ lớn (`FX_QUAKE_EXPLOSION`), nứt rãnh địa hình 16 block + hố chấn động + 16 block bay + phóng 2 sóng cánh quạt Kaishin-Plus** rồi mới tràn 2 bức tường sóng thần vào va chạm!
+   - **`[R]` Shima Yurashi:** Dựng **12 Phiến Đá Địa Tầng khổng lồ đặc khối (`TectonicSlabEntity`)** xé khỏi mặt đất quanh 22 block + 2 tấm kính khổng lồ hai bên + xuyên vỡ 3 tầng kính khi lao xuống + **0.5s Sakuga Impact Strobe** + hố thiên thạch `R=24, D=14` + **48 khối Block thật bay lên trời**.
+5. **Sửa triệt để `EpicFightCompat.java` cho Epic Fight 20.14.17:**
+   - Tách riêng từng `try/catch` cho `EpicFightCapabilities`, `PlayerPatch`, battle-mode (`isEpicFightMode()` / `isBattleMode()` / `getPlayerMode()`), `getAnimator()`, `AssetAccessor`/`AnimationAccessor`, `Animations` và `playAnimation`.
+   - Khớp trực tiếp `AnimationManager$AnimationAccessorImpl` với `Animator.playAnimation(..., float)` trên `Animator`/`ClientAnimator` + log SLF4J chi tiết không nuốt lỗi.

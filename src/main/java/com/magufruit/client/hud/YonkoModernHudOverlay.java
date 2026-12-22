@@ -60,28 +60,48 @@ public final class YonkoModernHudOverlay {
     };
 
     public static final IGuiOverlay HUD_IMPACT_FRAME = (gui, gg, pt, w, h) -> {
-        // 1) Hieu ung MAU AM BANG THAT (True Inverted Screen Color) dung 0.2s (200ms) — ve truc tiep bang Tesselator de RenderType.gui() KHONG ghi de blendFunc thanh trang xoa!
-        if (MaguClientVfxState.isNegativeFrameActive()) {
+        // 1) 0.50-SECOND ANIME SAKUGA IMPACT FRAME STROBE (Am ban -> Xam muc -> Am ban -> Bac xam -> Am ban -> Tan!)
+        //    Kem 32 tia toc do manga tu vien man hinh (Hard-capped wall-clock 500ms -> KHONG BAO GIO ket man hinh!)
+        long sakugaMs = MaguClientVfxState.getSakugaElapsedMs();
+        if (sakugaMs >= 0L) {
             gg.flush();
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.enableBlend();
-            // RGB = 1.0 - DST_COLOR (dao mau am ban that), Alpha = DST_ALPHA (giu nguyen framebuffer alpha!)
-            RenderSystem.blendFuncSeparate(
-                    GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
-                    GlStateManager.DestFactor.ZERO,
-                    GlStateManager.SourceFactor.ZERO,
-                    GlStateManager.DestFactor.ONE
-            );
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             Matrix4f mat = gg.pose().last().pose();
-            BufferBuilder buf = Tesselator.getInstance().getBuilder();
-            buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            buf.vertex(mat, 0.0F, (float) h, 0.0F).color(235, 245, 255, 255).endVertex();
-            buf.vertex(mat, (float) w, (float) h, 0.0F).color(235, 245, 255, 255).endVertex();
-            buf.vertex(mat, (float) w, 0.0F, 0.0F).color(235, 245, 255, 255).endVertex();
-            buf.vertex(mat, 0.0F, 0.0F, 0.0F).color(235, 245, 255, 255).endVertex();
-            BufferUploader.drawWithShader(buf.end());
+
+            boolean doInvert = (sakugaMs < 75L) || (sakugaMs >= 155L && sakugaMs < 235L) || (sakugaMs >= 325L && sakugaMs < 405L);
+            if (doInvert) {
+                // True Framebuffer Color Inversion (RGB = 1 - DST_COLOR, giu nguyen Alpha!)
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+                        GlStateManager.DestFactor.ZERO,
+                        GlStateManager.SourceFactor.ZERO,
+                        GlStateManager.DestFactor.ONE
+                );
+                drawFullscreenQuad(mat, w, h, 245, 250, 255, 255);
+                RenderSystem.defaultBlendFunc();
+                // Tia manga sac den / trang bao quanh vien man hinh!
+                drawAnimeRadialSpeedLines(mat, w, h, (int) (sakugaMs / 40L), 10, 14, 24, 210);
+            } else if (sakugaMs < 155L) {
+                // Beat 2: Xam-den tuong phan kieu One Piece / JJK Impact Frame
+                RenderSystem.defaultBlendFunc();
+                drawFullscreenQuad(mat, w, h, 14, 18, 28, 196);
+                drawAnimeRadialSpeedLines(mat, w, h, 17, 235, 248, 255, 220);
+            } else if (sakugaMs < 325L) {
+                // Beat 4: Xam bac lanh (Anime Explosion Silver-Gray Flash!)
+                RenderSystem.defaultBlendFunc();
+                drawFullscreenQuad(mat, w, h, 138, 152, 172, 165);
+                drawAnimeRadialSpeedLines(mat, w, h, 29, 8, 12, 20, 215);
+            } else {
+                // Beat 6 (405..500ms): Tan dan muot ve mau binh thuong
+                RenderSystem.defaultBlendFunc();
+                float fade = Mth.clamp(1.0F - (sakugaMs - 405L) / 95.0F, 0.0F, 1.0F);
+                drawFullscreenQuad(mat, w, h, 20, 28, 42, (int) (fade * 120.0F));
+                drawAnimeRadialSpeedLines(mat, w, h, 41, 225, 245, 255, (int) (fade * 145.0F));
+            }
+
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
@@ -316,5 +336,48 @@ public final class YonkoModernHudOverlay {
             case 2 -> g != null ? (g.getActiveFractureCount() / 5.0F) : 0.0F;
             default -> h != null ? (h.getAbsoluteZero() / 100.0F) : 0.0F;
         };
+    }
+
+    private static void drawFullscreenQuad(Matrix4f mat, int w, int h, int r, int g, int b, int a) {
+        BufferBuilder buf = Tesselator.getInstance().getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buf.vertex(mat, 0.0F, (float) h, 0.0F).color(r, g, b, a).endVertex();
+        buf.vertex(mat, (float) w, (float) h, 0.0F).color(r, g, b, a).endVertex();
+        buf.vertex(mat, (float) w, 0.0F, 0.0F).color(r, g, b, a).endVertex();
+        buf.vertex(mat, 0.0F, 0.0F, 0.0F).color(r, g, b, a).endVertex();
+        BufferUploader.drawWithShader(buf.end());
+    }
+
+    /** Ve 28 tia tap trung manga (Anime Sakuga Radial Speed-Lines) chay tu vien vao giua man hinh! */
+    private static void drawAnimeRadialSpeedLines(Matrix4f mat, int w, int h, int seed, int r, int g, int b, int a) {
+        if (a <= 4) return;
+        float cx = w * 0.5F, cy = h * 0.5F;
+        float outerR = Mth.sqrt(cx * cx + cy * cy) * 1.08F;
+        int count = 28;
+        BufferBuilder buf = Tesselator.getInstance().getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < count; i++) {
+            float ang = (float) (2.0 * Math.PI * i / count) + (seed * 0.19F);
+            float innerFrac = 0.44F + ((i * 37 + seed * 13) % 10) * 0.032F;
+            float innerR = outerR * innerFrac;
+            float halfW = (i % 3 == 0 ? 5.5F : 2.8F);
+            float cos = Mth.cos(ang), sin = Mth.sin(ang);
+            float px = -sin, py = cos;
+
+            float ox0 = cx + cos * outerR - px * halfW;
+            float oy0 = cy + sin * outerR - py * halfW;
+            float ox1 = cx + cos * outerR + px * halfW;
+            float oy1 = cy + sin * outerR + py * halfW;
+            float ix0 = cx + cos * innerR + px * 0.4F;
+            float iy0 = cy + sin * innerR + py * 0.4F;
+            float ix1 = cx + cos * innerR - px * 0.4F;
+            float iy1 = cy + sin * innerR - py * 0.4F;
+
+            buf.vertex(mat, ox0, oy0, 0.0F).color(r, g, b, a).endVertex();
+            buf.vertex(mat, ox1, oy1, 0.0F).color(r, g, b, a).endVertex();
+            buf.vertex(mat, ix0, iy0, 0.0F).color(r, g, b, 0).endVertex();
+            buf.vertex(mat, ix1, iy1, 0.0F).color(r, g, b, 0).endVertex();
+        }
+        BufferUploader.drawWithShader(buf.end());
     }
 }

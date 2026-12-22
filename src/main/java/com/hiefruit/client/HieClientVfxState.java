@@ -61,7 +61,7 @@ public final class HieClientVfxState {
                 MaguClientVfxState.triggerShake(3.6F * falloff, 28);
                 if (dist < 96.0) {
                     // 0.2 giay (4 ticks) hieu ung MAU AM BANG (True Inverted Screen Color)!
-                    MaguClientVfxState.triggerNegativeFrame(200L);
+                    MaguClientVfxState.triggerSakugaImpact(500L);
                 }
                 ACTIVE_BURSTS.add(new HieBurst(m.effectType, pos, m.scale, m.durationTicks, m.yaw));
             }

@@ -34,7 +34,8 @@ public final class MaguClientVfxState {
 
     public static int impactFrameTicks = 0;
     public static int negativeFrameTicks = 0;
-    public static long negativeFrameEndMs = 0L; // Wall-clock hard cap 200ms (0.2s) -> KHONG BAO GIO bi ket!
+    public static long sakugaStartMs = 0L;
+    public static long sakugaEndMs = 0L; // 500ms (0.5s) Anime Sakuga Strobe Impact Frame!
 
     public static float volcanicSkyStrength = 0.0F;
     public static int volcanicSkyTicks = 0;
@@ -163,20 +164,24 @@ public final class MaguClientVfxState {
         dockSpringVel += combatMode ? 0.34F : -0.26F;
     }
 
-    public static void triggerNegativeFrame(long durationMs) {
-        long clamped = Math.max(80L, Math.min(220L, durationMs));
+    public static void triggerSakugaImpact(long durationMs) {
+        long clamped = Math.max(150L, Math.min(600L, durationMs));
+        long now = System.currentTimeMillis();
+        sakugaStartMs = now;
+        sakugaEndMs = now + clamped;
         negativeFrameTicks = Math.max(1, (int) Math.ceil(clamped / 50.0));
-        negativeFrameEndMs = System.currentTimeMillis() + clamped;
     }
 
-    public static boolean isNegativeFrameActive() {
-        if (negativeFrameTicks <= 0) return false;
-        if (System.currentTimeMillis() >= negativeFrameEndMs) {
+    public static long getSakugaElapsedMs() {
+        if (sakugaEndMs <= 0L) return -1L;
+        long now = System.currentTimeMillis();
+        if (now >= sakugaEndMs) {
+            sakugaStartMs = 0L;
+            sakugaEndMs = 0L;
             negativeFrameTicks = 0;
-            negativeFrameEndMs = 0L;
-            return false;
+            return -1L;
         }
-        return true;
+        return Math.max(0L, now - sakugaStartMs);
     }
 
     public static void clearAll() {
@@ -270,7 +275,8 @@ public final class MaguClientVfxState {
             negativeFrameTicks--;
             if (negativeFrameTicks <= 0 || System.currentTimeMillis() >= negativeFrameEndMs) {
                 negativeFrameTicks = 0;
-                negativeFrameEndMs = 0L;
+                sakugaStartMs = 0L;
+        sakugaEndMs = 0L;
             }
         }
         if (volcanicSkyTicks > 0) {

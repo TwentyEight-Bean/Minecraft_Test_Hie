@@ -24,6 +24,7 @@ public final class HieClientPacketHandler {
             d.setChargingZ(m.chargingZ); d.setPartisanOvercharged(m.partisanOvercharged);
             d.setZChargeTicks(m.zChargeTicks);
             d.setPartisanVolleyLeft(m.partisanVolleyLeft); d.setPartisanVolleyMax(m.partisanVolleyMax);
+            d.setCapsuleAnimTicks(m.capsuleAnimTicks);
             d.setPheasantTicks(m.pheasantTicks);
             d.setGlovePhase(m.glovePhase); d.setGloveTicks(m.gloveTicks);
             d.setMeteorPhase(m.meteorPhase); d.setMeteorTicks(m.meteorTicks);
