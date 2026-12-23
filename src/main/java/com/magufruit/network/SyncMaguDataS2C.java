@@ -18,7 +18,7 @@ public class SyncMaguDataS2C {
     public final float coreHeat;
     public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdReflex;
     public final int m1Combo, chargingSkill, chargeTicks;
-    public final int houndPhase, houndTicks, houndTargetId;
+    public final int houndPhase, houndTicks, houndTargetId, houndTapAnimTicks;
     public final int meigoPhase, meigoTicks, meigoTargetId;
     public final int eruptionTicks;
     public final int stormTicks;
@@ -43,6 +43,7 @@ public class SyncMaguDataS2C {
         this.houndPhase = d.getHoundPhase();
         this.houndTicks = d.getHoundTicks();
         this.houndTargetId = d.getHoundTargetId();
+        this.houndTapAnimTicks = d.getHoundTapAnimTicks();
         this.meigoPhase = d.getMeigoPhase();
         this.meigoTicks = d.getMeigoTicks();
         this.meigoTargetId = d.getMeigoTargetId();

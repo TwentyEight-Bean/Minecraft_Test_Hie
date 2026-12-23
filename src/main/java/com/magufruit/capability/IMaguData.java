@@ -47,6 +47,7 @@ public interface IMaguData {
     // [C] Inugami Guren Hold (Lao & Ngoam keo le)
     int getHoundPhase(); void setHoundPhase(int p);
     int getHoundTicks(); void setHoundTicks(int t);
+    int getHoundTapAnimTicks(); void setHoundTapAnimTicks(int t);
     int getHoundTargetId(); void setHoundTargetId(int id);
 
     // [G] Meigo: Hell Hound (Conqueror's Haki)

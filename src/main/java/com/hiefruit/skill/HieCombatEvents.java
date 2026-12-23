@@ -6,6 +6,9 @@ import com.hiefruit.capability.IHieData;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.network.MaguDamageNumberS2C;
 import com.hiefruit.network.HieEffectS2C;
+import com.hiefruit.registry.HieItems;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import com.magufruit.network.MaguNetwork;
 import com.magufruit.network.QuickFruitActionC2S;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,6 +38,33 @@ public final class HieCombatEvents {
     private static final Map<UUID, Boolean> NEXT_HIT_SHATTER = new ConcurrentHashMap<>();
 
     private HieCombatEvents() {}
+
+    /** Xoa sach moi Ice Saber trong tui do (khi chet, doi trai, hoac uong Xo Sua). */
+    public static void purgeIceSaberFromInventory(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(HieItems.ICE_SABER.get())) {
+                player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemToss(ItemTossEvent event) {
+        if (event.getEntity().getItem().is(HieItems.ICE_SABER.get())) {
+            event.setCanceled(true);
+            if (event.getPlayer() instanceof ServerPlayer sp) {
+                ServerLevel sl = sp.serverLevel();
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, sp.getX(), sp.getY() + 1.1, sp.getZ(), 18, 0.4, 0.4, 0.4, 0.05);
+                sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 1.38F);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDrops(LivingDropsEvent event) {
+        // Khi nguoi choi chet: Ice Saber la nang luc skill nen tu tan bien, KHONG rot ra dat!
+        event.getDrops().removeIf(itemEntity -> itemEntity.getItem().is(HieItems.ICE_SABER.get()));
+    }
 
     public static void markNextHitShatter(UUID targetId, boolean isShatter) {
         if (isShatter) NEXT_HIT_SHATTER.put(targetId, true);

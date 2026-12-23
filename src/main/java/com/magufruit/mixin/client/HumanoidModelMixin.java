@@ -128,24 +128,43 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [C] Inugami Guren (Skill 3): Gong tai cho -> Thoc thang canh tay hoa Dau Cho Soi!
+            // [C] Inugami Guren (Skill 3): Gong tai cho -> Tap Thoc Manh (14t) hoac Hold 3 Pha Lao Ngoam!
             if (data.getChargingSkill() == IMaguData.CHARGE_C) {
-                float tr = Mth.sin(ageInTicks * 2.5F) * 0.06F;
-                this.body.xRot = 0.16F; this.body.yRot = 0.36F;
-                this.rightArm.xRot = 0.42F + tr; this.rightArm.zRot = 0.45F;
-                this.leftArm.xRot  = -1.35F;     this.leftArm.yRot  = 0.35F;
+                float tr = Mth.sin(ageInTicks * 2.8F) * 0.08F;
+                this.body.xRot = 0.22F; this.body.yRot = 0.46F;
+                this.rightArm.xRot = 0.58F + tr; this.rightArm.zRot = 0.52F;
+                this.leftArm.xRot  = -1.45F;     this.leftArm.yRot  = 0.40F;
+                this.rightLeg.xRot = 0.30F;      this.leftLeg.xRot  = -0.28F;
+                return;
+            }
+            if (data.getHoundTapAnimTicks() > 0) {
+                int ht = data.getHoundTapAnimTicks();
+                float thrust = ht >= 10 ? Mth.clamp((14 - ht) / 4.0F, 0.0F, 1.0F) : (ht > 4 ? 1.0F : ht / 4.0F);
+                this.body.xRot = 0.34F * thrust;
+                this.body.yRot = -0.52F * thrust;
+                this.rightArm.xRot = Mth.lerp(thrust, 0.45F, -1.72F);
+                this.rightArm.yRot = -0.20F * thrust;
+                this.leftArm.xRot  = 0.65F * thrust;
+                this.leftArm.zRot  = -0.45F * thrust;
+                this.rightLeg.xRot = -0.45F * thrust;
+                this.leftLeg.xRot  = 0.45F * thrust;
                 return;
             }
             if (data.getHoundPhase() > 0) {
-                float tr = Mth.sin(ageInTicks * 2.2F) * 0.05F;
-                this.body.xRot = 0.28F; this.body.yRot = -0.32F;
-                this.rightArm.xRot = -1.62F + tr; this.rightArm.yRot = -0.12F;
-                this.leftArm.xRot  = 0.48F;       this.leftArm.zRot  = -0.35F;
-                this.rightLeg.xRot = -0.38F;      this.leftLeg.xRot  = 0.42F;
+                int hp = data.getHoundPhase();
+                float tr = Mth.sin(ageInTicks * 2.6F) * 0.08F;
+                this.body.xRot = hp == 3 ? 0.42F : 0.32F;
+                this.body.yRot = hp == 2 ? (-0.42F + tr) : -0.48F;
+                this.rightArm.xRot = (hp == 3 ? -2.05F : -1.72F) + tr;
+                this.rightArm.yRot = -0.18F;
+                this.leftArm.xRot  = 0.58F;
+                this.leftArm.zRot  = -0.42F;
+                this.rightLeg.xRot = -0.45F;
+                this.leftLeg.xRot  = 0.48F;
                 return;
             }
 
-            // [G] Meigo (Skill 4): Pha 1 keo sau vai -> Pha 2 lao dam thoc -> Pha 3 chem hat len!
+            // [G] Meigo (Skill 4)
             if (data.getMeigoPhase() == 1) {
                 this.body.yRot = 0.42F;
                 this.rightArm.xRot = 0.68F;  this.rightArm.zRot = 0.42F;
@@ -163,15 +182,20 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             }
 
-            // [V] Ryusei Kazan (Skill 5): Dam lien hoan 2 nam dam dung nham len bau troi!
-            if (data.getStormTicks() > 0 && data.getStormTicks() <= 32) {
-                float alt = Mth.sin(ageInTicks * 1.45F);
-                this.rightArm.xRot = -2.75F + alt * 0.48F;
-                this.leftArm.xRot  = -2.75F - alt * 0.48F;
-                this.rightArm.zRot = 0.22F;
-                this.leftArm.zRot  = -0.22F;
-                this.head.xRot = -0.42F;
-                this.body.xRot = -0.14F;
+            // [V] Ryusei Kazan (Skill 5): DAM LIEN HOAN 2 NAM DAM THANG LEN TROI CUC MANH!
+            if (data.getStormTicks() > 0 && data.getStormTicks() <= 28) {
+                float cycle = Mth.sin(ageInTicks * 1.85F);
+                float rPunch = Math.max(0.0F, cycle);
+                float lPunch = Math.max(0.0F, -cycle);
+                this.rightArm.xRot = Mth.lerp(rPunch, -1.45F, -3.12F);
+                this.leftArm.xRot  = Mth.lerp(lPunch, -1.45F, -3.12F);
+                this.rightArm.zRot = 0.28F - rPunch * 0.18F;
+                this.leftArm.zRot  = -0.28F + lPunch * 0.18F;
+                this.body.yRot = cycle * 0.34F;
+                this.body.xRot = -0.22F;
+                this.head.xRot = -0.50F;
+                this.rightLeg.zRot = 0.24F;
+                this.leftLeg.zRot  = -0.24F;
                 return;
             }
 
@@ -537,16 +561,24 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 return;
             } else if (h.getMeteorPhase() == 2) {
                 int mt = h.getMeteorTicks();
-                if (mt < 34) {
-                    float vib = mt >= 12 ? Mth.sin(ageInTicks * 2.8F) * 0.07F : 0.0F;
+                float cr = h.getMeteorChargeRatio();
+                boolean full = com.hiefruit.skill.HieSkillManager.isMeteorFullCharge(cr);
+                int throwTick = com.hiefruit.skill.HieSkillManager.getMeteorThrowTick(cr);
+                if (mt < throwTick) {
+                    boolean hovering = full && mt >= com.hiefruit.skill.HieSkillManager.METEOR_HOVER_START;
+                    float vib = hovering ? Mth.sin(ageInTicks * 3.4F) * 0.09F : 0.0F;
                     this.rightArm.xRot = -2.95F + vib; this.leftArm.xRot = -2.95F - vib;
-                    this.rightArm.zRot = 0.25F; this.leftArm.zRot = -0.25F;
-                    this.rightLeg.xRot = -0.42F; this.leftLeg.xRot = 0.32F;
+                    this.rightArm.zRot = hovering ? 0.14F : 0.34F;
+                    this.leftArm.zRot  = hovering ? -0.14F : -0.34F;
+                    this.rightLeg.xRot = -0.45F; this.leftLeg.xRot = 0.35F;
+                    this.head.xRot = hovering ? 0.18F : -0.25F;
                 } else {
-                    float p = Mth.clamp((mt - 33) / 6.0F, 0.0F, 1.0F);
-                    this.rightArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
-                    this.leftArm.xRot = Mth.lerp(p, -2.85F, -0.55F);
-                    this.body.xRot = 0.38F * p;
+                    float p = Mth.clamp((mt - throwTick + 1) / 3.5F, 0.0F, 1.0F);
+                    float snap = 1.0F - (1.0F - p) * (1.0F - p);
+                    this.rightArm.xRot = Mth.lerp(snap, -2.95F, -0.45F);
+                    this.leftArm.xRot  = Mth.lerp(snap, -2.95F, -0.45F);
+                    this.body.xRot = 0.44F * snap;
+                    this.head.xRot = 0.25F * snap;
                 }
                 return;
             }

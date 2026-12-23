@@ -14,7 +14,7 @@ public class MaguData implements IMaguData {
     private int eruptionTicks;
     private double eruptionStartX, eruptionStartY, eruptionStartZ, eruptionDirX, eruptionDirZ;
 
-    private int houndPhase, houndTicks;
+    private int houndPhase, houndTicks, houndTapAnimTicks;
     private int houndTargetId = -1;
 
     private int meigoPhase, meigoTicks;
@@ -86,6 +86,8 @@ public class MaguData implements IMaguData {
     @Override public void setHoundPhase(int p) { this.houndPhase = p; }
     @Override public int getHoundTicks() { return houndTicks; }
     @Override public void setHoundTicks(int t) { this.houndTicks = Math.max(0, t); }
+    @Override public int getHoundTapAnimTicks() { return houndTapAnimTicks; }
+    @Override public void setHoundTapAnimTicks(int t) { this.houndTapAnimTicks = Math.max(0, t); }
     @Override public int getHoundTargetId() { return houndTargetId; }
     @Override public void setHoundTargetId(int id) { this.houndTargetId = id; }
 
@@ -136,6 +138,7 @@ public class MaguData implements IMaguData {
         houndPhase = 0;
         houndTicks = 0;
         houndTargetId = -1;
+        houndTapAnimTicks = 0;
         meigoPhase = 0;
         meigoTicks = 0;
         meigoTargetId = -1;
@@ -165,6 +168,7 @@ public class MaguData implements IMaguData {
         this.eruptionDirZ = o.getEruptionDirZ();
         this.houndPhase = o.getHoundPhase(); this.houndTicks = o.getHoundTicks();
         this.houndTargetId = o.getHoundTargetId();
+        this.houndTapAnimTicks = o.getHoundTapAnimTicks();
         this.meigoPhase = o.getMeigoPhase(); this.meigoTicks = o.getMeigoTicks();
         this.meigoTargetId = o.getMeigoTargetId();
         this.stormTicks = o.getStormTicks(); this.stormDrops = o.getStormDrops();

@@ -67,6 +67,7 @@ public final class HieCapabilityEvents {
         if (event.getEntity() instanceof ServerPlayer sp) {
             sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                 HieSkillManager.stopGlacialGlide(sp, d, false);
+                com.hiefruit.skill.HieCombatEvents.purgeIceSaberFromInventory(sp);
                 d.resetTransientStates();
                 syncToAll(sp);
             });

@@ -403,7 +403,8 @@ public final class MaguSkillManager {
 
         ServerLevel sl = player.serverLevel();
         if (held < C_HOLD_THRESHOLD) {
-            // TAP: Phong Dau Cho Soi Dung Nham tam xa 24 block
+            // TAP: Phong Dau Cho Soi Dung Nham tam xa 24 block + kich hoat anh dam thoc 0.7s!
+            data.setHoundTapAnimTicks(14);
             Vec3 look = player.getLookAngle().normalize();
             Vec3 origin = player.getEyePosition().add(look.scale(1.5));
             MaguProjectileEntity.spawn(sl, player, MaguProjectileEntity.TYPE_INUGAMI_HOUND,
@@ -1279,6 +1280,7 @@ public final class MaguSkillManager {
             if (data.getCdF() > 0) { data.setCdF(data.getCdF() - 1); dirty = true; }
             if (data.getCdReflex() > 0) { data.setCdReflex(data.getCdReflex() - 1); dirty = true; }
             if (data.getReflexFlashTicks() > 0) { data.setReflexFlashTicks(data.getReflexFlashTicks() - 1); dirty = true; }
+            if (data.getHoundTapAnimTicks() > 0) { data.setHoundTapAnimTicks(data.getHoundTapAnimTicks() - 1); dirty = true; }
 
             if (data.getM1ResetTicks() > 0) {
                 data.setM1ResetTicks(data.getM1ResetTicks() - 1);

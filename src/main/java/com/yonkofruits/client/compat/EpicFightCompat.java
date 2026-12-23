@@ -399,20 +399,29 @@ public final class EpicFightCompat {
             case "MAGU_X_STOMP", "GURA_X_STOMP", "HIE_C_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
             case "HIE_X_CAST" -> playSkillAnimation(player, 0.08F, "HEARTPIERCER", "SPEAR_DASH", "FIST_DASH");
 
-            case "MAGU_C_CHARGE", "GURA_C_CLAMP" -> playSkillAnimation(player, 0.10F, "BIPED_HOLD_GREATSWORD", "FIST_DASH", "SWEEPING_EDGE");
-            case "MAGU_C_BITE" -> playSkillAnimation(player, 0.05F, "FIST_AUTO3", "RUSHING_TEMPO3", "THE_GUILLOTINE");
+            case "MAGU_C_CHARGE", "GURA_C_CLAMP" -> playSkillAnimation(player, 0.08F, "BIPED_CHARGE", "FIST_AUTO2", "BIPED_HOLD_GREATSWORD");
+            case "MAGU_C_TAP", "MAGU_C_LUNGE" -> playSkillAnimation(player, 0.04F, "FIST_DASH", "HEARTPIERCER", "SPEAR_DASH");
+            case "MAGU_C_DRAG" -> playSkillAnimation(player, 0.05F, "RUSHING_TEMPO2", "FIST_AUTO2", "SWEEPING_EDGE");
+            case "MAGU_C_BITE" -> playSkillAnimation(player, 0.04F, "THE_GUILLOTINE", "FIST_AUTO3", "RUSHING_TEMPO3");
 
             case "MAGU_G_WINDUP", "GURA_G_WINDUP", "HIE_G_WINDUP" ->
                     playSkillAnimation(player, 0.10F, "THE_GUILLOTINE", "BIPED_HOLD_TACHI", "FIST_AUTO2");
             case "MAGU_G_STRIKE", "GURA_G_STRIKE", "HIE_G_STRIKE" ->
                     playSkillAnimation(player, 0.04F, "BLADE_RUSH_FINALE", "FIST_DASH", "SWEEPING_EDGE");
 
-            case "MAGU_V_STORM", "GURA_V_WINDUP", "HIE_V_GATHER" ->
-                    playSkillAnimation(player, 0.12F, "BIPED_CAST_SPELL", "BIPED_HOLD_GREATSWORD", "BIPED_JUMP");
+            case "MAGU_V_PUNCH_0" -> playSkillAnimation(player, 0.04F, "FIST_AIR_SLASH", "FIST_AUTO1", "SWORD_AUTO1");
+            case "MAGU_V_PUNCH_1" -> playSkillAnimation(player, 0.04F, "FIST_AUTO2", "RUSHING_TEMPO1", "SWORD_AUTO2");
+            case "MAGU_V_PUNCH_2" -> playSkillAnimation(player, 0.04F, "FIST_AUTO3", "FIST_DASH", "SWORD_AUTO3");
+            case "MAGU_V_PUNCH_3" -> playSkillAnimation(player, 0.04F, "FIST_AIR_SLASH", "RUSHING_TEMPO2", "SWEEPING_EDGE");
+
+            case "GURA_V_WINDUP", "HIE_V_GATHER" ->
+                    playSkillAnimation(player, 0.10F, "BIPED_CHARGE", "BIPED_CAST_SPELL", "BIPED_HOLD_GREATSWORD");
             case "GURA_V_STRIKE" ->
                     playSkillAnimation(player, 0.04F, "SWEEPING_EDGE", "BLADE_RUSH_FINALE", "FIST_DASH");
-            case "HIE_V_THROW" ->
-                    playSkillAnimation(player, 0.06F, "METEOR_SLAM", "THE_GUILLOTINE", "FIST_AIR_SLASH");
+            case "HIE_V_APEX_HOLD" ->
+                    playSkillAnimation(player, 0.06F, "DEMOLITION_LEAP_CHARGING", "BIPED_CHARGE", "BIPED_HOLD_GREATSWORD");
+            case "HIE_V_QUICK_THROW", "HIE_V_POWER_THROW" ->
+                    playSkillAnimation(player, 0.04F, "METEOR_SLAM", "THE_GUILLOTINE", "FIST_AIR_SLASH");
 
             case "MAGU_R_CAST", "GURA_R_LEAP", "HIE_R_CAST" ->
                     playSkillAnimation(player, 0.10F, "BIPED_CAST_SPELL", "DEMOLITION_LEAP_CHARGING", "BIPED_KNEEL");
@@ -433,11 +442,14 @@ public final class EpicFightCompat {
             if (m.getDomainCastTicks() > 0) return "MAGU_R_CAST";
             if (m.getMeigoPhase() == 2) return "MAGU_G_STRIKE";
             if (m.getMeigoPhase() == 1) return "MAGU_G_WINDUP";
-            if (m.getHoundPhase() >= 2) return "MAGU_C_BITE";
+            if (m.getHoundPhase() == 3) return "MAGU_C_BITE";
+            if (m.getHoundPhase() == 2) return "MAGU_C_DRAG";
+            if (m.getHoundPhase() == 1) return "MAGU_C_LUNGE";
+            if (m.getHoundTapAnimTicks() >= 9) return "MAGU_C_TAP";
             if (m.getChargingSkill() == IMaguData.CHARGE_C) return "MAGU_C_CHARGE";
             if (m.getChargingSkill() == IMaguData.CHARGE_Z) return "MAGU_Z_CHARGE";
             if (m.getEruptionTicks() >= 6 && m.getEruptionTicks() <= 12) return "MAGU_X_STOMP";
-            if (m.getStormTicks() > 0 && m.getStormTicks() <= 24) return "MAGU_V_STORM";
+            if (m.getStormTicks() > 0 && m.getStormTicks() <= 24) return "MAGU_V_PUNCH_" + (((m.getStormTicks() - 1) / 6) % 4);
             if (m.isSurgeActive()) return "MAGU_F_SURGE";
             if (m.getCdM1() >= 7) return "MAGU_M1_" + (1 + (m.getM1Combo() % 3));
         }
@@ -466,7 +478,14 @@ public final class EpicFightCompat {
         if (h != null && h.hasFruit()) {
             if (h.getIceAgeCollapseTicks() > 0) return "HIE_R_DRILL";
             if (h.getIceAgeCastTicks() > 0) return "HIE_R_CAST";
-            if (h.getMeteorPhase() == 2) return "HIE_V_THROW";
+            if (h.getMeteorPhase() == 2) {
+                boolean full = com.hiefruit.skill.HieSkillManager.isMeteorFullCharge(h.getMeteorChargeRatio());
+                int throwTick = com.hiefruit.skill.HieSkillManager.getMeteorThrowTick(h.getMeteorChargeRatio());
+                int mt = h.getMeteorTicks();
+                if (mt >= throwTick - 1) return full ? "HIE_V_POWER_THROW" : "HIE_V_QUICK_THROW";
+                if (full && mt >= com.hiefruit.skill.HieSkillManager.METEOR_HOVER_START) return "HIE_V_APEX_HOLD";
+                return "IDLE";
+            }
             if (h.getMeteorPhase() == 1) return "HIE_V_GATHER";
             if (h.getGlovePhase() == 2) return "HIE_G_STRIKE";
             if (h.getGlovePhase() == 1) return "HIE_G_WINDUP";

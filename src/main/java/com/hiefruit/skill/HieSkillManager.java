@@ -83,10 +83,20 @@ public final class HieSkillManager {
 
     public static final int GLIDE_MAX_TICKS = 320;   // 16.0s
     public static final int CAPSULE_STOMP_TICK = 10; // 0.50s do chan phai len -> dap manh xuong dat!
-    public static final int METEOR_MAX_CHARGE = 90;  // 4.5s tu cau bang khong lo tren troi
-    public static final int METEOR_HOVER_START = 12; // 0.60s nhay vot len dinh
-    public static final int METEOR_THROW_TICK  = 34; // +1.10s khung tren khong tu luc cuoi -> tick 34 NEM!
-    public static final int METEOR_MIN_THROW = 16;   // 0.8s toi thieu truoc khi nem
+    public static final int METEOR_MAX_CHARGE = 90;       // 4.5s tu cau bang toi da
+    public static final int METEOR_MIN_THROW = 12;        // 0.60s bam som -> Quick Leap & Nem Lien!
+    public static final float METEOR_FULL_THRESHOLD = 0.72F; // >= 72% (~3.25s hoac max): Full-Formed Apex Power Throw!
+    public static final int METEOR_QUICK_THROW_TICK = 6;  // Quick Mode: Nhay nhanh 0.25s -> tick 6 QUANG LIEN!
+    public static final int METEOR_HOVER_START = 7;       // Full Mode : Nhay vot nhanh 0.35s -> len dinh!
+    public static final int METEOR_THROW_TICK  = 18;      // Full Mode : Khung nen manh 0.55s (gon gat, KHONG cham!) -> tick 18 QUANG!
+
+    public static boolean isMeteorFullCharge(float chargeRatio) {
+        return chargeRatio >= METEOR_FULL_THRESHOLD;
+    }
+
+    public static int getMeteorThrowTick(float chargeRatio) {
+        return isMeteorFullCharge(chargeRatio) ? METEOR_THROW_TICK : METEOR_QUICK_THROW_TICK;
+    }
 
     private static final UUID GLIDE_STEP_UUID = UUID.fromString("92f6c114-50e4-43c1-a9e8-2381c041e777");
 
@@ -614,13 +624,13 @@ public final class HieSkillManager {
         player.setOnGround(false);
         player.fallDistance = 0;
 
-        // Nhay vot cao len khong trung chuan bi khung 1.1s tu luc lan cuoi roi nem!
-        Vec3 leapVel = new Vec3(0.0, 1.28, 0.0);
+        boolean full = isMeteorFullCharge(ratio);
+        Vec3 leapVel = new Vec3(0.0, full ? 1.32 : 1.08, 0.0);
         player.setDeltaMovement(leapVel);
         player.hurtMarked = true;
         MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
-        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), 5.5F, 14, player.getYRot()), sl, player.position(), 80.0);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.9F, 0.65F);
+        MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_GROUND_CRESCENT, player.getX(), player.getY() + 0.08, player.getZ(), full ? 6.2F : 4.6F, 14, player.getYRot()), sl, player.position(), 80.0);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.9F, full ? 0.60F : 0.78F);
         HieCapabilityEvents.syncToAll(player);
     }
 
@@ -665,34 +675,39 @@ public final class HieSkillManager {
         }
 
         if (phase == 2) {
-            // Pha 2: Nhay vot len dinh (1..11t) -> DUNG KHUNG TREN KHONG 1.10s TU LUC LAN CUOI (12..33t, ZERO setNoGravity!) -> Tick 34 NEM THANG!
+            // DUAL-MODE PHASE 2:
+            //   - Quick Mode (ratio < 72%): Nhay gon (1..5) -> Tick 6 QUANG LIEN! -> Tick 11 ket thuc!
+            //   - Full Mode (ratio >= 72%): Nhay cao (1..6) -> Khung nen nhanh 0.55s (7..17) -> Tick 18 QUANG CUC MANH! -> Tick 24 ket thuc!
             player.fallDistance = 0;
-            data.setFallImmuneTicks(110);
+            data.setFallImmuneTicks(100);
+            float ratio = data.getMeteorChargeRatio();
+            boolean full = isMeteorFullCharge(ratio);
+            int throwTick = getMeteorThrowTick(ratio);
+            int endTick = throwTick + 5;
 
-            if (t >= METEOR_HOVER_START && t < METEOR_THROW_TICK) {
-                // Lo lung on dinh tren dinh nhay trong 1.1s (dung velocity clamp chuan -> ZERO setNoGravity!)
+            if (full && t >= METEOR_HOVER_START && t < METEOR_THROW_TICK) {
                 Vec3 vel = player.getDeltaMovement();
-                double vx = vel.x * 0.35;
-                double vy = 0.025; // Triet tieu dung luc hut ~0.025/t de dung vung tren khong 1.1s khong roi tut!
-                double vz = vel.z * 0.35;
+                double vx = vel.x * 0.30;
+                double vy = 0.025;
+                double vz = vel.z * 0.30;
                 player.setDeltaMovement(vx, vy, vz);
                 player.hurtMarked = true;
                 MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, vx, vy, vz, 1.0F, 1), player);
 
-                if (t == 12 || t == 20 || t == 28) {
+                if (t == 7 || t == 12 || t == 16) {
                     float f = (t - METEOR_HOVER_START) / (float) (METEOR_THROW_TICK - METEOR_HOVER_START);
-                    sl.playSound(null, player.getX(), player.getY() + 12.0, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.0F, 0.80F + f * 0.72F);
-                    sl.playSound(null, player.getX(), player.getY() + 12.0, player.getZ(), SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.7F, 0.72F + f * 0.65F);
-                    sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 12.5, player.getZ(), 22, 3.0, 2.5, 3.0, 0.06);
+                    double oy = player.getY() + 12.0 + ratio * 4.5;
+                    sl.playSound(null, player.getX(), oy, player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.0F, 0.90F + f * 0.65F);
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), oy, player.getZ(), 20, 2.8, 2.2, 2.8, 0.06);
                 }
             }
 
-            if (t == METEOR_THROW_TICK) {
-                float ratio = data.getMeteorChargeRatio();
-                float meteorRadius = 2.2F + ratio * 3.5F;
-                float dmg = 24.0F + ratio * 18.0F;
+            if (t == throwTick) {
+                float meteorRadius = 1.6F + ratio * 3.8F;
+                float dmg = 20.0F + ratio * 22.0F;
+                double launchYOff = full ? (12.0 + ratio * 4.5) : (9.0 + ratio * 3.5);
+                Vec3 launchOrigin = player.position().add(0, launchYOff, 0);
 
-                Vec3 launchOrigin = player.position().add(0, 12.5, 0);
                 Vec3 aimTarget = raycastPoint(sl, player, 48.0);
                 final Vec3 lookDir = player.getLookAngle().normalize();
                 final Vec3 eyePos = player.getEyePosition();
@@ -703,23 +718,23 @@ public final class HieSkillManager {
                 }
                 Vec3 throwDir = aimTarget.subtract(launchOrigin).normalize();
 
+                double throwSpeed = full ? 2.25 : 2.05;
                 HieProjectileEntity.launch(sl, player, HieProjectileEntity.TYPE_GLACIAL_METEOR,
-                        launchOrigin, throwDir, 1.85, meteorRadius, dmg, 45);
+                        launchOrigin, throwDir, throwSpeed, meteorRadius, dmg, 45);
 
-                // Giat nhe ra sau khi nem qua cau khong lo!
-                Vec3 recoil = new Vec3(-throwDir.x * 0.45, 0.25, -throwDir.z * 0.45);
+                Vec3 recoil = new Vec3(-throwDir.x * (full ? 0.55 : 0.30), full ? 0.28 : 0.16, -throwDir.z * (full ? 0.55 : 0.30));
                 player.setDeltaMovement(recoil);
                 player.hurtMarked = true;
                 MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, recoil.x, recoil.y, recoil.z, 1.0F, 1), player);
 
-                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, launchOrigin.x, launchOrigin.y, launchOrigin.z, 2.0F, 14), sl, launchOrigin, 112.0);
-                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.4F, 0.56F);
-                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.52F);
+                MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_CAMERA_SHAKE, launchOrigin.x, launchOrigin.y, launchOrigin.z, full ? 2.2F : 1.4F, 12), sl, launchOrigin, 112.0);
+                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, full ? 2.5F : 1.8F, full ? 0.54F : 0.72F);
+                sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.56F);
 
-                addAbsoluteZero(player, 18.0F + ratio * 8.0F);
+                addAbsoluteZero(player, 16.0F + ratio * 10.0F);
                 data.setCdV(scaledCooldown(CD_V, isInsideOwnDomain(player, data)));
             }
-            if (t >= 41) {
+            if (t >= endTick) {
                 data.setMeteorPhase(0);
                 data.setMeteorTicks(0);
                 YonkoCombatCore.applyPostCastGcd(player);

@@ -68,7 +68,6 @@ public class QuickFruitActionC2S {
                     case ACT_GIVE_HIE -> {
                         clearMagu(player); clearGura(player);
                         player.getInventory().add(new ItemStack(HieItems.HIE_HIE_NO_MI.get()));
-                        player.getInventory().add(new ItemStack(HieItems.ICE_SABER.get()));
                         HieFruitItem.activateHieOn(player);
                         YonkoCombatCore.refillEnergy(player);
                     }
@@ -126,6 +125,7 @@ public class QuickFruitActionC2S {
     public static void clearHie(ServerPlayer player) {
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             HieSkillManager.stopGlacialGlide(player, d, false);
+            com.hiefruit.skill.HieCombatEvents.purgeIceSaberFromInventory(player);
             d.setHasFruit(false); d.setAbsoluteZero(0.0F); d.resetAllCooldowns(); d.resetTransientStates();
             HieCapabilityEvents.syncToAll(player);
         });

@@ -462,21 +462,24 @@ public final class MaguClientEvents {
                 }
                 if (h.getMeteorPhase() == 1) {
                     HieProceduralMeshes.renderGatheringGlacialMeteor(ps, buffers, pPos, h.getMeteorChargeRatio(), time);
-                } else if (h.getMeteorPhase() == 2 && h.getMeteorTicks() < HieSkillManager.METEOR_THROW_TICK) {
-                    // Trong pha nhay len (1..11) va KHUNG TREN KHONG 1.1s TU LUC CUOI (12..33): qua cau lo lung CAO (+12.5b) & nen chat!
+                } else if (h.getMeteorPhase() == 2) {
+                    float cr = h.getMeteorChargeRatio();
+                    boolean full = HieSkillManager.isMeteorFullCharge(cr);
+                    int throwTick = HieSkillManager.getMeteorThrowTick(cr);
                     int mt = h.getMeteorTicks();
-                    boolean hovering = mt >= HieSkillManager.METEOR_HOVER_START;
-                    float hoverProg = hovering ? Mth.clamp((mt - HieSkillManager.METEOR_HOVER_START + pt) / (float) (HieSkillManager.METEOR_THROW_TICK - HieSkillManager.METEOR_HOVER_START), 0.0F, 1.0F) : 0.0F;
-                    float pulse = hovering ? (1.0F + 0.055F * Mth.sin((mt + pt) * 1.8F)) : 1.0F;
-                    float orbR = (2.2F + h.getMeteorChargeRatio() * 3.5F) * pulse;
-                    ps.pushPose(); ps.translate(pPos.x, pPos.y + 12.5, pPos.z);
-                    HieProceduralMeshes.renderGlacialMeteorSphere(ps, buffers, orbR, time * (hovering ? 3.2F : 2.0F));
-                    if (hovering) {
-                        // Vong hoi tu nen chat bao hieu 1.0s tu luc cuoi tren khong!
-                        HieProceduralMeshes.renderGroundFrostCrescent(ps, buffers, new Vec3(0, -orbR * 0.55F, 0),
-                                Mth.lerp(hoverProg, orbR * 2.2F, orbR * 1.15F), 0.35F, time * 14.0F);
+                    if (mt < throwTick) {
+                        boolean hovering = full && mt >= HieSkillManager.METEOR_HOVER_START;
+                        float hoverProg = hovering
+                                ? Mth.clamp((mt - HieSkillManager.METEOR_HOVER_START + pt) / (float) (HieSkillManager.METEOR_THROW_TICK - HieSkillManager.METEOR_HOVER_START), 0.0F, 1.0F)
+                                : 0.0F;
+                        float compress = hovering ? (0.86F + 0.22F * hoverProg) : 1.0F;
+                        float orbR = (0.85F + cr * 4.55F) * compress;
+                        double yOff = full ? (12.0 + cr * 4.5) : (9.0 + cr * 3.5);
+                        ps.pushPose();
+                        ps.translate(pPos.x, pPos.y + yOff, pPos.z);
+                        HieProceduralMeshes.renderGeodesicGlacialCore(ps, buffers, orbR, cr, time * (hovering ? 3.4F : 2.2F));
+                        ps.popPose();
                     }
-                    ps.popPose();
                 }
                 if (h.getIceAgeCastTicks() > 0) {
                     Vec3 dc = new Vec3(h.getIceAgeX(), h.getIceAgeY(), h.getIceAgeZ());

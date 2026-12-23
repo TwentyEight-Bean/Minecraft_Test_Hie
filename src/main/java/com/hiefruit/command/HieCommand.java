@@ -36,14 +36,17 @@ public final class HieCommand {
                         .then(Commands.literal("give").executes(ctx -> {
                             ServerPlayer sp = ctx.getSource().getPlayerOrException();
                             sp.getInventory().add(new ItemStack(HieItems.HIE_HIE_NO_MI.get()));
-                            sp.getInventory().add(new ItemStack(HieItems.ICE_SABER.get()));
                             HieFruitItem.activateHieOn(sp);
                             return 1;
                         }))
                         .then(Commands.literal("weapon").executes(ctx -> {
                             ServerPlayer sp = ctx.getSource().getPlayerOrException();
-                            sp.getInventory().add(new ItemStack(HieItems.ICE_SABER.get()));
-                            ctx.getSource().sendSuccess(() -> Component.literal("[Hie Hie no Mi] Da trieu hoi Ice Saber!").withStyle(ChatFormatting.AQUA), false);
+                            boolean hasHie = sp.getCapability(HieDataProvider.HIE_DATA).map(d -> d.hasFruit()).orElse(false);
+                            if (hasHie) {
+                                com.hiefruit.skill.HieSkillManager.toggleSummonIceSaber(sp);
+                            } else {
+                                ctx.getSource().sendFailure(Component.literal("[Hie] Can so huu Hie Hie no Mi de trieu hoi Ice Saber (bam [H])!"));
+                            }
                             return 1;
                         }))
                         .then(Commands.literal("freeze").then(Commands.literal("100").executes(ctx -> {

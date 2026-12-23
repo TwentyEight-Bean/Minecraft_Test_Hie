@@ -32,6 +32,7 @@ public final class MaguClientPacketHandler {
             d.setHoundPhase(m.houndPhase);
             d.setHoundTicks(m.houndTicks);
             d.setHoundTargetId(m.houndTargetId);
+            d.setHoundTapAnimTicks(m.houndTapAnimTicks);
             d.setMeigoPhase(m.meigoPhase);
             d.setMeigoTicks(m.meigoTicks);
             d.setMeigoTargetId(m.meigoTargetId);
