@@ -229,7 +229,7 @@ public final class MaguClientVfxState {
                 triggerShake(Math.min(2.2F, 0.22F * intensity) * falloff, 14);
                 ACTIVE_BURSTS.add(new WorldBurst(type, pos, intensity, durationTicks, yaw));
             }
-            case MaguEffectS2C.FX_WARNING_RING, MaguEffectS2C.FX_MELEE_ARC, MaguEffectS2C.FX_THERMAL_IGNITION -> {
+            case MaguEffectS2C.FX_WARNING_RING, MaguEffectS2C.FX_THERMAL_IGNITION -> {
                 ACTIVE_BURSTS.add(new WorldBurst(type, pos, intensity, durationTicks, yaw));
             }
             case MaguEffectS2C.FX_VOLCANIC_SKY -> {

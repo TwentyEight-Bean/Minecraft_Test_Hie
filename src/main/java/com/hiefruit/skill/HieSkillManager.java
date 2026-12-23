@@ -305,6 +305,7 @@ public final class HieSkillManager {
     // 1. [M1] NORMAL COMBO 3 NHIP CAN BANG (Khong con tao 5 khoi bang qua ba o don danh thuong!)
     // =========================================================================
     private static void triggerM1(ServerPlayer player, IHieData data) {
+        if (!player.getMainHandItem().isEmpty() && !player.getMainHandItem().is(HieItems.ICE_SABER.get())) return;
         if (data.getCdM1() > 0 || YonkoCombatCore.isAnySkillChanneling(player)) return;
 
         ServerLevel sl = player.serverLevel();

@@ -1,22 +1,15 @@
-# Yonko Devil Fruits v6.1.0 FINAL VERIFIED (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
+# Yonko Devil Fruits v6.2.0 FINAL (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
 
-Phiên bản **Final Release v6.1.0** đã trải qua kiểm thử phản biện toàn bộ logic gameplay, máy trạng thái, an toàn đa chiều không gian, chống trùng sát thương kỹ năng/đánh thường và chuỗi liên kết combo trên **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)**.
+Phiên bản **Final Release v6.2.0** (Minecraft Forge 1.20.1 · Forge 47.3.0 · Java 17 · Official Mojang Mappings).
 
-## Những lỗi logic cốt lõi đã phát hiện & xử lý triệt để ở v6.1.0
-1. **Chặn 100% lỗi kích nhầm Nội Tại Đánh Thường khi kỹ năng/DoT/đạn bay gây sát thương (`YonkoCombatCore.dealSkillPlayerDamage`):**
-   - Dùng `ThreadLocal<Integer> SKILL_DAMAGE_DEPTH` bọc toàn bộ 16 điểm gây sát thương kỹ năng của cả 3 trái + kiểm tra cự ly cận chiến (`<= 7.5b`) và lọc `isEnemyTarget`, chấm dứt hoàn toàn hiện tượng vệt chém M1 bật nhầm trước mặt khi cột dung nham, đạn hoặc DoT lãnh địa đang nổ từ xa.
-2. **Sửa lỗi chết oan do sát thương rơi sau Magma Surge `[F]` của Magu:**
-   - Bổ sung `fallImmuneTicks` cho `IMaguData`/`MaguData` (cấp `6.0s` miễn sát thương rơi mỗi khi tắt/hết Magma Surge hoặc đáp đất Punk Hazard) + `LivingFallEvent` trong `MaguCombatEvents`.
-3. **Khóa kín nhịp Global Cooldown `1.25s` ở cuối mọi kỹ năng vận/gồng:**
-   - Bổ sung `applyPostCastGcd` cho Magu (`[X]`, `[C]` Hold trượt/trúng, `[G]` Meigo, `[V]` Ryusei, `[R]` Cast), Gura (`[V]` phóng sóng thần) và Hie (`[C]` dậm chân).
-4. **Chặn 100% Friendly Fire lên thú cưng (Tamed Pets) ở Magu & Projectile/Puddle:**
-   - Thay toàn bộ bộ lọc thô `e != player` trong `MaguSkillManager` (5 chỗ), `MaguProjectileEntity`, `MaguPuddleEntity` và `YonkoCombatCore.onPlayerMeleeHit` sang `isEnemyTarget(...)`.
-5. **Khắc phục mất Credit Kill & Số Dame 3D trên 50% sát thương xuyên giáp của Hie:**
-   - Chuyển phần xuyên giáp của `HieSkillManager.applyHieDamage` từ `freeze()` (không có attacker) sang `indirectMagic(caster, caster)` để tính đúng kill attribution và hiện đủ số dame 3D.
-6. **Đồng bộ thanh Cast Bar & An toàn đổi chiều không gian / mở GUI giữa chừng:**
-   - Khớp tuyệt đối thanh Cast Bar với server (`MaguSkillManager.C_MAX_CHARGE = 18`, `MEIGO_WINDUP_TICKS = 7`).
-   - Tự nhả charge nếu người chơi mở túi đồ/chat khi đang giữ `[R]`, và tự dọn sạch trạng thái Lãnh Địa / Surge / Glide / NoGravity khi bước qua cổng Nether/End.
-7. **Siết chặt chuỗi liên kết Combo 3 Trái:**
-   - **Magu:** `Thermal Ignition (+20%)` mở rộng sang cả `[X]` Volcanic Pillars & `[V]` Ryusei Meteors, liên kết `[M1]/[Z]/Puddles → [X]/[C]/[G]/[V] → [R] Punk Hazard`.
-   - **Gura:** `[C]` Spatial Clamp gắn dấu ấn `FractureMark` → `[X]` Seismic Faultline tiêu thụ dấu ấn nổ **`+30%` Shatter Crush** đồng thời kích nổ dây chuyền toàn bộ Vết Nứt Không Gian.
-   - **Hie:** `[C]`/`[M1]` đóng lạnh (`ticksFrozen >= 100`) → các đòn xuyên giáp (`[X]`, `[G]`, `[V]`, `[R]`) kích thêm **`+25%` Cryo-Crush** ngay cả khi mục tiêu chưa ở trong Lồng Băng.
+## Những tinh chỉnh dứt điểm ở v6.2.0
+1. **Khôi phục Timer HUD ngang mỏng Liquid Glass gọn đẹp ban đầu (`YonkoCastBarOverlay`):**
+   - Bỏ hoàn toàn viên thuốc dày `56 × 15 px` ở v5.5–v6.1; quay lại đúng thiết kế **1 thanh ngang mảnh `104 × 5 px`** có dải màu gradient + tia sáng đầu thanh + vạch mốc Hold + số giây gọn bên phải (`0.4s`), đồng bộ tuyệt đối với các mốc thời gian chuẩn server ở v6.1.
+2. **Tắt hiệu ứng & nội tại đánh thường Trái Ác Quỷ khi đang cầm vũ khí:**
+   - **Magu:** Chỉ kích hoạt nội tại đánh thường khi **tay không** (`mainHand.isEmpty()`); cầm bất kỳ vũ khí/vật phẩm nào sẽ tắt hoàn toàn hiệu ứng đánh thường của trái.
+   - **Gura:** Cầm vũ khí thường sẽ tắt sạch hiệu ứng đánh thường của trái; chỉ khi tay không mới tạo Vết Nứt mini (khi cầm `Murakumogiri` chỉ giữ nội tại `+20%` cộng hưởng riêng của Đại Đao).
+   - **Hie:** Cầm vũ khí thường sẽ tắt sạch hiệu ứng đánh thường của trái; chỉ kích hoạt khi tay không hoặc khi triệu hồi chính `Ice Saber` bằng `[H]`.
+3. **Bỏ sạch VFX đánh thường nhựa của Trái Magu — chỉ để các tia lửa nhỏ tinh tế:**
+   - Gỡ bỏ hoàn toàn găng tay 3D (`renderHandTrackedMagmaGauntlet`), vệt chém (`FX_MELEE_ARC` / `renderFlipbookMagmaSlash`) và texture thừa `magma_slash_4x4.png`.
+   - Khi đánh tay không (cả Mining Mode lẫn Epic Fight Battle Mode), chỉ xuất hiện **các tia lửa nhỏ gọn (`SMALL_FLAME` + `FLAME` + `LAVA`)** đủ để nhận biết nội tại đốt cháy & tích `Core Heat`.
+4. **Bảo toàn 100% toàn bộ 10 bản sửa logic của v6.1.0** (tách sát thương kỹ năng/đánh thường bằng `SKILL_DAMAGE_DEPTH`, miễn sát thương rơi sau Magma Surge, bảo vệ thú cưng, 1.25s Post-Cast GCD, Hie Kill Credit, dọn trạng thái đổi chiều, chuỗi combo 3 trái và Epic Fight 20.14.17 Diagnostics).

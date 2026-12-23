@@ -373,13 +373,6 @@ public final class MaguClientEvents {
                     ps.pushPose(); ps.translate(pPos.x, pPos.y, pPos.z);
                     MaguProceduralMeshes.renderMagmaJetVortex(ps, buffers, time); ps.popPose();
                 }
-                // Gang Tay Dung Nham 3D bam sat khop tay khi vung danh thuong (ca Mining Mode lan Epic Fight Battle Mode!)
-                boolean maguSwinging = (p.attackAnim > 0.04F || data.getCdM1() >= 3 || EpicFightCompat.isAttacking(p));
-                if (maguSwinging && data.getChargingSkill() == IMaguData.CHARGE_NONE && data.getHoundPhase() == 0) {
-                    float swInt = p.attackAnim > 0.04F ? Mth.sin(p.attackAnim * (float) Math.PI) : 0.85F;
-                    Vec3 swingHand = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.58 + swInt * 0.35);
-                    MaguProceduralMeshes.renderHandTrackedMagmaGauntlet(ps, buffers, swingHand, look, swInt, time);
-                }
                 if (data.getChargingSkill() == IMaguData.CHARGE_Z && data.getChargeTicks() >= 4) {
                     float grow = Mth.clamp((data.getChargeTicks() + pt) / MaguSkillManager.Z_MAX_CHARGE, 0.25F, 1.0F);
                     ps.pushPose(); ps.translate(rightHandPos.x, rightHandPos.y, rightHandPos.z);
@@ -531,8 +524,6 @@ public final class MaguClientEvents {
                             22, 1.0F, 0.14F, 0.02F, mFade * 0.85F); ps.popPose();
                 }
                 case MaguEffectS2C.FX_THERMAL_IGNITION -> MaguProceduralMeshes.renderThermalIgnitionBurst(ps, buffers, b.pos, b.scale, mProg, b.age + pt);
-                case MaguEffectS2C.FX_MELEE_ARC ->
-                        MaguProceduralMeshes.renderFlipbookMagmaSlash(ps, buffers, b.pos, b.scale * 1.45F, mProg, b.yaw);
                 default -> {}
             }
         }

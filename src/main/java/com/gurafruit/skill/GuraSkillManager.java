@@ -307,6 +307,7 @@ public final class GuraSkillManager {
 
     // Pure close-range heavy melee (KHONG ban song xa o M1 -> giu ban sac chieu 1 [Z] Kaishin!)
     private static void triggerM1(ServerPlayer player, IGuraData data) {
+        if (!player.getMainHandItem().isEmpty() && !isHoldingMurakumogiri(player)) return;
         if (data.getCdM1() > 0 || YonkoCombatCore.isAnySkillChanneling(player)) return;
 
         ServerLevel sl = player.serverLevel();

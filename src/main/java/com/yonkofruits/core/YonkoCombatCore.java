@@ -6,8 +6,8 @@ import com.gurafruit.network.GuraEffectS2C;
 import com.gurafruit.skill.GuraSkillManager;
 import com.hiefruit.entity.HiePrisonEntity;
 import com.hiefruit.network.HieEffectS2C;
+import com.hiefruit.registry.HieItems;
 import com.hiefruit.skill.HieSkillManager;
-import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.skill.MaguSkillManager;
 import com.gurafruit.capability.IGuraData;
 import com.hiefruit.capability.HieDataProvider;
@@ -176,57 +176,64 @@ public final class YonkoCombatCore {
         Long prev = LAST_MELEE_PASSIVE_TICK.get(attacker.getUUID());
         if (prev != null && (now - prev) < 6L) return;
 
+        net.minecraft.world.item.ItemStack mainHand = attacker.getMainHandItem();
+        boolean bareHand = mainHand.isEmpty();
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.55, 0);
 
-        // 1) MAGU MELEE PASSIVE: Dot chay + Core Heat + Thermal Ignition +20% + Nhat Quet Dung Nham 3D!
+        // 1) MAGU MELEE PASSIVE: CHI hoat dong khi TAY KHONG (cam bat ky vu khi nao -> TAT 100% hieu ung danh thuong!)
+        //    Bo sach VFX chem nhua/gang tay — chi hien may tia lua nho tinh te de bao hieu noi tai!
         var maguOpt = attacker.getCapability(MaguDataProvider.MAGU_DATA).resolve();
         if (maguOpt.isPresent() && maguOpt.get().hasFruit()) {
+            if (!bareHand) return;
             IMaguData m = maguOpt.get();
-            if (m.getCdM1() >= 7) return; // Da xu ly trong triggerM1 Mining Mode -> khong trung lap!
+            if (m.getCdM1() >= 7) return;
             LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
             float boosted = MaguSkillManager.applyThermalIgnitionBonus(sl, target, event.getAmount());
             event.setAmount(boosted);
             target.setSecondsOnFire(3);
             MaguSkillManager.addCoreHeat(attacker, 4.0F);
-            Vec3 slashPos = attacker.getEyePosition().add(attacker.getLookAngle().scale(2.1)).add(0, -0.15, 0);
-            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MELEE_ARC, slashPos.x, slashPos.y, slashPos.z,
-                    2.6F, 8, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F)), sl, slashPos, 56.0);
-            sl.sendParticles(ParticleTypes.LAVA, hitPos.x, hitPos.y, hitPos.z, 6, 0.35, 0.35, 0.35, 0.08);
-            sl.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 8, 0.35, 0.35, 0.35, 0.05);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.65F, 1.05F);
+            sl.sendParticles(ParticleTypes.SMALL_FLAME, hitPos.x, hitPos.y, hitPos.z, 7, 0.28, 0.28, 0.28, 0.04);
+            sl.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 3, 0.22, 0.22, 0.22, 0.03);
+            sl.sendParticles(ParticleTypes.LAVA, hitPos.x, hitPos.y, hitPos.z, 2, 0.18, 0.18, 0.18, 0.05);
             return;
         }
 
-        // 2) GURA MELEE PASSIVE: Vet Nut Chan Dong mini + Rung chan + Murakumogiri +20% cong huong!
+        // 2) GURA MELEE PASSIVE: Cam vu khi thuong -> TAT 100% hieu ung danh thuong!
+        //    Chi khi TAY KHONG moi tao Vet Nut mini; khi cam Murakumogiri chi giu +20% cong huong rieng cua Dai Dao!
         var guraOpt = attacker.getCapability(GuraDataProvider.GURA_DATA).resolve();
         if (guraOpt.isPresent() && guraOpt.get().hasFruit()) {
-            IGuraData g = guraOpt.get();
-            if (g.getM1AnimTicks() >= 8) return; // Da xu ly trong triggerM1 Mining Mode!
-            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
-            if (GuraSkillManager.isHoldingMurakumogiri(attacker)
-                    && !sl.getEntitiesOfClass(SpatialFractureEntity.class, target.getBoundingBox().inflate(7.5)).isEmpty()) {
-                event.setAmount(event.getAmount() * 1.20F);
+            if (!bareHand) {
+                if (GuraSkillManager.isHoldingMurakumogiri(attacker)
+                        && !sl.getEntitiesOfClass(SpatialFractureEntity.class, target.getBoundingBox().inflate(7.5)).isEmpty()) {
+                    event.setAmount(event.getAmount() * 1.20F);
+                }
+                return;
             }
+            IGuraData g = guraOpt.get();
+            if (g.getM1AnimTicks() >= 8) return;
+            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
             SpatialFractureEntity.spawn(sl, attacker, hitPos, attacker.getLookAngle(), 2.2F, 14, false, false);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 1, false, false));
             MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, hitPos.x, hitPos.y, hitPos.z, 0.42F, 4), sl, hitPos, 32.0);
             return;
         }
 
-        // 3) HIE MELEE PASSIVE: Dong lanh + Absolute Zero + Kiem tra Vo Long Bang +45% + Slash 4x4!
+        // 3) HIE MELEE PASSIVE: Cam vu khi thuong -> TAT 100% hieu ung danh thuong!
+        //    Chi hoat dong khi TAY KHONG hoac khi cam chinh Ice Saber (vu khi nang luc cua Trai Hie)!
         var hieOpt = attacker.getCapability(HieDataProvider.HIE_DATA).resolve();
         if (hieOpt.isPresent() && hieOpt.get().hasFruit()) {
+            boolean holdingIceSaber = mainHand.is(HieItems.ICE_SABER.get());
+            if (!bareHand && !holdingIceSaber) return;
             com.hiefruit.capability.IHieData h = hieOpt.get();
-            if (h.getM1AnimTicks() >= 7) return; // Da xu ly trong triggerM1 Mining Mode!
+            if (h.getM1AnimTicks() >= 7) return;
             LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), 130));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 24, 0, false, false));
             HieSkillManager.addAbsoluteZero(attacker, 4.5F);
             Vec3 slashPos = attacker.getEyePosition().add(attacker.getLookAngle().scale(2.2)).add(0, -0.15, 0);
             MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
-                    3.6F, 10, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F)), sl, slashPos, 56.0);
+                    holdingIceSaber ? 4.0F : 3.2F, 10, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F)), sl, slashPos, 56.0);
             sl.sendParticles(ParticleTypes.SNOWFLAKE, hitPos.x, hitPos.y, hitPos.z, 10, 0.45, 0.45, 0.45, 0.04);
-            // Kich no Combo Vo Long Bang neu danh vao muc tieu dang bi dong bang trong Battle Mode!
             for (HiePrisonEntity prison : sl.getEntitiesOfClass(HiePrisonEntity.class, target.getBoundingBox().inflate(2.2))) {
                 if (target.getUUID().equals(prison.getVictimUuid()) && prison.isAlive()) {
                     prison.triggerComboShatter(sl, attacker, target, event.getAmount() * 0.45F);

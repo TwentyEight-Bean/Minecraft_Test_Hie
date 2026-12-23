@@ -160,35 +160,39 @@ public final class MaguSkillManager {
     // =========================================================================
     // 1. [M1] MAGMA KNUCKLE (Combo 4 nhip)
     // =========================================================================
-    // Pure close-range melee magma combo (KHONG ban xa -> giu nguyen ban sac o chieu 1 [Z]!)
+    // Pure close-range bare-hand magma combo — bo sach VFX nhua, chi hien cac tia lua nho tinh te!
     private static void triggerM1(ServerPlayer player, IMaguData data) {
+        if (!player.getMainHandItem().isEmpty()) return;
         if (data.getCdM1() > 0 || YonkoCombatCore.isAnySkillChanneling(player)) return;
 
         ServerLevel sl = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
+        Vec3 sparkPos = eye.add(look.scale(2.1)).add(0, -0.15, 0);
         int step = data.getM1Combo();
         float mult = getDamageMultiplier(player);
 
         if (step == 0 || step == 1) {
             hitCone(sl, player, eye, look, 4.4, 2.0, (step == 0 ? 6.0F : 6.8F) * mult, 0.45, 2, 0, 4.0F);
-            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MELEE_ARC, eye.x + look.x * 2.1, eye.y - 0.15, eye.z + look.z * 2.1,
-                    step == 0 ? 2.2F : 2.8F, 7, player.getYRot() + (step == 0 ? 0F : 22F)), sl, eye, 48.0);
-            sl.playSound(null, eye.x, eye.y, eye.z, step == 0 ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 0.85F);
+            sl.sendParticles(ParticleTypes.SMALL_FLAME, sparkPos.x, sparkPos.y, sparkPos.z, 6, 0.30, 0.22, 0.30, 0.04);
+            sl.sendParticles(ParticleTypes.FLAME, sparkPos.x, sparkPos.y, sparkPos.z, 3, 0.22, 0.18, 0.22, 0.03);
+            sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, step == 0 ? 0.92F : 1.05F);
             data.setM1Combo(step + 1);
             data.setCdM1(CD_M1);
         } else if (step == 2) {
             hitCone(sl, player, eye, look, 4.6, 2.2, 8.0F * mult, 0.35, 3, 10, 5.0F);
-            sl.sendParticles(ParticleTypes.LAVA, eye.x + look.x * 2.2, eye.y - 0.1, eye.z + look.z * 2.2, 14, 0.7, 0.5, 0.7, 0.12);
-            sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0F, 0.85F);
+            sl.sendParticles(ParticleTypes.SMALL_FLAME, sparkPos.x, sparkPos.y, sparkPos.z, 8, 0.35, 0.25, 0.35, 0.05);
+            sl.sendParticles(ParticleTypes.LAVA, sparkPos.x, sparkPos.y, sparkPos.z, 3, 0.25, 0.20, 0.25, 0.06);
+            sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.75F, 0.95F);
             data.setM1Combo(3);
             data.setCdM1(CD_M1);
         } else {
             hitCone(sl, player, eye, look, 5.0, 2.4, 10.5F * mult, 0.95, 4, 0, 6.5F);
-            Vec3 hitP = eye.add(look.scale(2.5));
-            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MELEE_ARC, hitP.x, hitP.y - 0.1, hitP.z, 3.4F, 9, player.getYRot()), sl, hitP, 48.0);
-            sl.sendParticles(ParticleTypes.FLAME, hitP.x, hitP.y, hitP.z, 22, 0.8, 0.6, 0.8, 0.10);
-            sl.playSound(null, hitP.x, hitP.y, hitP.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.95F, 1.05F);
+            Vec3 hitP = eye.add(look.scale(2.4)).add(0, -0.10, 0);
+            sl.sendParticles(ParticleTypes.SMALL_FLAME, hitP.x, hitP.y, hitP.z, 10, 0.38, 0.28, 0.38, 0.06);
+            sl.sendParticles(ParticleTypes.FLAME, hitP.x, hitP.y, hitP.z, 5, 0.30, 0.22, 0.30, 0.04);
+            sl.sendParticles(ParticleTypes.LAVA, hitP.x, hitP.y, hitP.z, 3, 0.25, 0.20, 0.25, 0.08);
+            sl.playSound(null, hitP.x, hitP.y, hitP.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.75F, 0.90F);
             data.setM1Combo(0);
             data.setCdM1(CD_M1 + 6);
         }
