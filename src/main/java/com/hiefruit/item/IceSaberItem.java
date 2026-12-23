@@ -46,6 +46,7 @@ public class IceSaberItem extends SwordItem {
         // Cam quang kiem nang luc ra dat -> tan ngay thanh suong tuyet!
         if (!player.level().isClientSide && player instanceof ServerPlayer sp) {
             item.setCount(0);
+            HieSkillManager.restoreStashedMainHand(sp);
             ServerLevel sl = sp.serverLevel();
             sl.sendParticles(ParticleTypes.SNOWFLAKE, sp.getX(), sp.getY() + 1.1, sp.getZ(), 18, 0.4, 0.4, 0.4, 0.05);
             sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 1.38F);
@@ -60,6 +61,7 @@ public class IceSaberItem extends SwordItem {
             boolean hasHie = sp.getCapability(HieDataProvider.HIE_DATA).map(d -> d.hasFruit()).orElse(false);
             if (!hasHie) {
                 stack.setCount(0);
+                HieSkillManager.restoreStashedMainHand(sp);
                 sp.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE, sp.getX(), sp.getY() + 1.1, sp.getZ(), 14, 0.35, 0.35, 0.35, 0.04);
             }
         }

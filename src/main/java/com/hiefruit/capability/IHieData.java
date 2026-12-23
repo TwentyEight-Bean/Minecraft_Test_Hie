@@ -1,6 +1,7 @@
 package com.hiefruit.capability;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
 
 public interface IHieData {
     boolean hasFruit(); void setHasFruit(boolean v);
@@ -69,6 +70,10 @@ public interface IHieData {
     default boolean isInvulnerableCast() {
         return getIceAgeCastTicks() > 0;
     }
+
+    // Luu tam item tren tay khi trieu hoi Ice Saber bang [H] (luu NBT, KHONG xoa o resetTransientStates)
+    ItemStack getStashedMainHand(); void setStashedMainHand(ItemStack stack);
+    int getStashedSlot(); void setStashedSlot(int slot);
 
     void resetAllCooldowns();
     void resetTransientStates();

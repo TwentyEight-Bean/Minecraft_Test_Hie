@@ -117,6 +117,8 @@ public class QuickFruitActionC2S {
     public static void clearGura(ServerPlayer player) {
         player.setNoGravity(false);
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
+            com.gurafruit.skill.GuraSkillManager.purgePlainSummonedMura(player);
+            com.gurafruit.skill.GuraSkillManager.restoreStashedMainHand(player);
             d.setHasFruit(false); d.resetAllCooldowns(); d.resetTransientStates();
             GuraCapabilityEvents.syncToAll(player);
         });
@@ -126,6 +128,7 @@ public class QuickFruitActionC2S {
         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
             HieSkillManager.stopGlacialGlide(player, d, false);
             com.hiefruit.skill.HieCombatEvents.purgeIceSaberFromInventory(player);
+            HieSkillManager.restoreStashedMainHand(player);
             d.setHasFruit(false); d.setAbsoluteZero(0.0F); d.resetAllCooldowns(); d.resetTransientStates();
             HieCapabilityEvents.syncToAll(player);
         });

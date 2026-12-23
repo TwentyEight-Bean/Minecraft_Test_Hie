@@ -1,6 +1,8 @@
 package com.hiefruit.capability;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 
 public class HieData implements IHieData {
     private boolean hasFruit = false;
@@ -20,6 +22,8 @@ public class HieData implements IHieData {
     private double iceAgeX, iceAgeY, iceAgeZ;
     private boolean glideActive;
     private int glideTicks, glideJumpCd, fallImmuneTicks;
+    private ItemStack stashedMainHand = ItemStack.EMPTY;
+    private int stashedSlot = -1;
 
     @Override public boolean hasFruit() { return hasFruit; }
     @Override public void setHasFruit(boolean v) { this.hasFruit = v; }
@@ -107,6 +111,10 @@ public class HieData implements IHieData {
     @Override public void setGlideJumpCd(int t) { this.glideJumpCd = Math.max(0, t); }
     @Override public int getFallImmuneTicks() { return fallImmuneTicks; }
     @Override public void setFallImmuneTicks(int t) { this.fallImmuneTicks = Math.max(0, t); }
+    @Override public ItemStack getStashedMainHand() { return stashedMainHand; }
+    @Override public void setStashedMainHand(ItemStack stack) { this.stashedMainHand = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy(); }
+    @Override public int getStashedSlot() { return stashedSlot; }
+    @Override public void setStashedSlot(int slot) { this.stashedSlot = slot; }
 
     @Override
     public void resetAllCooldowns() {
@@ -149,6 +157,8 @@ public class HieData implements IHieData {
         this.iceAgeX = o.getIceAgeX(); this.iceAgeY = o.getIceAgeY(); this.iceAgeZ = o.getIceAgeZ();
         this.glideActive = o.isGlideActive(); this.glideTicks = o.getGlideTicks();
         this.glideJumpCd = o.getGlideJumpCd(); this.fallImmuneTicks = o.getFallImmuneTicks();
+        this.stashedMainHand = o.getStashedMainHand().isEmpty() ? ItemStack.EMPTY : o.getStashedMainHand().copy();
+        this.stashedSlot = o.getStashedSlot();
     }
 
     @Override
@@ -158,6 +168,12 @@ public class HieData implements IHieData {
         tag.putInt("HieCdZ", cdZ); tag.putInt("HieCdX", cdX); tag.putInt("HieCdC", cdC);
         tag.putInt("HieCdG", cdG); tag.putInt("HieCdV", cdV); tag.putInt("HieCdR", cdR);
         tag.putInt("HieCdF", cdF);
+        if (!stashedMainHand.isEmpty()) {
+            CompoundTag itemTag = new CompoundTag();
+            stashedMainHand.save(itemTag);
+            tag.put("HieStashedItem", itemTag);
+            tag.putInt("HieStashedSlot", stashedSlot);
+        }
     }
 
     @Override
@@ -167,5 +183,12 @@ public class HieData implements IHieData {
         cdZ = tag.getInt("HieCdZ"); cdX = tag.getInt("HieCdX"); cdC = tag.getInt("HieCdC");
         cdG = tag.getInt("HieCdG"); cdV = tag.getInt("HieCdV"); cdR = tag.getInt("HieCdR");
         cdF = tag.getInt("HieCdF");
+        if (tag.contains("HieStashedItem", Tag.TAG_COMPOUND)) {
+            stashedMainHand = ItemStack.of(tag.getCompound("HieStashedItem"));
+            stashedSlot = tag.contains("HieStashedSlot", Tag.TAG_INT) ? tag.getInt("HieStashedSlot") : -1;
+        } else {
+            stashedMainHand = ItemStack.EMPTY;
+            stashedSlot = -1;
+        }
     }
 }

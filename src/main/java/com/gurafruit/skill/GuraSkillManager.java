@@ -285,24 +285,177 @@ public final class GuraSkillManager {
         return true;
     }
 
-    public static void toggleSummonMurakumogiri(ServerPlayer player) {
-        ServerLevel sl = player.serverLevel();
-        net.minecraft.world.item.ItemStack main = player.getMainHandItem();
-        if (main.is(GuraItems.MURAKUMOGIRI.get())) {
-            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da thu hoi Murakumogiri.").withStyle(net.minecraft.ChatFormatting.GRAY), true);
-            return;
+    private static void syncInventoryNow(ServerPlayer player) {
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        if (player.containerMenu != player.inventoryMenu) {
+            player.containerMenu.broadcastChanges();
         }
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).is(GuraItems.MURAKUMOGIRI.get())) {
-                player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    public static boolean isPlainSummonedMura(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(GuraItems.MURAKUMOGIRI.get())
+                && stack.hasTag()
+                && stack.getTag().getBoolean("YonkoSummoned")
+                && !stack.isEnchanted()
+                && !stack.hasCustomHoverName();
+    }
+
+    public static void purgePlainSummonedMura(ServerPlayer player) {
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (isPlainSummonedMura(inv.getItem(i))) {
+                inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
-        if (!main.isEmpty()) player.getInventory().add(main.copy());
-        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(GuraItems.MURAKUMOGIRI.get()));
+        if (isPlainSummonedMura(player.containerMenu.getCarried())) {
+            player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        }
+    }
+
+    public static net.minecraft.world.item.ItemStack restoreStashedMainHand(ServerPlayer player) {
+        var opt = player.getCapability(GuraDataProvider.GURA_DATA).resolve();
+        if (opt.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+        IGuraData d = opt.get();
+        net.minecraft.world.item.ItemStack stashed = d.getStashedMainHand();
+        int slot = d.getStashedSlot();
+        d.setStashedMainHand(net.minecraft.world.item.ItemStack.EMPTY);
+        d.setStashedSlot(-1);
+        d.setMuraSwapSlot(-1);
+        if (stashed == null || stashed.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+
+        net.minecraft.world.item.ItemStack restoredPreview = stashed.copy();
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        if (slot >= 0 && slot < 9 && inv.getItem(slot).isEmpty()) {
+            inv.setItem(slot, stashed);
+        } else {
+            boolean fullyAdded = inv.add(stashed);
+            if (!fullyAdded && !stashed.isEmpty()) {
+                player.drop(stashed, false);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.literal("[Gura] Kho do day — da tha " + restoredPreview.getHoverName().getString() + " duoi chan!")
+                                .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
+        }
+        syncInventoryNow(player);
+        return restoredPreview;
+    }
+
+    public static void toggleSummonMurakumogiri(ServerPlayer player) {
+        ServerLevel sl = player.serverLevel();
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        int curSlot = inv.selected;
+        net.minecraft.world.item.ItemStack main = inv.getItem(curSlot);
+        var opt = player.getCapability(GuraDataProvider.GURA_DATA).resolve();
+        if (opt.isEmpty()) return;
+        IGuraData d = opt.get();
+
+        // A) Dang cam Murakumogiri -> Cat / doi lai item cu (KHONG xoa vu khi that/enchant!)
+        if (main.is(GuraItems.MURAKUMOGIRI.get())) {
+            int swapSlot = d.getMuraSwapSlot();
+            if (swapSlot >= 0 && swapSlot < inv.getContainerSize() && swapSlot != curSlot) {
+                d.setMuraSwapSlot(-1);
+                net.minecraft.world.item.ItemStack other = inv.getItem(swapSlot);
+                inv.setItem(swapSlot, main);
+                inv.setItem(curSlot, other);
+                syncInventoryNow(player);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
+                String msg = other.isEmpty()
+                        ? "[Gura] Da cat Murakumogiri vao kho do."
+                        : "[Gura] Da cat Murakumogiri & doi lai " + other.getHoverName().getString() + ".";
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                return;
+            }
+            d.setMuraSwapSlot(-1);
+
+            if (!d.getStashedMainHand().isEmpty()) {
+                if (isPlainSummonedMura(main)) {
+                    inv.setItem(curSlot, net.minecraft.world.item.ItemStack.EMPTY);
+                    net.minecraft.world.item.ItemStack restored = restoreStashedMainHand(player);
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "[Gura] Da thu hoi Murakumogiri & khoi phuc " + restored.getHoverName().getString() + ".").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                } else {
+                    int freeSlot = inv.getFreeSlot();
+                    if (freeSlot >= 0 && freeSlot != curSlot) {
+                        inv.setItem(freeSlot, main);
+                        inv.setItem(curSlot, net.minecraft.world.item.ItemStack.EMPTY);
+                    }
+                    net.minecraft.world.item.ItemStack restored = restoreStashedMainHand(player);
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "[Gura] Da cat Murakumogiri & khoi phuc " + restored.getHoverName().getString() + ".").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                }
+                return;
+            }
+
+            if (isPlainSummonedMura(main)) {
+                inv.setItem(curSlot, net.minecraft.world.item.ItemStack.EMPTY);
+                syncInventoryNow(player);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da thu hoi Murakumogiri.").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                return;
+            }
+
+            int freeSlot = inv.getFreeSlot();
+            if (freeSlot >= 0 && freeSlot != curSlot) {
+                inv.setItem(freeSlot, main);
+                inv.setItem(curSlot, net.minecraft.world.item.ItemStack.EMPTY);
+                syncInventoryNow(player);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.25F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da cat Murakumogiri vao kho do.").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+            } else {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Kho do day, khong the cat Murakumogiri.").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            }
+            return;
+        }
+
+        // B) Khong cam Murakumogiri -> Uu tien doi cho truc tiep neu da co san trong tui do (giu nguyen enchant & khong bao gio mat item!)
+        int existingSlot = -1;
+        for (int i = 0; i < 36; i++) {
+            if (inv.getItem(i).is(GuraItems.MURAKUMOGIRI.get())) { existingSlot = i; break; }
+        }
+        if (existingSlot == -1 && inv.getItem(40).is(GuraItems.MURAKUMOGIRI.get())) {
+            existingSlot = 40;
+        }
+
+        if (existingSlot >= 0) {
+            restoreStashedMainHand(player);
+            // Refresh main in case restoreStashedMainHand placed something into curSlot
+            main = inv.getItem(curSlot);
+            net.minecraft.world.item.ItemStack mura = inv.getItem(existingSlot);
+            inv.setItem(existingSlot, main);
+            inv.setItem(curSlot, mura);
+            d.setMuraSwapSlot(existingSlot);
+            syncInventoryNow(player);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.0F, 0.85F);
+            String msg = main.isEmpty()
+                    ? "[Gura] Da rut Dai Dao Murakumogiri!"
+                    : "[Gura] Da doi " + main.getHoverName().getString() + " <-> Murakumogiri!";
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            return;
+        }
+
+        // C) Chua co Murakumogiri trong tui -> Cat giu an toan item tren tay vao Capability NBT roi trieu hoi!
+        restoreStashedMainHand(player);
+        main = inv.getItem(curSlot);
+        String stashedName = "";
+        if (!main.isEmpty()) {
+            stashedName = main.getHoverName().getString();
+            d.setStashedMainHand(main.copy());
+            d.setStashedSlot(curSlot);
+        }
+        d.setMuraSwapSlot(-1);
+        net.minecraft.world.item.ItemStack summoned = new net.minecraft.world.item.ItemStack(GuraItems.MURAKUMOGIRI.get());
+        summoned.getOrCreateTag().putBoolean("YonkoSummoned", true);
+        inv.setItem(curSlot, summoned);
+        syncInventoryNow(player);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.0F, 0.85F);
-        player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da trieu hoi Dai Dao Murakumogiri!").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        if (!stashedName.isEmpty()) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da trieu hoi Murakumogiri! (Da cat giu " + stashedName + " — bam [H] de lay lai)").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        } else {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Gura] Da trieu hoi Dai Dao Murakumogiri!").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        }
     }
 
     // Pure close-range heavy melee (KHONG ban song xa o M1 -> giu ban sac chieu 1 [Z] Kaishin!)

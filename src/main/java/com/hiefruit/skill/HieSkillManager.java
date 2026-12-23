@@ -231,32 +231,100 @@ public final class HieSkillManager {
     /**
      * Trieu hoi / Thu hoi Ice Saber 2.0 cua Aokiji (Bam phim [H] hoac Shift + Chuot Phai khi tay khong!).
      */
-    public static void toggleSummonIceSaber(ServerPlayer player) {
-        ServerLevel sl = player.serverLevel();
-        net.minecraft.world.item.ItemStack main = player.getMainHandItem();
-        if (main.is(HieItems.ICE_SABER.get())) {
-            // Thu hoi kiem bang tan thanh suong lanh
-            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.2, player.getZ(), 18, 0.4, 0.4, 0.4, 0.05);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.35F);
-            player.displayClientMessage(Component.literal("[Hie] Da thu hoi Ice Saber.").withStyle(ChatFormatting.GRAY), true);
-            return;
+    private static void syncInventoryNow(ServerPlayer player) {
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        if (player.containerMenu != player.inventoryMenu) {
+            player.containerMenu.broadcastChanges();
         }
-        // Xoa ban cu trong tui de tranh spam nhieu cay trung lap
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).is(HieItems.ICE_SABER.get())) {
-                player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    /**
+     * Khoi phuc an toan item da cat giu truoc khi trieu hoi Ice Saber (xoa stash truoc -> chong trung lap):
+     *  1) Neu o cu (0..8) dang trong -> tra ve dung o cu!
+     *  2) Neu o cu da co do khac -> dua vao kho do (inventory.add).
+     *  3) Neu kho do day ca 36 o -> tha an toan ngay duoi chan nguoi choi (khong bao gio mat item!).
+     */
+    public static net.minecraft.world.item.ItemStack restoreStashedMainHand(ServerPlayer player) {
+        var opt = player.getCapability(HieDataProvider.HIE_DATA).resolve();
+        if (opt.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+        IHieData d = opt.get();
+        net.minecraft.world.item.ItemStack stashed = d.getStashedMainHand();
+        int slot = d.getStashedSlot();
+        d.setStashedMainHand(net.minecraft.world.item.ItemStack.EMPTY);
+        d.setStashedSlot(-1);
+        if (stashed == null || stashed.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+
+        net.minecraft.world.item.ItemStack restoredPreview = stashed.copy();
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        if (slot >= 0 && slot < 9 && inv.getItem(slot).isEmpty()) {
+            inv.setItem(slot, stashed);
+        } else {
+            boolean fullyAdded = inv.add(stashed);
+            if (!fullyAdded && !stashed.isEmpty()) {
+                player.drop(stashed, false);
+                player.displayClientMessage(
+                        Component.literal("[Hie] Kho do day — da tha " + restoredPreview.getHoverName().getString() + " duoi chan!")
+                                .withStyle(ChatFormatting.YELLOW), false);
             }
         }
-        if (!main.isEmpty()) {
-            player.getInventory().add(main.copy());
+        syncInventoryNow(player);
+        return restoredPreview;
+    }
+
+    public static void toggleSummonIceSaber(ServerPlayer player) {
+        ServerLevel sl = player.serverLevel();
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+
+        // Kiem tra Ice Saber o bat ky dau (tay chinh, hotbar, tui do, offhand, cursor)
+        boolean hasSaber = player.containerMenu.getCarried().is(HieItems.ICE_SABER.get());
+        for (int i = 0; i < inv.getContainerSize() && !hasSaber; i++) {
+            if (inv.getItem(i).is(HieItems.ICE_SABER.get())) hasSaber = true;
         }
-        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(HieItems.ICE_SABER.get()));
+
+        if (hasSaber) {
+            // Thu hoi toan bo Ice Saber va khoi phuc ngay item cu ve dung o ban dau!
+            HieCombatEvents.purgeIceSaberFromInventory(player);
+            net.minecraft.world.item.ItemStack restored = restoreStashedMainHand(player);
+            syncInventoryNow(player);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.2, player.getZ(), 18, 0.4, 0.4, 0.4, 0.05);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.35F);
+            if (!restored.isEmpty()) {
+                player.displayClientMessage(Component.literal("[Hie] Da thu hoi Ice Saber & khoi phuc " + restored.getHoverName().getString() + ".").withStyle(ChatFormatting.GRAY), true);
+            } else {
+                player.displayClientMessage(Component.literal("[Hie] Da thu hoi Ice Saber.").withStyle(ChatFormatting.GRAY), true);
+            }
+            return;
+        }
+
+        // Neu vi ly do nao do con sot item cu trong stash (VD: cat kiem ra ruong) -> khoi phuc truoc de khong bao gio bi ghi de!
+        restoreStashedMainHand(player);
+
+        // Chuyen doi an toan: cat nguyen ven ItemStack dang cam (ke ca stackable hay tui do day 100%) vao Capability NBT!
+        int curSlot = inv.selected;
+        net.minecraft.world.item.ItemStack curMain = inv.getItem(curSlot);
+        String stashedName = "";
+        if (!curMain.isEmpty()) {
+            stashedName = curMain.getHoverName().getString();
+            final net.minecraft.world.item.ItemStack toStash = curMain.copy();
+            final int savedSlot = curSlot;
+            player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
+                d.setStashedMainHand(toStash);
+                d.setStashedSlot(savedSlot);
+            });
+        }
+        inv.setItem(curSlot, new net.minecraft.world.item.ItemStack(HieItems.ICE_SABER.get()));
+        syncInventoryNow(player);
+
         MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_EROSION_CLOUD, player.getX(), player.getY() + 1.1, player.getZ(), 2.4F, 14), sl, player.position(), 56.0);
         sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.2, player.getZ(), 26, 0.5, 0.5, 0.5, 0.06);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.28F);
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2F, 1.10F);
-        player.displayClientMessage(Component.literal("[Hie] Da trieu hoi Ice Saber 2.0! Chuot Phai de goi Khoi Bang (CD 10s).").withStyle(ChatFormatting.AQUA), true);
+        if (!stashedName.isEmpty()) {
+            player.displayClientMessage(Component.literal("[Hie] Da trieu hoi Ice Saber! (Da cat giu " + stashedName + " — bam [H] de lay lai)").withStyle(ChatFormatting.AQUA), true);
+        } else {
+            player.displayClientMessage(Component.literal("[Hie] Da trieu hoi Ice Saber! Chuot Phai de goi Khoi Bang (CD 10s).").withStyle(ChatFormatting.AQUA), true);
+        }
     }
 
     /**

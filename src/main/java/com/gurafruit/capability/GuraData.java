@@ -1,6 +1,8 @@
 package com.gurafruit.capability;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 
 public class GuraData implements IGuraData {
     private boolean hasFruit = false;
@@ -38,6 +40,9 @@ public class GuraData implements IGuraData {
     private double shimaX, shimaY, shimaZ, shimaDirX, shimaDirZ;
 
     private int fallImmuneTicks;
+    private ItemStack stashedMainHand = ItemStack.EMPTY;
+    private int stashedSlot = -1;
+    private int muraSwapSlot = -1;
 
     @Override public boolean hasFruit() { return hasFruit; }
     @Override public void setHasFruit(boolean v) { this.hasFruit = v; }
@@ -185,6 +190,12 @@ public class GuraData implements IGuraData {
 
     @Override public int getFallImmuneTicks() { return fallImmuneTicks; }
     @Override public void setFallImmuneTicks(int t) { this.fallImmuneTicks = Math.max(0, t); }
+    @Override public ItemStack getStashedMainHand() { return stashedMainHand; }
+    @Override public void setStashedMainHand(ItemStack stack) { this.stashedMainHand = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy(); }
+    @Override public int getStashedSlot() { return stashedSlot; }
+    @Override public void setStashedSlot(int slot) { this.stashedSlot = slot; }
+    @Override public int getMuraSwapSlot() { return muraSwapSlot; }
+    @Override public void setMuraSwapSlot(int slot) { this.muraSwapSlot = slot; }
 
     @Override
     public void resetAllCooldowns() {
@@ -242,6 +253,9 @@ public class GuraData implements IGuraData {
         this.shimaX = o.getShimaX(); this.shimaY = o.getShimaY(); this.shimaZ = o.getShimaZ();
         this.shimaDirX = o.getShimaDirX(); this.shimaDirZ = o.getShimaDirZ();
         this.fallImmuneTicks = o.getFallImmuneTicks();
+        this.stashedMainHand = o.getStashedMainHand().isEmpty() ? ItemStack.EMPTY : o.getStashedMainHand().copy();
+        this.stashedSlot = o.getStashedSlot();
+        this.muraSwapSlot = o.getMuraSwapSlot();
     }
 
     @Override
@@ -250,6 +264,15 @@ public class GuraData implements IGuraData {
         tag.putInt("GuraCdZ", cdZ); tag.putInt("GuraCdX", cdX); tag.putInt("GuraCdC", cdC);
         tag.putInt("GuraCdG", cdG); tag.putInt("GuraCdV", cdV); tag.putInt("GuraCdR", cdR);
         tag.putInt("GuraCdF", cdF);
+        if (!stashedMainHand.isEmpty()) {
+            CompoundTag itemTag = new CompoundTag();
+            stashedMainHand.save(itemTag);
+            tag.put("GuraStashedItem", itemTag);
+            tag.putInt("GuraStashedSlot", stashedSlot);
+        }
+        if (muraSwapSlot >= 0) {
+            tag.putInt("GuraMuraSwapSlot", muraSwapSlot);
+        }
     }
 
     @Override
@@ -258,5 +281,13 @@ public class GuraData implements IGuraData {
         cdZ = tag.getInt("GuraCdZ"); cdX = tag.getInt("GuraCdX"); cdC = tag.getInt("GuraCdC");
         cdG = tag.getInt("GuraCdG"); cdV = tag.getInt("GuraCdV"); cdR = tag.getInt("GuraCdR");
         cdF = tag.getInt("GuraCdF");
+        if (tag.contains("GuraStashedItem", Tag.TAG_COMPOUND)) {
+            stashedMainHand = ItemStack.of(tag.getCompound("GuraStashedItem"));
+            stashedSlot = tag.contains("GuraStashedSlot", Tag.TAG_INT) ? tag.getInt("GuraStashedSlot") : -1;
+        } else {
+            stashedMainHand = ItemStack.EMPTY;
+            stashedSlot = -1;
+        }
+        muraSwapSlot = tag.contains("GuraMuraSwapSlot", Tag.TAG_INT) ? tag.getInt("GuraMuraSwapSlot") : -1;
     }
 }

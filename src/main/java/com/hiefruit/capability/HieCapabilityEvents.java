@@ -68,6 +68,7 @@ public final class HieCapabilityEvents {
             sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                 HieSkillManager.stopGlacialGlide(sp, d, false);
                 com.hiefruit.skill.HieCombatEvents.purgeIceSaberFromInventory(sp);
+                HieSkillManager.restoreStashedMainHand(sp);
                 d.resetTransientStates();
                 syncToAll(sp);
             });

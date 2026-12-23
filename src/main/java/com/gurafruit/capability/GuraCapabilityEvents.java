@@ -65,6 +65,8 @@ public final class GuraCapabilityEvents {
         if (event.getEntity() instanceof ServerPlayer sp) {
             sp.setNoGravity(false);
             sp.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
+                com.gurafruit.skill.GuraSkillManager.purgePlainSummonedMura(sp);
+                com.gurafruit.skill.GuraSkillManager.restoreStashedMainHand(sp);
                 data.resetTransientStates();
                 syncToAll(sp);
             });

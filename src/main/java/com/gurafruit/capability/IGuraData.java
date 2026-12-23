@@ -1,6 +1,7 @@
 package com.gurafruit.capability;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Capability Gura Gura no Mi (v4.1 — Fracture-First Causality & Instant-Leap Sovereign's Leap):
@@ -110,6 +111,11 @@ public interface IGuraData {
     default boolean isInvulnerableSkillState() {
         return getShimaPhase() == 1 || getShimaPhase() == 2;
     }
+
+    // Luu tam item tren tay / vi tri doi cho Murakumogiri khi bam [H] (luu NBT, KHONG xoa o resetTransientStates)
+    ItemStack getStashedMainHand(); void setStashedMainHand(ItemStack stack);
+    int getStashedSlot(); void setStashedSlot(int slot);
+    int getMuraSwapSlot(); void setMuraSwapSlot(int slot);
 
     void resetAllCooldowns();
     void resetTransientStates();

@@ -46,6 +46,9 @@ public final class HieCombatEvents {
                 player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
+        if (player.containerMenu.getCarried().is(HieItems.ICE_SABER.get())) {
+            player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     @SubscribeEvent
@@ -53,6 +56,8 @@ public final class HieCombatEvents {
         if (event.getEntity().getItem().is(HieItems.ICE_SABER.get())) {
             event.setCanceled(true);
             if (event.getPlayer() instanceof ServerPlayer sp) {
+                purgeIceSaberFromInventory(sp);
+                HieSkillManager.restoreStashedMainHand(sp);
                 ServerLevel sl = sp.serverLevel();
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, sp.getX(), sp.getY() + 1.1, sp.getZ(), 18, 0.4, 0.4, 0.4, 0.05);
                 sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 1.38F);
