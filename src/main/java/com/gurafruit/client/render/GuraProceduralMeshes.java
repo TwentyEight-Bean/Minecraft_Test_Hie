@@ -945,12 +945,6 @@ public final class GuraProceduralMeshes {
         }
     }
 
-    private static void emitCrackRibbonZ(VertexConsumer vc, PoseStack ps,
-                                         float ax, float ay, float bx, float by,
-                                         float z, float halfW, float r, float g, float b, float a) {
-        emitTaperedCrackZ(vc, ps, ax, ay, bx, by, z, halfW, halfW, r, g, b, a);
-    }
-
     private static void emitTaperedCrackZ(VertexConsumer vc, PoseStack ps,
                                           float ax, float ay, float bx, float by,
                                           float z, float w0, float w1,

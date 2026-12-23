@@ -1359,40 +1359,6 @@ public final class HieProceduralMeshes {
         }
     }
 
-    /**
-     * Multi-faceted 5-Tone Arctic Prism Sphere (single-sided closed mesh — ZERO flickering!).
-     */
-    private static void renderArcticFacetedSphere(PoseStack ps, VertexConsumer vc, float radius) {
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        int stacks = 6, slices = 10;
-        for (int st = 0; st < stacks; st++) {
-            float phi0 = (float) (Math.PI * st / stacks);
-            float phi1 = (float) (Math.PI * (st + 1) / stacks);
-            float y0 = Mth.cos(phi0) * radius, r0 = Mth.sin(phi0) * radius;
-            float y1 = Mth.cos(phi1) * radius, r1 = Mth.sin(phi1) * radius;
-
-            for (int sl = 0; sl < slices; sl++) {
-                float th0 = (float) (2.0 * Math.PI * sl / slices);
-                float th1 = (float) (2.0 * Math.PI * (sl + 1) / slices);
-                // Chuyen sac bang pha le muot theo cao do & anh sang (0% o ban co disco!)
-                float vFrac = (st + 0.5F) / (float) stacks; // 0 = dinh trang bang, 1 = day xanh sapphire
-                float rimShade = 0.88F + 0.12F * Mth.cos(th0);
-                float r = Mth.clamp(Mth.lerp(vFrac, 0.88F, 0.16F) * rimShade, 0.10F, 1.0F);
-                float g = Mth.clamp(Mth.lerp(vFrac, 0.98F, 0.48F) * rimShade, 0.28F, 1.0F);
-                float b = Mth.clamp(Mth.lerp(vFrac, 1.00F, 0.88F) * rimShade, 0.55F, 1.0F);
-
-                float x00 = Mth.cos(th0) * r0, z00 = Mth.sin(th0) * r0;
-                float x10 = Mth.cos(th1) * r0, z10 = Mth.sin(th1) * r0;
-                float x11 = Mth.cos(th1) * r1, z11 = Mth.sin(th1) * r1;
-                float x01 = Mth.cos(th0) * r1, z01 = Mth.sin(th0) * r1;
-
-                emitSingleQuad(vc, m, nMat, x00, y0, z00, x10, y0, z10, x11, y1, z11, x01, y1, z01,
-                        0, 0, 1, 1, r, g, b, 1.0F, Mth.cos(th0), Mth.cos(phi0), Mth.sin(th0));
-            }
-        }
-    }
-
     private static void renderSolidHexCone(PoseStack ps, VertexConsumer vc, float h, float r,
                                            float cr, float cg, float cb, float alpha) {
         Matrix4f m = ps.last().pose();

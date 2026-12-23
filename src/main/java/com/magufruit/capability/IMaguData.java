@@ -71,6 +71,7 @@ public interface IMaguData {
     // [F] Magma Surge (Bay phan luc)
     boolean isSurgeActive(); void setSurgeActive(boolean active);
     int getSurgeTicks(); void setSurgeTicks(int t);
+    int getFallImmuneTicks(); void setFallImmuneTicks(int t);
 
     // Flash khi ne don Logia Reflex
     int getReflexFlashTicks(); void setReflexFlashTicks(int t);

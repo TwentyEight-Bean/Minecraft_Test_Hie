@@ -50,6 +50,8 @@ public final class EpicFightCompat {
     private static Method battleModeBoolMethod = null;   // isEpicFightMode() or isBattleMode()
     private static Method getPlayerModeMethod = null;    // getPlayerMode() -> enum
     private static Method getAnimatorMethod = null;
+    private static Method getEntityStateMethod = null;
+    private static Method stateAttackingMethod = null;
     private static Method playAnimationAccessorMethod = null;
     private static Method playAnimationStaticMethod = null;
     private static Method accessorGetMethod = null;
@@ -110,6 +112,10 @@ public final class EpicFightCompat {
         if (playerPatchClass != null) {
             try {
                 getAnimatorMethod = findNoArgMethod(playerPatchClass, "getAnimator", "getClientAnimator");
+                getEntityStateMethod = findNoArgMethod(playerPatchClass, "getEntityState");
+                if (getEntityStateMethod != null) {
+                    stateAttackingMethod = findNoArgMethod(getEntityStateMethod.getReturnType(), "attacking", "inaction");
+                }
                 if (getAnimatorMethod == null) {
                     LOGGER.warn("[YonkoFruits][EpicFight] getAnimator() not found on PlayerPatch!");
                 }
@@ -289,6 +295,20 @@ public final class EpicFightCompat {
         return false;
     }
 
+    /** Kiem tra nhan vat co dang vung don danh trong Battle Mode cua Epic Fight khong (de gan Gang Tay Dung Nham bam tay!). */
+    public static boolean isAttacking(Player player) {
+        if (player == null) return false;
+        if (player.attackAnim > 0.04F) return true;
+        if (!isInBattleMode(player) || getEntityStateMethod == null || stateAttackingMethod == null) return false;
+        try {
+            Object patch = getEntityPatchMethod.invoke(null, player, playerPatchClass);
+            if (patch == null) return false;
+            Object st = getEntityStateMethod.invoke(patch);
+            if (st != null) return Boolean.TRUE.equals(stateAttackingMethod.invoke(st));
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     public static void clearStateCache() {
         LAST_PLAYED_STATE.clear();
     }
@@ -393,14 +413,21 @@ public final class EpicFightCompat {
 
             case "MAGU_Z_CHARGE", "GURA_Z_CHARGE", "HIE_Z_CHARGE" ->
                     playSkillAnimation(player, 0.12F, "BIPED_CHARGE", "FIST_AIR_SLASH", "BIPED_HOLD_SPEAR");
+            // Cac chieu ban/phong tam xa CHI dung animation tai cho (KHONG dung *_DASH / METEOR_SLAM / DEMOLITION_LEAP de tranh lao vao dich!)
             case "GURA_Z_STRIKE", "HIE_Z_BARRAGE" ->
-                    playSkillAnimation(player, 0.06F, "FIST_DASH", "RUSHING_TEMPO1", "SPEAR_DASH");
+                    playSkillAnimation(player, 0.06F, "FIST_AUTO1", "FIST_AUTO2", "SWORD_AUTO1");
 
-            case "MAGU_X_STOMP", "GURA_X_STOMP", "HIE_C_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
-            case "HIE_X_CAST" -> playSkillAnimation(player, 0.08F, "HEARTPIERCER", "SPEAR_DASH", "FIST_DASH");
+            case "MAGU_X_STOMP", "GURA_X_STOMP", "HIE_C_STOMP" ->
+                    playSkillAnimation(player, 0.05F, "BIPED_LANDING", "BIPED_KNEEL", "FIST_AUTO3");
+            case "HIE_X_CAST" ->
+                    playSkillAnimation(player, 0.08F, "BIPED_CAST_SPELL", "SPEAR_ONEHAND_AUTO", "FIST_AUTO2");
 
-            case "MAGU_C_CHARGE", "GURA_C_CLAMP" -> playSkillAnimation(player, 0.08F, "BIPED_CHARGE", "FIST_AUTO2", "BIPED_HOLD_GREATSWORD");
-            case "MAGU_C_TAP", "MAGU_C_LUNGE" -> playSkillAnimation(player, 0.04F, "FIST_DASH", "HEARTPIERCER", "SPEAR_DASH");
+            case "MAGU_C_CHARGE", "GURA_C_CLAMP" ->
+                    playSkillAnimation(player, 0.08F, "BIPED_CHARGE", "FIST_AUTO2", "BIPED_HOLD_GREATSWORD");
+            case "MAGU_C_TAP" ->
+                    playSkillAnimation(player, 0.04F, "FIST_AUTO3", "FIST_AUTO1", "SWORD_AUTO1");
+            case "MAGU_C_LUNGE" ->
+                    playSkillAnimation(player, 0.04F, "FIST_DASH", "HEARTPIERCER", "SPEAR_DASH");
             case "MAGU_C_DRAG" -> playSkillAnimation(player, 0.05F, "RUSHING_TEMPO2", "FIST_AUTO2", "SWEEPING_EDGE");
             case "MAGU_C_BITE" -> playSkillAnimation(player, 0.04F, "THE_GUILLOTINE", "FIST_AUTO3", "RUSHING_TEMPO3");
 
@@ -418,15 +445,18 @@ public final class EpicFightCompat {
                     playSkillAnimation(player, 0.10F, "BIPED_CHARGE", "BIPED_CAST_SPELL", "BIPED_HOLD_GREATSWORD");
             case "GURA_V_STRIKE" ->
                     playSkillAnimation(player, 0.04F, "SWEEPING_EDGE", "BLADE_RUSH_FINALE", "FIST_DASH");
+            // FIX CHIEU 5 HIE: Dung animation NEM TAM XA TAI CHO (tuyet doi KHONG dung METEOR_SLAM hay DEMOLITION_LEAP -> het lao vao dich!)
             case "HIE_V_APEX_HOLD" ->
-                    playSkillAnimation(player, 0.06F, "DEMOLITION_LEAP_CHARGING", "BIPED_CHARGE", "BIPED_HOLD_GREATSWORD");
+                    playSkillAnimation(player, 0.06F, "BIPED_CHARGE", "BIPED_CAST_SPELL", "BIPED_HOLD_GREATSWORD");
             case "HIE_V_QUICK_THROW", "HIE_V_POWER_THROW" ->
-                    playSkillAnimation(player, 0.04F, "METEOR_SLAM", "THE_GUILLOTINE", "FIST_AIR_SLASH");
+                    playSkillAnimation(player, 0.04F, "BIPED_THROW_TRIDENT", "BIPED_MOB_THROW", "SWORD_AUTO1", "FIST_AUTO1");
 
             case "MAGU_R_CAST", "GURA_R_LEAP", "HIE_R_CAST" ->
-                    playSkillAnimation(player, 0.10F, "BIPED_CAST_SPELL", "DEMOLITION_LEAP_CHARGING", "BIPED_KNEEL");
-            case "MAGU_R_PULL", "GURA_R_SLAM", "HIE_R_DRILL" ->
-                    playSkillAnimation(player, 0.06F, "METEOR_SLAM", "DEMOLITION_LEAP", "THE_GUILLOTINE");
+                    playSkillAnimation(player, 0.10F, "BIPED_CAST_SPELL", "BIPED_KNEEL", "BIPED_CHARGE");
+            case "MAGU_R_PULL", "HIE_R_DRILL" ->
+                    playSkillAnimation(player, 0.06F, "BIPED_CAST_SPELL", "SWORD_AUTO3", "FIST_AUTO3");
+            case "GURA_R_SLAM" ->
+                    playSkillAnimation(player, 0.06F, "METEOR_SLAM", "THE_GUILLOTINE");
 
             case "GURA_F_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
             case "GURA_F_DIVE"  -> playSkillAnimation(player, 0.05F, "METEOR_SLAM", "FIST_AIR_SLASH", "SPEAR_TWOHAND_AIR_SLASH");

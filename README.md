@@ -1,17 +1,22 @@
-# Yonko Devil Fruits v5.5.0 — Dynamic Capsule HUD 3.0, Dual-Mode Meteor, Ice Saber 3.1 & Full Magu Animations (Forge 1.20.1)
+# Yonko Devil Fruits v6.1.0 FINAL VERIFIED (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
 
-Bản hoàn thiện **v5.5.0** (Magu Magu · Gura Gura · Hie Hie trên **Minecraft Forge 1.20.1, Forge 47.3.0, Java 17, Official Mojang Mappings**).
+Phiên bản **Final Release v6.1.0** đã trải qua kiểm thử phản biện toàn bộ logic gameplay, máy trạng thái, an toàn đa chiều không gian, chống trùng sát thương kỹ năng/đánh thường và chuỗi liên kết combo trên **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings)**.
 
-## Tổng hợp các nâng cấp trọng tâm ở v5.5.0
-1. **Timer HUD 3.0 — Ngôn ngữ thiết kế mới hoàn toàn (Floating Dynamic Capsule & Micro-Telemetry Chip):**
-   - **Vận chiêu / Gồng Delay (`0.0s → max`):** Viên thuốc Liquid Glass siêu ngắn gọn (`56 × 15 px`) pop-in mượt ở giữa dưới màn hình, chứa thanh năng lượng + tia sáng đáy + số giây gọn nằm **ngay bên trong viên thuốc** (luôn sắc nét trên mọi nền trời/tuyết/cỏ).
-   - **Thời lượng hoạt động / Lãnh địa (`max → 0.0s`):** Thẻ Micro-Chip riêng biệt (`50 × 13 px`) với chấm kim cương nhấp nháy, số đếm ngược và **5 hạt năng lượng (micro-pips)** tắt dần từ phải sang trái.
-2. **Hie Skill 5 (`[V]` Glacial Meteor) — Chế độ Kép (Quick Throw vs Snappy Apex Power Throw) & Hết chồng hoạt ảnh:**
-   - **Bấm kích hoạt sớm (`< 72%`, quả cầu chưa đủ bự):** Nhảy gọn (`0.25s`) rồi **quăng liền** ở `tick 6` với hoạt ảnh vung tay dứt khoát.
-   - **Tụ đủ bự (`>= 72%` hoặc đầy `4.5s`):** Nhảy cao (`0.35s`) → **khựng nén nhanh & gắt `0.55s`** (`ticks 7..17`, hết chậm rề!) → **quăng cực mạnh ở `tick 18`** (`2.25 b/t`). Tách sạch trạng thái `EpicFightCompat` & render để không còn chồng 2 quả cầu hay chồng hoạt ảnh.
-3. **Ice Saber 3.1 + Rule Vũ Khí Năng Lực Độc Quyền Trái Hie:**
-   - Làm lại lưỡi kiếm thẳng sống, vuốt nhọn mượt 5 đoạn + mũi *kissaki* sắc (hết cụp mũi & hết bậc thang vuông), chắn tay tinh thể gọn đẹp.
-   - **Rule năng lực Trái Hie:** Chỉ gọi bằng phím **`[H]`** (hoặc `Shift + Chuột Phải` tay không); **cấm quăng ra đất** (quăng là tan ngay thành tuyết); **tự tan biến khi chết hoặc mất trái Hie** (không rớt item). `Murakumogiri` của Râu Trắng vẫn giữ là vũ khí bình thường.
-4. **Sửa triệt để hoạt ảnh Magu Skill 3 (`[C]` Inugami Guren) & Skill 5 (`[V]` Ryusei Kazan):**
-   - **Magu `[C]`:** Bổ sung `houndTapAnimTicks` cho cú đấm thọc khi Tap và đủ 3 pha Hold (`LUNGE → DRAG → BITE`) trên cả Mining Mode lẫn Epic Fight Battle Mode.
-   - **Magu `[V]`:** Đấm liên hoàn 2 tay nảy mạnh lên trời theo nhịp xoay vai trong Mining Mode và chuỗi **4 nhịp đấm (`MAGU_V_PUNCH_0..3`)** luân phiên liên tục trong Epic Fight Battle Mode.
+## Những lỗi logic cốt lõi đã phát hiện & xử lý triệt để ở v6.1.0
+1. **Chặn 100% lỗi kích nhầm Nội Tại Đánh Thường khi kỹ năng/DoT/đạn bay gây sát thương (`YonkoCombatCore.dealSkillPlayerDamage`):**
+   - Dùng `ThreadLocal<Integer> SKILL_DAMAGE_DEPTH` bọc toàn bộ 16 điểm gây sát thương kỹ năng của cả 3 trái + kiểm tra cự ly cận chiến (`<= 7.5b`) và lọc `isEnemyTarget`, chấm dứt hoàn toàn hiện tượng vệt chém M1 bật nhầm trước mặt khi cột dung nham, đạn hoặc DoT lãnh địa đang nổ từ xa.
+2. **Sửa lỗi chết oan do sát thương rơi sau Magma Surge `[F]` của Magu:**
+   - Bổ sung `fallImmuneTicks` cho `IMaguData`/`MaguData` (cấp `6.0s` miễn sát thương rơi mỗi khi tắt/hết Magma Surge hoặc đáp đất Punk Hazard) + `LivingFallEvent` trong `MaguCombatEvents`.
+3. **Khóa kín nhịp Global Cooldown `1.25s` ở cuối mọi kỹ năng vận/gồng:**
+   - Bổ sung `applyPostCastGcd` cho Magu (`[X]`, `[C]` Hold trượt/trúng, `[G]` Meigo, `[V]` Ryusei, `[R]` Cast), Gura (`[V]` phóng sóng thần) và Hie (`[C]` dậm chân).
+4. **Chặn 100% Friendly Fire lên thú cưng (Tamed Pets) ở Magu & Projectile/Puddle:**
+   - Thay toàn bộ bộ lọc thô `e != player` trong `MaguSkillManager` (5 chỗ), `MaguProjectileEntity`, `MaguPuddleEntity` và `YonkoCombatCore.onPlayerMeleeHit` sang `isEnemyTarget(...)`.
+5. **Khắc phục mất Credit Kill & Số Dame 3D trên 50% sát thương xuyên giáp của Hie:**
+   - Chuyển phần xuyên giáp của `HieSkillManager.applyHieDamage` từ `freeze()` (không có attacker) sang `indirectMagic(caster, caster)` để tính đúng kill attribution và hiện đủ số dame 3D.
+6. **Đồng bộ thanh Cast Bar & An toàn đổi chiều không gian / mở GUI giữa chừng:**
+   - Khớp tuyệt đối thanh Cast Bar với server (`MaguSkillManager.C_MAX_CHARGE = 18`, `MEIGO_WINDUP_TICKS = 7`).
+   - Tự nhả charge nếu người chơi mở túi đồ/chat khi đang giữ `[R]`, và tự dọn sạch trạng thái Lãnh Địa / Surge / Glide / NoGravity khi bước qua cổng Nether/End.
+7. **Siết chặt chuỗi liên kết Combo 3 Trái:**
+   - **Magu:** `Thermal Ignition (+20%)` mở rộng sang cả `[X]` Volcanic Pillars & `[V]` Ryusei Meteors, liên kết `[M1]/[Z]/Puddles → [X]/[C]/[G]/[V] → [R] Punk Hazard`.
+   - **Gura:** `[C]` Spatial Clamp gắn dấu ấn `FractureMark` → `[X]` Seismic Faultline tiêu thụ dấu ấn nổ **`+30%` Shatter Crush** đồng thời kích nổ dây chuyền toàn bộ Vết Nứt Không Gian.
+   - **Hie:** `[C]`/`[M1]` đóng lạnh (`ticksFrozen >= 100`) → các đòn xuyên giáp (`[X]`, `[G]`, `[V]`, `[R]`) kích thêm **`+25%` Cryo-Crush** ngay cả khi mục tiêu chưa ở trong Lồng Băng.

@@ -172,14 +172,14 @@ public final class HieSkillManager {
             float pierce = total * 0.50F;
             float normal = total - pierce;
             target.invulnerableTime = 0;
-            target.hurt(sl.damageSources().playerAttack(caster), normal);
+            YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, normal);
             if (target.isAlive() && pierce > 0.1F) {
                 target.invulnerableTime = 0;
-                target.hurt(sl.damageSources().freeze(), pierce);
+                target.hurt(sl.damageSources().indirectMagic(caster, caster), pierce);
             }
         } else {
             target.invulnerableTime = 0;
-            target.hurt(sl.damageSources().playerAttack(caster), total);
+            YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, total);
         }
     }
 
@@ -196,6 +196,10 @@ public final class HieSkillManager {
         if (prison != null && prison.isAlive()) {
             applyHieDamage(sl, caster, target, baseDamage, armorPierce, true);
             prison.triggerComboShatter(sl, caster, target, baseDamage * 0.45F);
+        } else if (armorPierce && target.getTicksFrozen() >= 100) {
+            // Synergy [C]/[M1] Dong Lanh -> [X]/[G]/[V]/[R]: muc tieu dang te cong nhan +25% sat thuong Cryo-Crush!
+            applyHieDamage(sl, caster, target, baseDamage * 1.25F, true, true);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 14, 0.5, 0.5, 0.5, 0.08);
         } else {
             applyHieDamage(sl, caster, target, baseDamage, armorPierce, false);
         }
@@ -489,6 +493,7 @@ public final class HieSkillManager {
         }
 
         if (ct == CAPSULE_STOMP_TICK) {
+            YonkoCombatCore.applyPostCastGcd(player);
             // TICK 10 (0.50s): DAM CHAN PHAI MANH XUONG DAT -> PHONG SONG BANG CHAY TOI MUC TIEU!
             Vec3 look = player.getLookAngle();
             Vec3 horiz = new Vec3(look.x, 0, look.z);

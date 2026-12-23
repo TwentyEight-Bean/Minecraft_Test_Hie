@@ -83,7 +83,13 @@ public final class MaguCapabilityEvents {
 
     @SubscribeEvent
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+                MaguSkillManager.stopMagmaSurge(sp, data, false);
+                data.resetTransientStates();
+            });
+            syncToAll(sp);
+        }
     }
 
     @SubscribeEvent

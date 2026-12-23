@@ -59,10 +59,6 @@ public final class MaguProceduralMeshes {
         return src.getBuffer(RenderType.entitySolid(WHITE_TEX));
     }
 
-    public static VertexConsumer solidTex(MultiBufferSource src, ResourceLocation tex) {
-        return src.getBuffer(RenderType.entitySolid(tex));
-    }
-
     public static VertexConsumer translucent(MultiBufferSource src) {
         return src.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
     }
@@ -820,37 +816,6 @@ public final class MaguProceduralMeshes {
         }
     }
 
-    private static void renderLavaRiverStrip(PoseStack ps, VertexConsumer vc, float rTop, float yTop,
-                                             float rBot, float yBot, float width, float scroll) {
-        Matrix4f m = ps.last().pose();
-        Matrix3f nMat = ps.last().normal();
-        int steps = 5;
-        for (int i = 0; i < steps; i++) {
-            float f0 = i / (float) steps;
-            float f1 = (i + 1) / (float) steps;
-            float r0 = Mth.lerp(f0, rTop, rBot) + 0.08F;
-            float r1 = Mth.lerp(f1, rTop, rBot) + 0.08F;
-            float yy0 = Mth.lerp(f0, yTop, yBot);
-            float yy1 = Mth.lerp(f1, yTop, yBot);
-            float sway0 = Mth.sin(f0 * 7.5F) * width * 0.45F;
-            float sway1 = Mth.sin(f1 * 7.5F) * width * 0.45F;
-            float w0 = width * (0.65F + f0 * 0.75F);
-            float w1 = width * (0.65F + f1 * 0.75F);
-            float v0 = f0 * 2.0F - scroll * 2.0F;
-            float v1 = f1 * 2.0F - scroll * 2.0F;
-
-            vc.vertex(m, r0, yy0, sway0 - w0).color(1.0F, 0.85F, 0.45F, 0.92F).uv(0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 1, 0.3F, 0).endVertex();
-            vc.vertex(m, r0, yy0, sway0 + w0).color(1.0F, 0.85F, 0.45F, 0.92F).uv(1, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 1, 0.3F, 0).endVertex();
-            vc.vertex(m, r1, yy1, sway1 + w1).color(1.0F, 0.65F, 0.25F, 0.85F).uv(1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 1, 0.3F, 0).endVertex();
-            vc.vertex(m, r1, yy1, sway1 - w1).color(1.0F, 0.65F, 0.25F, 0.85F).uv(0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nMat, 1, 0.3F, 0).endVertex();
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. [F] MAGMA SURGE — TRUE LOGIA MOLTEN MAGMA FORM & FULL-BODY VOLCANIC AURA
-    //    (Loai bo xoai gio don sac! Thay bang than duoi dung nham soi cuon + Aura lua dung nham boc toan than
-    //     + 6 manh da bazan nut bay quanh nguoi + giot dung nham ri xuong!)
-    // -------------------------------------------------------------------------
     public static void renderMagmaJetVortex(PoseStack ps, MultiBufferSource buffers, float timeTicks) {
         VertexConsumer magmaVc = translucentTex(buffers, TEX_MAGMA_FLOW);
         VertexConsumer basaltVc = translucentTex(buffers, TEX_BASALT_CRACKED);
@@ -1274,38 +1239,6 @@ public final class MaguProceduralMeshes {
         ps.popPose();
     }
 
-    public static void renderMagmaExplosionBurst(PoseStack ps, MultiBufferSource buffers,
-                                                 Vec3 pos, float radius, float progress, float timeTicks) {
-        float fade = Mth.clamp(1.0F - progress, 0.0F, 1.0F);
-        float swell = 0.20F + Mth.sin(Mth.clamp(progress * 1.15F, 0.0F, 1.0F) * (float) (Math.PI * 0.62)) * 0.92F;
-        float r = radius * swell;
-
-        ps.pushPose();
-        ps.translate(pos.x, pos.y + 0.45, pos.z);
-        // Lop ngoai: cau nham thach cuon xoay
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(timeTicks * 12.0F));
-        renderSphere(ps, translucentTex(buffers, TEX_MAGMA_FLOW),
-                r, 12, 16, 1.0F, 0.92F, 0.85F, fade * 0.85F, LightTexture.FULL_BRIGHT);
-        // Lop loi: plasma vang-cam phat sang additive ruc chay
-        renderSphere(ps, emissiveGlow(buffers, TEX_MAGMA_CORE),
-                r * 0.78F, 10, 14, 1.0F, 0.90F, 0.52F, fade * 0.96F, LightTexture.FULL_BRIGHT);
-        ps.popPose();
-
-        // Vong lua phun trao (magma_aura) dang len quanh qua cau no
-        float auraH = r * (0.85F + progress * 0.95F);
-        renderScrollingCylinderY(ps, emissiveGlow(buffers, TEX_MAGMA_AURA),
-                -0.2F, auraH, r * 0.92F, r * 1.25F, 16,
-                1.0F, 0.68F, 0.22F, fade * 0.78F, -(timeTicks * 0.12F) % 1.0F, 1.4F);
-        ps.popPose();
-
-
-    }
-
-    /**
-     * Khoi lang tru bat giac bo vat canh (8-sided chamfered/beveled tapered frustum doc truc Z):
-     * Giup nam dam [Z] va dau cho soi [C] bo canh mem mai gon dep ma van giu duong net sac sao goc canh!
-     */
     public static void renderBeveledFrustumZ(PoseStack ps, VertexConsumer vc,
                                              float z0, float z1,
                                              float rx0, float ry0, float rx1, float ry1,
@@ -1368,50 +1301,109 @@ public final class MaguProceduralMeshes {
     }
 
     /**
-     * [M1] MAGU FLIPBOOK 4x4 CURVED MOLTEN CRESCENT SLASH (Thay hoan toan cai hop vuong cu xau te!):
+     * [M1] GANG TAY DUNG NHAM BAM SAT KHOP TAY (Hand-Tracked 3D Molten Magma Gauntlet):
+     *  - Hien thi ngay tren ban tay dang vung trong ca Mining Mode lan Epic Fight Battle Mode!
+     */
+    public static void renderHandTrackedMagmaGauntlet(PoseStack ps, MultiBufferSource buffers,
+                                                      Vec3 handPos, Vec3 lookDir, float swingIntensity, float timeTicks) {
+        if (swingIntensity <= 0.05F) return;
+        VertexConsumer basaltSolid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_BASALT_CRACKED));
+        VertexConsumer magmaSolid  = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_MAGMA_FLOW));
+        VertexConsumer swirlVc     = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SWIRL_RING));
+
+        float sc = 0.36F + swingIntensity * 0.24F;
+        ps.pushPose();
+        ps.translate(handPos.x, handPos.y, handPos.z);
+        orientPoseAlong(ps, lookDir);
+
+        float flowV = -(timeTicks * 0.08F) % 1.0F;
+        renderBeveledFrustumZ(ps, magmaSolid, -sc * 0.55F, sc * 0.72F, sc * 0.44F, sc * 0.44F, sc * 0.56F, sc * 0.56F,
+                0.28F, 1.0F, 0.88F, 0.45F, 1.0F, LightTexture.FULL_BRIGHT, 0.0F, flowV);
+        renderBeveledFrustumZ(ps, basaltSolid, -sc * 0.65F, sc * 0.35F, sc * 0.52F, sc * 0.52F, sc * 0.62F, sc * 0.62F,
+                0.26F, 0.88F, 0.76F, 0.72F, 1.0F, LightTexture.FULL_BRIGHT, 0.0F, 0.0F);
+
+        ps.pushPose();
+        ps.translate(0, 0, -sc * 0.15F);
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 22.0F));
+        com.yonkofruits.client.render.YonkoSharedVfx.emitCenteredQuad(swirlVc, ps, sc * 1.45F, 1.0F, 0.72F, 0.32F, swingIntensity * 0.72F);
+        ps.popPose();
+        ps.popPose();
+    }
+
+    /**
+     * [M1] NHAT QUET DUNG NHAM 3D DA LOP (Thay sach duong thang phang nhua 1 mau!):
+     *  - Nghieng cheo 3D (+/-34°) doi ben theo nhip combo -> KHONG bao gio thanh duong thang ngang 1px o tam mat!
+     *  - 3 Lop ro rang: Song da Bazan den sac canh + Dai nham thach Flipbook 4x4 + 8 giot dung nham 3D vang ra theo cung!
      */
     public static void renderFlipbookMagmaSlash(PoseStack ps, MultiBufferSource buffers,
                                                 Vec3 pos, float scale, float progress, float yawDeg) {
         int frameIdx = Math.min(15, Math.max(0, (int) Math.floor(progress * 15.99F)));
         if (frameIdx >= 15) return;
 
-        int col = frameIdx % 4, row = frameIdx / 4;
-        float iu = 0.5F / 256.0F, iv = 0.5F / 256.0F;
-        float uMin = (col / 4.0F) + iu, uMax = ((col + 1) / 4.0F) - iu;
-        float vMin = (row / 4.0F) + iv, vMax = ((row + 1) / 4.0F) - iv;
-
+        float[] uv = com.yonkofruits.client.render.YonkoSharedVfx.flipbookUV(frameIdx, 4, 4, 256.0F, 256.0F);
         VertexConsumer slashVc = buffers.getBuffer(RenderType.entityTranslucent(TEX_MAGMA_SLASH_4X4));
-        float rOuter = scale * (0.72F + progress * 0.28F);
-        float rInner = rOuter * 0.44F;
-        int segs = 12;
-        float arcSpan = (float) Math.toRadians(148.0);
+        VertexConsumer basaltSpine = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_BASALT_CRACKED));
+        VertexConsumer magmaDrop = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX_MAGMA_FLOW));
+
+        float rOuter = scale * (0.64F + progress * 0.32F);
+        float rInner = rOuter * 0.42F;
+        float fade = progress > 0.70F ? Mth.clamp((1.0F - progress) / 0.30F, 0.0F, 1.0F) : 1.0F;
+        int segs = 14;
+        float arcSpan = (float) Math.toRadians(156.0);
+        float tiltRoll = (((int) Math.abs(yawDeg)) % 2 == 0 ? 34.0F : -34.0F);
 
         ps.pushPose();
         ps.translate(pos.x, pos.y, pos.z);
         ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
-        ps.mulPose(Axis.ZP.rotationDegrees(15.0F * (yawDeg >= 0 ? 1.0F : -1.0F)));
+        ps.mulPose(Axis.ZP.rotationDegrees(tiltRoll));
+        ps.mulPose(Axis.XP.rotationDegrees(14.0F));
 
         Matrix4f m = ps.last().pose();
         Matrix3f nMat = ps.last().normal();
-        int l = LightTexture.FULL_BRIGHT;
         for (int i = 0; i < segs; i++) {
             float f0 = i / (float) segs, f1 = (i + 1) / (float) segs;
             float a0 = -arcSpan * 0.5F + f0 * arcSpan, a1 = -arcSpan * 0.5F + f1 * arcSpan;
-            float u0 = Mth.lerp(f0, uMin, uMax), u1 = Mth.lerp(f1, uMin, uMax);
+            float u0 = Mth.lerp(f0, uv[0], uv[1]), u1 = Mth.lerp(f1, uv[0], uv[1]);
+            float arch0 = Mth.sin(f0 * (float) Math.PI) * 0.28F;
+            float arch1 = Mth.sin(f1 * (float) Math.PI) * 0.28F;
+
             float x0i = Mth.sin(a0) * rInner, z0i = Mth.cos(a0) * rInner;
             float x1i = Mth.sin(a1) * rInner, z1i = Mth.cos(a1) * rInner;
             float x0o = Mth.sin(a0) * rOuter, z0o = Mth.cos(a0) * rOuter;
             float x1o = Mth.sin(a1) * rOuter, z1o = Mth.cos(a1) * rOuter;
 
-            slashVc.vertex(m, x0i, 0, z0i).color(1F, 1F, 1F, 0.96F).uv(u0, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            slashVc.vertex(m, x1i, 0, z1i).color(1F, 1F, 1F, 0.96F).uv(u1, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            slashVc.vertex(m, x1o, 0.12F, z1o).color(1F, 1F, 1F, 0.96F).uv(u1, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
-            slashVc.vertex(m, x0o, 0.12F, z0o).color(1F, 1F, 1F, 0.96F).uv(u0, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, 1, 0).endVertex();
+            com.yonkofruits.client.render.YonkoSharedVfx.emitDoubleQuad(slashVc, m, nMat,
+                    x0i, -arch0 * 0.4F, z0i, x1i, -arch1 * 0.4F, z1i,
+                    x1o, arch1, z1o, x0o, arch0, z0o,
+                    u0, uv[2], u1, uv[3], 1.0F, 0.96F, 0.92F, 0.95F * fade);
 
-            slashVc.vertex(m, x1i, 0, z1i).color(1F, 1F, 1F, 0.96F).uv(u1, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
-            slashVc.vertex(m, x0i, 0, z0i).color(1F, 1F, 1F, 0.96F).uv(u0, vMin).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
-            slashVc.vertex(m, x0o, 0.12F, z0o).color(1F, 1F, 1F, 0.96F).uv(u0, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
-            slashVc.vertex(m, x1o, 0.12F, z1o).color(1F, 1F, 1F, 0.96F).uv(u1, vMax).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(nMat, 0, -1, 0).endVertex();
+            if (fade > 0.22F && i >= 2 && i <= segs - 3) {
+                float rm0 = Mth.lerp(0.68F, rInner, rOuter);
+                float rm1 = Mth.lerp(0.68F, rInner, rOuter);
+                float rw0 = Mth.lerp(0.84F, rInner, rOuter);
+                float rw1 = Mth.lerp(0.84F, rInner, rOuter);
+                com.yonkofruits.client.render.YonkoSharedVfx.emitDoubleQuad(basaltSpine, m, nMat,
+                        Mth.sin(a0) * rm0, arch0 * 0.6F + 0.04F, Mth.cos(a0) * rm0,
+                        Mth.sin(a1) * rm1, arch1 * 0.6F + 0.04F, Mth.cos(a1) * rm1,
+                        Mth.sin(a1) * rw1, arch1 * 0.9F + 0.06F, Mth.cos(a1) * rw1,
+                        Mth.sin(a0) * rw0, arch0 * 0.9F + 0.06F, Mth.cos(a0) * rw0,
+                        0, 0, 1, 1, 0.30F, 0.14F, 0.10F, 1.0F);
+            }
+        }
+
+        if (fade > 0.12F) {
+            for (int d = 0; d < 8; d++) {
+                float df = (d + 0.5F) / 8.0F;
+                float ang = -arcSpan * 0.46F + df * arcSpan * 0.92F;
+                float dr = rOuter * (0.94F + progress * 0.42F) + (d % 2) * 0.25F;
+                float dy = Mth.sin(df * (float) Math.PI) * 0.35F + (d % 3 - 1) * 0.16F - progress * 0.35F;
+                float sz = (0.14F + (d % 2) * 0.07F) * fade;
+                ps.pushPose();
+                ps.translate(Mth.sin(ang) * dr, dy, Mth.cos(ang) * dr);
+                ps.mulPose(Axis.YP.rotationDegrees(progress * 260.0F + d * 45F));
+                renderBox(ps, (d % 3 == 0) ? basaltSpine : magmaDrop, sz, sz * 1.4F, sz, 1.0F, 0.85F, 0.42F, 1.0F, LightTexture.FULL_BRIGHT);
+                ps.popPose();
+            }
         }
         ps.popPose();
     }

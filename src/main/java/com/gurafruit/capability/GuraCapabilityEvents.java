@@ -83,6 +83,7 @@ public final class GuraCapabilityEvents {
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             sp.setNoGravity(false);
+            sp.getCapability(GuraDataProvider.GURA_DATA).ifPresent(IGuraData::resetTransientStates);
             syncToAll(sp);
         }
     }

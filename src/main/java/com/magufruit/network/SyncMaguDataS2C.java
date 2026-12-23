@@ -73,7 +73,6 @@ public class SyncMaguDataS2C {
         this.houndPhase = buf.readVarInt();
         this.houndTicks = buf.readVarInt();
         this.houndTargetId = buf.readInt();
-        this.houndTapAnimTicks = buf.readVarInt();
         this.meigoPhase = buf.readVarInt();
         this.meigoTicks = buf.readVarInt();
         this.meigoTargetId = buf.readInt();
@@ -103,7 +102,6 @@ public class SyncMaguDataS2C {
         buf.writeVarInt(m.houndPhase);
         buf.writeVarInt(m.houndTicks);
         buf.writeInt(m.houndTargetId);
-        buf.writeVarInt(m.houndTapAnimTicks);
         buf.writeVarInt(m.meigoPhase);
         buf.writeVarInt(m.meigoTicks);
         buf.writeInt(m.meigoTargetId);

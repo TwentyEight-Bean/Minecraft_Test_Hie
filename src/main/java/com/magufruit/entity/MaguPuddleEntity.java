@@ -4,6 +4,7 @@ import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.registry.MaguEntities;
 import com.magufruit.skill.MaguSkillManager;
+import com.yonkofruits.core.YonkoCombatCore;
 import com.magufruit.skill.VolcanicTerrainDestroyer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -107,10 +108,10 @@ public class MaguPuddleEntity extends Entity {
                 }
 
                 AABB box = new AABB(getX() - rad, getY() - 0.5, getZ() - rad, getX() + rad, getY() + 1.8, getZ() + rad);
-                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, en -> en.isAlive() && !en.getUUID().equals(ownerUuid))) {
+                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, en -> en.isAlive() && (owner != null ? MaguSkillManager.isEnemyTarget(owner, en) : !en.getUUID().equals(ownerUuid)))) {
                     float dmg = baseDotDamage * heatMult * MaguConfig.DAMAGE_MULTIPLIER.get().floatValue();
                     if (owner != null) {
-                        t.hurt(sl.damageSources().playerAttack(owner), dmg);
+                        YonkoCombatCore.dealSkillPlayerDamage(sl, owner, t, dmg);
                         MaguSkillManager.addCoreHeat(owner, 1.5F);
                     } else {
                         t.hurt(sl.damageSources().lava(), dmg);

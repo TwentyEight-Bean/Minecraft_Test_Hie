@@ -81,7 +81,13 @@ public final class HieCapabilityEvents {
 
     @SubscribeEvent
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
+                HieSkillManager.stopGlacialGlide(sp, d, false);
+                d.resetTransientStates();
+            });
+            syncToAll(sp);
+        }
     }
 
     @SubscribeEvent

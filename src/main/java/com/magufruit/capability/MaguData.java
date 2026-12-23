@@ -126,6 +126,8 @@ public class MaguData implements IMaguData {
     @Override public void setSurgeActive(boolean active) { this.surgeActive = active; }
     @Override public int getSurgeTicks() { return surgeTicks; }
     @Override public void setSurgeTicks(int t) { this.surgeTicks = Math.max(0, t); }
+    @Override public int getFallImmuneTicks() { return fallImmuneTicks; }
+    @Override public void setFallImmuneTicks(int t) { this.fallImmuneTicks = Math.max(0, t); }
 
     @Override public int getReflexFlashTicks() { return reflexFlashTicks; }
     @Override public void setReflexFlashTicks(int t) { this.reflexFlashTicks = Math.max(0, t); }
@@ -149,6 +151,7 @@ public class MaguData implements IMaguData {
         domainTicks = 0;
         surgeActive = false;
         surgeTicks = 0;
+        fallImmuneTicks = 0;
         reflexFlashTicks = 0;
     }
 

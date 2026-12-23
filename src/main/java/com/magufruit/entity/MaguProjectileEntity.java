@@ -4,6 +4,7 @@ import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguNetwork;
 import com.magufruit.registry.MaguEntities;
 import com.magufruit.skill.MaguSkillManager;
+import com.yonkofruits.core.YonkoCombatCore;
 import com.magufruit.skill.VolcanicTerrainDestroyer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -137,7 +138,7 @@ public class MaguProjectileEntity extends Entity {
                         victim.invulnerableTime = 0;
                         float biteDmg = 2.8F * (owner != null ? MaguSkillManager.getDamageMultiplier(owner) : 1.0F);
                         if (owner != null) {
-                            victim.hurt(sl.damageSources().playerAttack(owner), biteDmg);
+                            YonkoCombatCore.dealSkillPlayerDamage(sl, owner, victim, biteDmg);
                             MaguSkillManager.addCoreHeat(owner, 2.5F);
                         } else {
                             victim.hurt(sl.damageSources().lava(), biteDmg);
@@ -347,12 +348,12 @@ public class MaguProjectileEntity extends Entity {
         // Sat thuong, dot chay & HAT TUNG CUC MANH LEN TROI (dac biet manh cho Inugami Hound!)
         AABB box = new AABB(center, center).inflate(blastRadius);
         List<LivingEntity> targets = sl.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e.isAlive() && !e.getUUID().equals(ownerUuid));
+                e -> e.isAlive() && (owner != null ? MaguSkillManager.isEnemyTarget(owner, e) : !e.getUUID().equals(ownerUuid)));
         for (LivingEntity t : targets) {
             t.invulnerableTime = 0;
             if (owner != null) {
-                float boostedDmg = (pType == TYPE_DAI_FUNKA || pType == TYPE_INUGAMI_HOUND) ? MaguSkillManager.applyThermalIgnitionBonus(sl, t, finalDmg) : finalDmg;
-                t.hurt(sl.damageSources().playerAttack(owner), boostedDmg);
+                float boostedDmg = MaguSkillManager.applyThermalIgnitionBonus(sl, t, finalDmg);
+                YonkoCombatCore.dealSkillPlayerDamage(sl, owner, t, boostedDmg);
                 MaguSkillManager.addCoreHeat(owner, 6.5F);
             } else {
                 t.hurt(sl.damageSources().lava(), finalDmg);

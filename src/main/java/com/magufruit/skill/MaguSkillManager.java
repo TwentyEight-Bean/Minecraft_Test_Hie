@@ -55,7 +55,9 @@ public final class MaguSkillManager {
     public static final int CD_F = 160;   // 8.0s (x2)
 
     public static final int Z_MAX_CHARGE = 24;   // 1.2s
-    public static final int C_HOLD_THRESHOLD = 8; // 0.4s
+    public static final int C_HOLD_THRESHOLD = 8;    // 0.4s
+    public static final int C_MAX_CHARGE = 18;        // 0.9s auto-release
+    public static final int MEIGO_WINDUP_TICKS = 7;   // 0.35s
     public static final int SURGE_MAX_TICKS = 360; // 18.0s
     public static final int DOMAIN_CAST_DURATION = 36; // 1.8s bay cao +8.5b -> dung dinh -> lao dam xuong!
     public static final int DOMAIN_PULL_DURATION = 28; // 1.4s hut toan bo ke dich vao tam truoc khi no xoay lua
@@ -148,7 +150,7 @@ public final class MaguSkillManager {
         float piercePart = totalDmg * pierceFraction;
         float normalPart = totalDmg - piercePart;
         target.invulnerableTime = 0;
-        target.hurt(sl.damageSources().playerAttack(caster), normalPart);
+        YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, normalPart);
         if (target.isAlive() && piercePart > 0.1F) {
             target.invulnerableTime = 0;
             target.hurt(sl.damageSources().indirectMagic(caster, caster), piercePart);
@@ -247,8 +249,8 @@ public final class MaguSkillManager {
             VolcanicTerrainDestroyer.carveVolcanicCrater(sl, aim, 4.8, 1.8, 0.24F, 0.03F);
 
             AABB box = new AABB(aim, aim).inflate(5.2);
-            for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                t.hurt(sl.damageSources().playerAttack(player), applyThermalIgnitionBonus(sl, t, 14.5F * mult));
+            for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, box, e -> isEnemyTarget(player, e))) {
+                YonkoCombatCore.dealSkillPlayerDamage(sl, player, t, applyThermalIgnitionBonus(sl, t, 14.5F * mult));
                 t.setSecondsOnFire(5);
                 t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 32, 3));
                 Vec3 pull = aim.subtract(t.position()).scale(0.45);
@@ -314,6 +316,7 @@ public final class MaguSkillManager {
 
         // Tick 10 (0.50s): DAM CHAN XUONG DAT -> Xe ranh nut dia chat 18 block phia truoc!
         if (t == ERUPTION_STOMP_TICK) {
+            YonkoCombatCore.applyPostCastGcd(player);
             Vec3 look = player.getLookAngle();
             Vec3 horiz = new Vec3(look.x, 0, look.z);
             if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(data.getEruptionDirX(), 0, data.getEruptionDirZ());
@@ -370,9 +373,9 @@ public final class MaguSkillManager {
 
             AABB box = new AABB(pillarPos.x - 3.2, pillarPos.y - 1.0, pillarPos.z - 3.2,
                     pillarPos.x + 3.2, pillarPos.y + height, pillarPos.z + 3.2);
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> en != player && en.isAlive())) {
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> isEnemyTarget(player, en))) {
                 e.invulnerableTime = 0;
-                e.hurt(sl.damageSources().playerAttack(player), dmg);
+                YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, applyThermalIgnitionBonus(sl, e, dmg));
                 e.setSecondsOnFire(5);
                 e.setDeltaMovement(e.getDeltaMovement().x * 0.3, 1.15, e.getDeltaMovement().z * 0.3);
                 e.hurtMarked = true;
@@ -444,7 +447,7 @@ public final class MaguSkillManager {
             sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.0, player.getZ(), 6, 0.8, 0.6, 0.8, 0.03);
 
             AABB hitBox = player.getBoundingBox().inflate(2.2);
-            List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, hitBox, e -> e != player && e.isAlive());
+            List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, hitBox, e -> isEnemyTarget(player, e));
             if (!hits.isEmpty()) {
                 LivingEntity target = hits.get(0);
                 data.setHoundPhase(2);
@@ -460,6 +463,7 @@ public final class MaguSkillManager {
                         player.position().add(horiz.scale(2.8)).add(0, 1.4, 0), horiz, 3.1F, 1.0F, 18);
                 data.setHoundPhase(0);
                 data.setHoundTicks(0);
+                YonkoCombatCore.applyPostCastGcd(player);
                 MaguCapabilityEvents.syncToAll(player);
             }
             return;
@@ -483,7 +487,7 @@ public final class MaguSkillManager {
                 // 5-6 hit nghien nong lien thanh trong ham soi
                 if (ticks % 5 == 0) {
                     target.invulnerableTime = 0;
-                    target.hurt(sl.damageSources().playerAttack(player), 3.4F * getDamageMultiplier(player));
+                    YonkoCombatCore.dealSkillPlayerDamage(sl, player, target, 3.4F * getDamageMultiplier(player));
                     target.setSecondsOnFire(4);
                     addCoreHeat(player, 3.0F);
                     sl.sendParticles(ParticleTypes.LAVA, jawPos.x, jawPos.y + 0.8, jawPos.z, 14, 0.7, 0.6, 0.7, 0.14);
@@ -546,7 +550,7 @@ public final class MaguSkillManager {
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, en -> isEnemyTarget(player, en))) {
                     float dmg = applyThermalIgnitionBonus(sl, e, ((e == target) ? 23.0F : 14.0F) * mult * (hakiEmpowered ? 1.25F : 1.0F));
                     e.invulnerableTime = 0;
-                    e.hurt(sl.damageSources().playerAttack(player), dmg);
+                    YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, applyThermalIgnitionBonus(sl, e, dmg));
                     e.setSecondsOnFire(7);
                     Vec3 out = e.position().subtract(blastPos);
                     if (out.lengthSqr() < 0.05) out = horiz;
@@ -559,6 +563,7 @@ public final class MaguSkillManager {
                 data.setHoundPhase(0);
                 data.setHoundTicks(0);
                 data.setHoundTargetId(-1);
+                YonkoCombatCore.applyPostCastGcd(player);
                 MaguCapabilityEvents.syncToAll(player);
             }
         }
@@ -593,7 +598,7 @@ public final class MaguSkillManager {
         if (phase == 1) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 4, 3, false, false));
             sl.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 1.2, player.getZ(), 6, 0.4, 0.4, 0.4, 0.08);
-            if (ticks >= 7) {
+            if (ticks >= MEIGO_WINDUP_TICKS) {
                 data.setMeigoPhase(2);
                 MaguCapabilityEvents.syncToAll(player);
                 sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1.3F, 0.7F);
@@ -617,8 +622,7 @@ public final class MaguSkillManager {
             player.fallDistance = 0;
 
             AABB box = player.getBoundingBox().inflate(1.65);
-            List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e.isAlive() && !e.getUUID().equals(player.getUUID()));
+            List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, box, e -> isEnemyTarget(player, e));
             if (!hits.isEmpty() || ticks >= 14) {
                 LivingEntity primary = hits.isEmpty() ? null : hits.get(0);
                 data.setMeigoPhase(3);
@@ -691,6 +695,7 @@ public final class MaguSkillManager {
                 data.setMeigoPhase(0);
                 data.setMeigoTicks(0);
                 data.setMeigoTargetId(-1);
+                YonkoCombatCore.applyPostCastGcd(player);
                 MaguCapabilityEvents.syncToAll(player);
             }
         }
@@ -727,6 +732,7 @@ public final class MaguSkillManager {
         data.setStormTicks(t);
 
         // Pha 1 (ticks 1..20): Xa nam dam len troi + khoi den boc thang
+        if (t == 20) YonkoCombatCore.applyPostCastGcd(player);
         if (t <= 20) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 6, 3, false, false));
             if (t % 4 == 0) {
@@ -883,6 +889,8 @@ public final class MaguSkillManager {
             player.teleportTo(center.x, center.y, center.z);
             data.setDomainCastTicks(0);
             data.setDomainTicks(1);
+            data.setFallImmuneTicks(80);
+            YonkoCombatCore.applyPostCastGcd(player);
 
             // 1. SAN BANG TOAN BO BLOCK XUNG QUANH THANH 1 MAT PHANG NHUNG NHAM & DA NUI LUA TUYET DEP!
             VolcanicTerrainDestroyer.flattenVolcanicArena(sl, center, 23.0);
@@ -958,7 +966,7 @@ public final class MaguSkillManager {
             AABB domainBox = new AABB(center, center).inflate(24.0, 10.0, 24.0);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, domainBox,
                     en -> isEnemyTarget(player, en))) {
-                e.hurt(sl.damageSources().playerAttack(player), 3.5F * getDamageMultiplier(player));
+                YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, 3.5F * getDamageMultiplier(player));
                 e.setSecondsOnFire(3);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 1, false, false));
             }
@@ -1053,7 +1061,7 @@ public final class MaguSkillManager {
 
             if (pt % 7 == 0) {
                 e.invulnerableTime = 0;
-                e.hurt(sl.damageSources().playerAttack(player), 2.2F * getDamageMultiplier(player));
+                YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, 2.2F * getDamageMultiplier(player));
             }
         }
 
@@ -1141,6 +1149,7 @@ public final class MaguSkillManager {
         if (!data.isSurgeActive()) return;
         data.setSurgeActive(false);
         data.setSurgeTicks(0);
+        data.setFallImmuneTicks(120); // 6.0s mien sat thuong roi sau khi tat Magma Surge!
         setSkimStepHeight(player, false);
         if (applyCooldown) {
             data.setCdF(scaledCooldown(player, data, CD_F));
@@ -1207,8 +1216,8 @@ public final class MaguSkillManager {
         if (st % 8 == 0) {
             AABB belowBox = new AABB(player.getX() - 1.8, player.getY() - 7.5, player.getZ() - 1.8,
                     player.getX() + 1.8, player.getY(), player.getZ() + 1.8);
-            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, belowBox, en -> en != player && en.isAlive())) {
-                e.hurt(sl.damageSources().playerAttack(player), 2.5F);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, belowBox, en -> isEnemyTarget(player, en))) {
+                YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, 2.5F);
                 e.setSecondsOnFire(2);
             }
         }
@@ -1281,6 +1290,7 @@ public final class MaguSkillManager {
             if (data.getCdReflex() > 0) { data.setCdReflex(data.getCdReflex() - 1); dirty = true; }
             if (data.getReflexFlashTicks() > 0) { data.setReflexFlashTicks(data.getReflexFlashTicks() - 1); dirty = true; }
             if (data.getHoundTapAnimTicks() > 0) { data.setHoundTapAnimTicks(data.getHoundTapAnimTicks() - 1); dirty = true; }
+            if (data.getFallImmuneTicks() > 0) { data.setFallImmuneTicks(data.getFallImmuneTicks() - 1); }
 
             if (data.getM1ResetTicks() > 0) {
                 data.setM1ResetTicks(data.getM1ResetTicks() - 1);
@@ -1312,7 +1322,7 @@ public final class MaguSkillManager {
                 int ct = data.getChargeTicks() + 1;
                 data.setChargeTicks(ct);
                 dirty = true;
-                if (ct >= 18) releaseChargeC(player, data);
+                if (ct >= C_MAX_CHARGE) releaseChargeC(player, data);
             }
 
             // Khoi tro nhe tren tay phai khi tay khong (chong vector 0 khi nhin thang len/xuong)
@@ -1359,7 +1369,7 @@ public final class MaguSkillManager {
             if (proj >= -0.5 && proj <= reach + 0.5) {
                 Vec3 closest = origin.add(dir.scale(Math.max(0.0, proj)));
                 if (closest.distanceTo(e.position().add(0, e.getBbHeight() * 0.5, 0)) <= radius + e.getBbWidth() * 0.5) {
-                    e.hurt(sl.damageSources().playerAttack(caster), damage);
+                    YonkoCombatCore.dealSkillPlayerDamage(sl, caster, e, damage);
                     if (burnSec > 0) e.setSecondsOnFire(burnSec);
                     if (slowTicks > 0) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 3));
                     e.setDeltaMovement(dir.scale(knockback).add(0, 0.25, 0));

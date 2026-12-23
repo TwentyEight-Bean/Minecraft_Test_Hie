@@ -1,6 +1,14 @@
 package com.yonkofruits.core;
 
 import com.gurafruit.capability.GuraDataProvider;
+import com.gurafruit.entity.SpatialFractureEntity;
+import com.gurafruit.network.GuraEffectS2C;
+import com.gurafruit.skill.GuraSkillManager;
+import com.hiefruit.entity.HiePrisonEntity;
+import com.hiefruit.network.HieEffectS2C;
+import com.hiefruit.skill.HieSkillManager;
+import com.magufruit.network.MaguEffectS2C;
+import com.magufruit.skill.MaguSkillManager;
 import com.gurafruit.capability.IGuraData;
 import com.hiefruit.capability.HieDataProvider;
 import com.magufruit.MaguFruitMod;
@@ -19,7 +27,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -31,6 +46,29 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  */
 public final class YonkoCombatCore {
     private static final ResourceLocation CAP_ID = new ResourceLocation(MaguFruitMod.MOD_ID, "yonko_core");
+    private static final java.util.Map<java.util.UUID, Long> LAST_MELEE_PASSIVE_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Integer> SKILL_DAMAGE_DEPTH = ThreadLocal.withInitial(() -> 0);
+
+    public static boolean isInSkillDamage() {
+        return SKILL_DAMAGE_DEPTH.get() > 0;
+    }
+
+    /**
+     * Ham gay sat thuong ky nang trung tam (playerAttack):
+     *  - Danh dau SKILL_DAMAGE_DEPTH trong try/finally de onPlayerMeleeHit KHONG BAO GIO nhan nham
+     *    sat thuong ky nang/DoT/dan bay thanh don danh thuong can chien!
+     */
+    public static boolean dealSkillPlayerDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target, float amount) {
+        if (amount <= 0.0F || target == null || !target.isAlive()) return false;
+        SKILL_DAMAGE_DEPTH.set(SKILL_DAMAGE_DEPTH.get() + 1);
+        try {
+            return target.hurt(sl.damageSources().playerAttack(caster), amount);
+        } finally {
+            int next = SKILL_DAMAGE_DEPTH.get() - 1;
+            if (next <= 0) SKILL_DAMAGE_DEPTH.remove();
+            else SKILL_DAMAGE_DEPTH.set(next);
+        }
+    }
 
     public static final float COST_SLOT_1_Z = 120.0F;
     public static final float COST_SLOT_2_X = 180.0F;
@@ -114,6 +152,88 @@ public final class YonkoCombatCore {
                 syncToSelf(player);
             }
         });
+    }
+
+
+    /**
+     * NOI TAI DANH THUONG HOAT DONG DONG BO TRONG CA EPIC FIGHT BATTLE MODE LAN MINING MODE!
+     *  - Kich hoat tren moi cu danh can chien truc tiep (player melee hit) ke ca khi Battle Mode dang chay combo cua Epic Fight.
+     *  - Throttle 6 ticks/player de khong bao gio bi trung lap voi ky nang hoac danh da muc tieu.
+     */
+    @SubscribeEvent
+    public static void onPlayerMeleeHit(LivingHurtEvent event) {
+        if (event.isCanceled() || event.getAmount() <= 0.1F) return;
+        if (isInSkillDamage()) return; // Tuyet doi KHONG kich hoat tren sat thuong ky nang/DoT/dan!
+        if (!(event.getSource().getDirectEntity() instanceof ServerPlayer attacker)) return;
+        LivingEntity target = event.getEntity();
+        if (attacker == target || !(target.level() instanceof ServerLevel sl)) return;
+        if (!"player".equals(event.getSource().getMsgId())) return;
+        if (attacker.distanceToSqr(target) > 56.25) return; // Chi kich hoat trong tam can chien <= 7.5 block!
+        if (!MaguSkillManager.isEnemyTarget(attacker, target)) return; // Bao ve thu cung (tamed pets)!
+        if (isAnySkillChanneling(attacker)) return;
+
+        long now = sl.getGameTime();
+        Long prev = LAST_MELEE_PASSIVE_TICK.get(attacker.getUUID());
+        if (prev != null && (now - prev) < 6L) return;
+
+        Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.55, 0);
+
+        // 1) MAGU MELEE PASSIVE: Dot chay + Core Heat + Thermal Ignition +20% + Nhat Quet Dung Nham 3D!
+        var maguOpt = attacker.getCapability(MaguDataProvider.MAGU_DATA).resolve();
+        if (maguOpt.isPresent() && maguOpt.get().hasFruit()) {
+            IMaguData m = maguOpt.get();
+            if (m.getCdM1() >= 7) return; // Da xu ly trong triggerM1 Mining Mode -> khong trung lap!
+            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
+            float boosted = MaguSkillManager.applyThermalIgnitionBonus(sl, target, event.getAmount());
+            event.setAmount(boosted);
+            target.setSecondsOnFire(3);
+            MaguSkillManager.addCoreHeat(attacker, 4.0F);
+            Vec3 slashPos = attacker.getEyePosition().add(attacker.getLookAngle().scale(2.1)).add(0, -0.15, 0);
+            MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_MELEE_ARC, slashPos.x, slashPos.y, slashPos.z,
+                    2.6F, 8, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F)), sl, slashPos, 56.0);
+            sl.sendParticles(ParticleTypes.LAVA, hitPos.x, hitPos.y, hitPos.z, 6, 0.35, 0.35, 0.35, 0.08);
+            sl.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 8, 0.35, 0.35, 0.35, 0.05);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.65F, 1.05F);
+            return;
+        }
+
+        // 2) GURA MELEE PASSIVE: Vet Nut Chan Dong mini + Rung chan + Murakumogiri +20% cong huong!
+        var guraOpt = attacker.getCapability(GuraDataProvider.GURA_DATA).resolve();
+        if (guraOpt.isPresent() && guraOpt.get().hasFruit()) {
+            IGuraData g = guraOpt.get();
+            if (g.getM1AnimTicks() >= 8) return; // Da xu ly trong triggerM1 Mining Mode!
+            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
+            if (GuraSkillManager.isHoldingMurakumogiri(attacker)
+                    && !sl.getEntitiesOfClass(SpatialFractureEntity.class, target.getBoundingBox().inflate(7.5)).isEmpty()) {
+                event.setAmount(event.getAmount() * 1.20F);
+            }
+            SpatialFractureEntity.spawn(sl, attacker, hitPos, attacker.getLookAngle(), 2.2F, 14, false, false);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 1, false, false));
+            MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, hitPos.x, hitPos.y, hitPos.z, 0.42F, 4), sl, hitPos, 32.0);
+            return;
+        }
+
+        // 3) HIE MELEE PASSIVE: Dong lanh + Absolute Zero + Kiem tra Vo Long Bang +45% + Slash 4x4!
+        var hieOpt = attacker.getCapability(HieDataProvider.HIE_DATA).resolve();
+        if (hieOpt.isPresent() && hieOpt.get().hasFruit()) {
+            com.hiefruit.capability.IHieData h = hieOpt.get();
+            if (h.getM1AnimTicks() >= 7) return; // Da xu ly trong triggerM1 Mining Mode!
+            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
+            target.setTicksFrozen(Math.max(target.getTicksFrozen(), 130));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 24, 0, false, false));
+            HieSkillManager.addAbsoluteZero(attacker, 4.5F);
+            Vec3 slashPos = attacker.getEyePosition().add(attacker.getLookAngle().scale(2.2)).add(0, -0.15, 0);
+            MaguNetwork.sendNear(new HieEffectS2C(HieEffectS2C.FX_ICE_SLASH_4X4, slashPos.x, slashPos.y, slashPos.z,
+                    3.6F, 10, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F)), sl, slashPos, 56.0);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, hitPos.x, hitPos.y, hitPos.z, 10, 0.45, 0.45, 0.45, 0.04);
+            // Kich no Combo Vo Long Bang neu danh vao muc tieu dang bi dong bang trong Battle Mode!
+            for (HiePrisonEntity prison : sl.getEntitiesOfClass(HiePrisonEntity.class, target.getBoundingBox().inflate(2.2))) {
+                if (target.getUUID().equals(prison.getVictimUuid()) && prison.isAlive()) {
+                    prison.triggerComboShatter(sl, attacker, target, event.getAmount() * 0.45F);
+                    break;
+                }
+            }
+        }
     }
 
     public static boolean isAnySkillChanneling(Player player) {

@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -109,6 +110,17 @@ public final class MaguCombatEvents {
                         16, 0.45, 0.65, 0.45, 0.12);
                 sl.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.0, player.getZ(),
                         14, 0.4, 0.6, 0.4, 0.08);
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLivingFall(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
+            if (data.hasFruit() && (data.isSurgeActive() || data.getFallImmuneTicks() > 0 || data.getDomainCastTicks() > 0)) {
+                event.setDamageMultiplier(0.0F);
+                event.setCanceled(true);
             }
         });
     }

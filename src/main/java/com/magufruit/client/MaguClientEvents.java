@@ -77,7 +77,17 @@ public final class MaguClientEvents {
     @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return;
+        if (mc.player == null) return;
+        if (mc.screen != null) {
+            // Neu nguoi choi mo tui do / chat luc dang giu phim [R] -> nha gon charge ngay, tuyet doi khong ket phim!
+            if (heldSlotOnPress >= 0) {
+                dispatchSlotRelease(heldFruitOnPress, heldSlotOnPress);
+                heldSlotOnPress = -1;
+                heldFruitOnPress = 0;
+            }
+            prevCastR = false;
+            return;
+        }
         if (!MaguClientVfxState.combatMode || getOwnedFruit(mc.player) == 0) return;
 
         double delta = event.getScrollDelta();
@@ -362,6 +372,13 @@ public final class MaguClientEvents {
                 if (data.isSurgeActive()) {
                     ps.pushPose(); ps.translate(pPos.x, pPos.y, pPos.z);
                     MaguProceduralMeshes.renderMagmaJetVortex(ps, buffers, time); ps.popPose();
+                }
+                // Gang Tay Dung Nham 3D bam sat khop tay khi vung danh thuong (ca Mining Mode lan Epic Fight Battle Mode!)
+                boolean maguSwinging = (p.attackAnim > 0.04F || data.getCdM1() >= 3 || EpicFightCompat.isAttacking(p));
+                if (maguSwinging && data.getChargingSkill() == IMaguData.CHARGE_NONE && data.getHoundPhase() == 0) {
+                    float swInt = p.attackAnim > 0.04F ? Mth.sin(p.attackAnim * (float) Math.PI) : 0.85F;
+                    Vec3 swingHand = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.58 + swInt * 0.35);
+                    MaguProceduralMeshes.renderHandTrackedMagmaGauntlet(ps, buffers, swingHand, look, swInt, time);
                 }
                 if (data.getChargingSkill() == IMaguData.CHARGE_Z && data.getChargeTicks() >= 4) {
                     float grow = Mth.clamp((data.getChargeTicks() + pt) / MaguSkillManager.Z_MAX_CHARGE, 0.25F, 1.0F);

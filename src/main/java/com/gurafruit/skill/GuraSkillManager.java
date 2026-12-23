@@ -208,14 +208,14 @@ public final class GuraSkillManager {
             float pierce = total * 0.50F;
             float normal = total - pierce;
             target.invulnerableTime = 0;
-            target.hurt(sl.damageSources().playerAttack(caster), normal);
+            YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, normal);
             if (target.isAlive() && pierce > 0.1F) {
                 target.invulnerableTime = 0;
                 target.hurt(sl.damageSources().indirectMagic(caster, caster), pierce);
             }
         } else {
             target.invulnerableTime = 0;
-            target.hurt(sl.damageSources().playerAttack(caster), total);
+            YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, total);
         }
     }
 
@@ -265,8 +265,10 @@ public final class GuraSkillManager {
             double d = toE.length();
             if (d > 13.8) continue;
             if (d < 3.5 || new Vec3(toE.x, 0, toE.z).normalize().dot(horiz) >= -0.05) {
-                applyGuraDamage(sl, player, e, 19.5F, true);
-                GuraCombatEvents.markFractureTarget(sl, e);
+                // Combo [C] Spatial Clamp -> [X] Seismic Faultline: tieu thu dau an FractureMark gay +30% sat thuong vo nat!
+                boolean crushed = GuraCombatEvents.consumeFractureMark(sl, e);
+                applyGuraDamage(sl, player, e, crushed ? 25.35F : 19.5F, true);
+                if (!crushed) GuraCombatEvents.markFractureTarget(sl, e);
                 Vec3 out = toE.lengthSqr() < 0.05 ? horiz : toE.normalize();
                 e.setDeltaMovement(out.scale(1.85).add(0, 0.85, 0));
                 e.hurtMarked = true;
@@ -910,6 +912,7 @@ public final class GuraSkillManager {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.4F, 0.46F);
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.6F, 0.44F);
         } else if (t == TSUNAMI_RELEASE_TICK) {
+            YonkoCombatCore.applyPostCastGcd(player);
             // Tick 35 (1.75s): 2 Tam kinh VO TUNG CAI DUNG -> LUC NAY SONG THAN MOI TRAN RA!
             Vec3 leftPos = center.add(right.scale(-20.0));
             Vec3 rightPos = center.add(right.scale(20.0));
