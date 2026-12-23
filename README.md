@@ -1,10 +1,11 @@
-# Yonko Devil Fruits v6.2.0 FINAL (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
+# Yonko Devil Fruits v6.2.2 FINAL (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
 
-Phiên bản **Final Release v6.2.0** (Minecraft Forge 1.20.1 · Forge 47.3.0 · Java 17 · Official Mojang Mappings).
+Phiên bản **Final Release v6.2.2** (Minecraft Forge 1.20.1 · Forge 47.3.0 · Java 17 · Official Mojang Mappings).
 
-## Những tinh chỉnh dứt điểm ở v6.2.0
-1. **Khôi phục Timer HUD ngang mỏng Liquid Glass gọn đẹp ban đầu (`YonkoCastBarOverlay`):**
-   - Bỏ hoàn toàn viên thuốc dày `56 × 15 px` ở v5.5–v6.1; quay lại đúng thiết kế **1 thanh ngang mảnh `104 × 5 px`** có dải màu gradient + tia sáng đầu thanh + vạch mốc Hold + số giây gọn bên phải (`0.4s`), đồng bộ tuyệt đối với các mốc thời gian chuẩn server ở v6.1.
+## Những tinh chỉnh dứt điểm ở v6.2.2
+1. **Khôi phục trọn bộ Timer HUD 3.0 của v5.5 (2 thanh: Dynamic Capsule + Micro-Telemetry Chip):**
+   - **Thanh 1 (`56 × 15 px` Dynamic Capsule):** Đếm tiến thời gian vận chiêu / gồng delay (`0.0s → max`), số giây nằm gọn bên trong viên thuốc kính mờ (khớp `C_MAX_CHARGE = 18`, `MEIGO_WINDUP_TICKS = 7`).
+   - **Thanh 2 (`50 × 13 px` Micro-Telemetry Chip):** Đếm ngược thời lượng hoạt động kỹ năng/lãnh địa (`max → 0.0s`) kèm chấm kim cương nhấp nháy và 5 hạt năng lượng tắt dần.
 2. **Tắt hiệu ứng & nội tại đánh thường Trái Ác Quỷ khi đang cầm vũ khí:**
    - **Magu:** Chỉ kích hoạt nội tại đánh thường khi **tay không** (`mainHand.isEmpty()`); cầm bất kỳ vũ khí/vật phẩm nào sẽ tắt hoàn toàn hiệu ứng đánh thường của trái.
    - **Gura:** Cầm vũ khí thường sẽ tắt sạch hiệu ứng đánh thường của trái; chỉ khi tay không mới tạo Vết Nứt mini (khi cầm `Murakumogiri` chỉ giữ nội tại `+20%` cộng hưởng riêng của Đại Đao).

@@ -30,9 +30,9 @@ public class MaguData implements IMaguData {
 
     private boolean surgeActive = false;
     private int surgeTicks = 0;
+    private int fallImmuneTicks = 0;
 
     private int reflexFlashTicks = 0;
-    private int fallImmuneTicks = 0;
 
     @Override public boolean hasFruit() { return hasFruit; }
     @Override public void setHasFruit(boolean value) { this.hasFruit = value; }
