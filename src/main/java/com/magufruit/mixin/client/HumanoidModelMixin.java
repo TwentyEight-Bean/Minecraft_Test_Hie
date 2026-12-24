@@ -540,7 +540,15 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.rightArm.xRot = 0.65F; this.leftArm.xRot = -0.85F;
                 return;
             }
-            // [C] Yata no Kagami / A-B-C Execution
+            // [C] Yata no Kagami / A-B-C Execution (Phase 3: Aerial 1.0s aiming-down laser charge!)
+            if (pk.getCMode() == 2 && pk.getCPhase() == 3) {
+                float vib = Mth.sin(ageInTicks * 3.0F) * 0.045F;
+                this.body.yRot = 0.25F;
+                this.rightArm.xRot = -1.18F + vib; this.rightArm.yRot = -0.10F;
+                this.leftArm.xRot = -1.08F; this.leftArm.yRot = 0.45F;
+                this.head.xRot = 0.35F;
+                return;
+            }
             if (pk.getCPhase() > 0) {
                 this.body.xRot = 0.34F; this.rightLeg.xRot = -1.45F;
                 this.rightArm.xRot = -1.55F; this.leftArm.xRot = 0.45F;

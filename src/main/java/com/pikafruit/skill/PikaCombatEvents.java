@@ -64,10 +64,18 @@ public final class PikaCombatEvents {
     @SubscribeEvent
     public static void onAnyDeath(LivingDeathEvent event) {
         PikaLightMarkManager.onEntityRemoved(event.getEntity().getUUID());
+        PikaSkillManager.clearStun(event.getEntity().getUUID());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
+        // Chan moi don tan cong tu quai / NPC / nguoi choi dang bi CHOANG THAT cua [G] Solar Flash!
+        if (event.getEntity().level() instanceof ServerLevel atkSl
+                && event.getSource().getEntity() instanceof LivingEntity atkEntity
+                && PikaSkillManager.isEntityStunned(atkEntity.getUUID(), atkSl.getGameTime())) {
+            event.setCanceled(true);
+            return;
+        }
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;

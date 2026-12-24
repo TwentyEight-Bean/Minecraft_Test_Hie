@@ -20,7 +20,8 @@ public class PikaData implements IPikaData {
     private int xPhase, xTicks;
     private double xDirX, xDirZ;
 
-    private int cPhase, cTicks, cMode, cTargetCount, cTargetId0 = -1, cTargetId1 = -1, cTargetId2 = -1;
+    private boolean holdingC;
+    private int cHoldTicks, cPhase, cTicks, cMode, cTargetCount, cTargetId0 = -1, cTargetId1 = -1, cTargetId2 = -1;
     private int gPhase, gTicks;
     private int vTicks;
 
@@ -108,6 +109,10 @@ public class PikaData implements IPikaData {
     @Override public double getXDirZ() { return xDirZ; }
     @Override public void setXDir(double dx, double dz) { this.xDirX = dx; this.xDirZ = dz; }
 
+    @Override public boolean isHoldingC() { return holdingC; }
+    @Override public void setHoldingC(boolean v) { this.holdingC = v; }
+    @Override public int getCHoldTicks() { return cHoldTicks; }
+    @Override public void setCHoldTicks(int t) { this.cHoldTicks = Math.max(0, t); }
     @Override public int getCPhase() { return cPhase; }
     @Override public void setCPhase(int p) { this.cPhase = p; }
     @Override public int getCTicks() { return cTicks; }
@@ -197,7 +202,7 @@ public class PikaData implements IPikaData {
         chargingZ = false; zChargeTicks = 0; zLastStageCued = 0; zRecoilTicks = 0;
         sweepTicks = 0;
         xPhase = 0; xTicks = 0;
-        cPhase = 0; cTicks = 0; cMode = 0; cTargetCount = 0; cTargetId0 = -1; cTargetId1 = -1; cTargetId2 = -1;
+        holdingC = false; cHoldTicks = 0; cPhase = 0; cTicks = 0; cMode = 0; cTargetCount = 0; cTargetId0 = -1; cTargetId1 = -1; cTargetId2 = -1;
         gPhase = 0; gTicks = 0;
         vTicks = 0;
         rTicks = 0; rRecastTicks = 0;
@@ -225,6 +230,7 @@ public class PikaData implements IPikaData {
         this.sweepRightX = o.getSweepRightX(); this.sweepRightZ = o.getSweepRightZ();
         this.xPhase = o.getXPhase(); this.xTicks = o.getXTicks();
         this.xDirX = o.getXDirX(); this.xDirZ = o.getXDirZ();
+        this.holdingC = o.isHoldingC(); this.cHoldTicks = o.getCHoldTicks();
         this.cPhase = o.getCPhase(); this.cTicks = o.getCTicks(); this.cMode = o.getCMode();
         this.cTargetCount = o.getCTargetCount();
         this.cTargetId0 = o.getCTargetId0(); this.cTargetId1 = o.getCTargetId1(); this.cTargetId2 = o.getCTargetId2();

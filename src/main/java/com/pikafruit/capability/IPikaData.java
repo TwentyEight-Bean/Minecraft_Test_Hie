@@ -57,7 +57,9 @@ public interface IPikaData {
     double getXDirX(); double getXDirZ();
     void setXDir(double dx, double dz);
 
-    // [C] 6-Mirror Yata no Kagami (cMode=1) OR Mark-3 A->B->C Execution (cMode=2)
+    // [C] Hold (cMode=1: 5-Mirror Yata + Mark Homing) OR Tap (cMode=2: Mark-3 A->B->C + 1.0s Aerial Charge!)
+    boolean isHoldingC(); void setHoldingC(boolean v);
+    int getCHoldTicks(); void setCHoldTicks(int t);
     int getCPhase(); void setCPhase(int p);
     int getCTicks(); void setCTicks(int t);
     int getCMode(); void setCMode(int m);

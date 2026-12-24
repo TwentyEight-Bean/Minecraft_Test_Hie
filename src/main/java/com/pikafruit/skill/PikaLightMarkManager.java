@@ -103,6 +103,24 @@ public final class PikaLightMarkManager {
         return (raw instanceof LivingEntity le && le.isAlive() && MaguSkillManager.isEnemyTarget(owner, le)) ? le : null;
     }
 
+    /** Lay danh sach 1..3 muc tieu dang bi danh dau trong pham vi (KHONG xoa An — cho [C] De Hold 5 Guong!). */
+    public static List<LivingEntity> getOrderedMarksInRange(ServerLevel sl, ServerPlayer owner, double maxRange, IPikaData data) {
+        List<Entry> list = MARKS.get(owner.getUUID());
+        List<LivingEntity> out = new ArrayList<>();
+        if (list == null || list.isEmpty()) return out;
+        prune(sl, owner, list, sl.getGameTime());
+        sync(sl, list, data);
+        list.sort(Comparator.comparingInt(e -> e.order));
+        for (Entry e : list) {
+            Entity raw = sl.getEntity(e.targetUuid);
+            if (raw instanceof LivingEntity le && le.isAlive() && le.level() == sl
+                    && le.distanceTo(owner) <= maxRange && MaguSkillManager.isEnemyTarget(owner, le)) {
+                out.add(le);
+            }
+        }
+        return out;
+    }
+
     /** Tieu thu danh sach 1..3 muc tieu da danh dau (BAT KE KHOANG CACH) cho Chieu 3 [C]! */
     public static List<LivingEntity> consumeOrderedMarks(ServerLevel sl, ServerPlayer owner, IPikaData data) {
         List<Entry> list = MARKS.get(owner.getUUID());

@@ -15,7 +15,7 @@ public class PikaEffectS2C {
     public static final int FX_AFTERIMAGE       = 3;   // Bong hu anh vang + chop sao khi dich chuyen
     public static final int FX_SHOCKWAVE_RING   = 4;   // Vong xung kich vang choi
     public static final int FX_SWORD_ARC        = 5;   // Vet chem anh sang Ama no Murakumo
-    public static final int FX_TENRAI_WAVE      = 6;   // 10 Tia mua Tenrai (seed = extra, wave = yaw)
+    public static final int FX_STUN_ICON        = 6;   // Icon choang 3D xoay tren dau muc tieu (extra = entityId!)
     public static final int FX_TENRAI_FINAL     = 7;   // Sieu Cot Thien Quang Trung Tam + 0.5s Sakuga + Dau '+' Khong Lo!
     public static final int FX_PLAYER_VELOCITY  = 8;   // Dong bo van toc cho Client
     public static final int FX_CAMERA_SHAKE     = 9;   // Rung camera cuc bo

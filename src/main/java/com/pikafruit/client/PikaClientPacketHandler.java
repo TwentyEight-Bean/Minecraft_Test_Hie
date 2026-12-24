@@ -26,6 +26,7 @@ public final class PikaClientPacketHandler {
             d.setChargingZ(m.chargingZ); d.setZChargeTicks(m.zChargeTicks);
             d.setZRecoilTicks(m.zRecoilTicks); d.setSweepTicks(m.sweepTicks);
             d.setXPhase(m.xPhase); d.setXTicks(m.xTicks);
+            d.setHoldingC(m.holdingC); d.setCHoldTicks(m.cHoldTicks);
             d.setCPhase(m.cPhase); d.setCTicks(m.cTicks); d.setCMode(m.cMode);
             d.setGPhase(m.gPhase); d.setGTicks(m.gTicks);
             d.setVTicks(m.vTicks);

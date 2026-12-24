@@ -265,6 +265,7 @@ public final class MaguClientEvents {
             if (slot == 0) MaguNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_Z_RELEASE));
         } else if (fruitId == 4) {
             if (slot == 0) MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_Z_RELEASE));
+            else if (slot == 2) MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_C_RELEASE));
         }
     }
 
@@ -574,6 +575,14 @@ public final class MaguClientEvents {
                     Vec3 fingerPos = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.92);
                     PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, fingerPos, pk.getZChargeTicks(), time);
                 }
+                if (pk.getCMode() == 2 && pk.getCPhase() == 3) {
+                    Vec3 fingerPos = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.92);
+                    PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, fingerPos, Math.min(PikaSkillManager.Z_MAX_CHARGE, pk.getCTicks() * 3), time * 1.4F);
+                }
+                if (pk.getVTicks() > 0 && pk.getVTicks() <= PikaSkillManager.V_CHARGE_TICKS) {
+                    Vec3 chestPos = pPos.add(0, 1.35, 0).add(look.scale(0.65));
+                    PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, chestPos, Math.min(PikaSkillManager.Z_STAGE4_TICK, pk.getVTicks() * 2), time * 1.3F);
+                }
                 if (pk.getXPhase() == 1) {
                     PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, pPos.add(0, 0.35, 0), PikaSkillManager.Z_STAGE3_TICK, time * 1.4F);
                 }
@@ -695,6 +704,13 @@ public final class MaguClientEvents {
                         PikaProceduralMeshes.renderDashedGuideLine(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt, b.extra);
                 case PikaEffectS2C.FX_SKY_STAR_FLASH ->
                         PikaProceduralMeshes.renderSkyStarFlash(ps, buffers, b.start, b.scale, pProg, b.age + pt);
+                case PikaEffectS2C.FX_STUN_ICON -> {
+                    net.minecraft.world.entity.Entity stunnedEnt = mc.level.getEntity(b.extra);
+                    if (stunnedEnt != null && stunnedEnt.isAlive()) {
+                        Vec3 headTop = stunnedEnt.getPosition(pt).add(0, stunnedEnt.getBbHeight() + 0.42, 0);
+                        PikaProceduralMeshes.renderStunIcon(ps, buffers, headTop, b.scale, pProg, b.age + pt);
+                    }
+                }
                 case PikaEffectS2C.FX_TENRAI_FINAL ->
                         PikaProceduralMeshes.renderTenraiFinalCrossBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt);
                 default -> {}

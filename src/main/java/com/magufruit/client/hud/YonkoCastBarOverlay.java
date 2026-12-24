@@ -94,7 +94,8 @@ public final class YonkoCastBarOverlay {
                     int tx = x + 9 + Math.max(0, (animW - 11 - tw) / 2);
                     gg.drawString(mc.font, stStr, tx, y + 2, isMax ? 0xFFFFFFFF : 0xFFFFF4B8, true);
 
-                    // 5 discrete glowing micro-pips lighting up 1 -> 5 from LEFT to RIGHT!
+                    // 5 discrete glowing micro-pips lighting up 1 -> 5 from LEFT to RIGHT (only once capsule is wide enough!)
+                    if (animW >= 46) {
                     int pipW = 7;
                     int pipGap = 2;
                     int railW = maxSt * pipW + (maxSt - 1) * pipGap;
@@ -104,6 +105,7 @@ public final class YonkoCastBarOverlay {
                         int px = rx + i * (pipW + pipGap);
                         int pCol = (i < st) ? (isMax ? pulseCol : cast.accentMain()) : 0x4433485E;
                         gg.fill(px, ry, px + pipW, ry + 2, pCol);
+                    }
                     }
                 }
             } else {
@@ -325,8 +327,14 @@ public final class YonkoCastBarOverlay {
             if (pk.getXPhase() == 1) {
                 return new CastData(pk.getXTicks() + pt, PikaSkillManager.X_WINDUP_TICKS, 0.0F, 0xFFFFD000, 0xFFFFFFD6);
             }
+            if (pk.getCMode() == 2 && pk.getCPhase() == 3 && pk.getCTicks() <= PikaSkillManager.C_AERIAL_CHARGE_TICKS) {
+                return new CastData(pk.getCTicks() + pt, PikaSkillManager.C_AERIAL_CHARGE_TICKS, 0.0F, 0xFFFFD833, 0xFFFFFFFF);
+            }
             if (pk.getGPhase() == 1) {
                 return new CastData(pk.getGTicks() + pt, PikaSkillManager.G_WINDUP_TICKS, 0.0F, 0xFFFFB800, 0xFFFFFFCC);
+            }
+            if (pk.getVTicks() > 0 && pk.getVTicks() <= PikaSkillManager.V_CHARGE_TICKS) {
+                return new CastData(pk.getVTicks() + pt, PikaSkillManager.V_CHARGE_TICKS, 0.0F, 0xFFFFE033, 0xFFFFFFFF);
             }
             if (pk.getBPhase() == 1 && pk.getBTicks() <= PikaSkillManager.B_CHARGE_TICKS) {
                 return new CastData(pk.getBTicks() + pt, PikaSkillManager.B_CHARGE_TICKS, 0.80F, 0xFFFFAA00, 0xFFFFFFFF);
@@ -390,9 +398,10 @@ public final class YonkoCastBarOverlay {
             if (pk.getFAirHoverTicks() > 0) {
                 return new DurationData(pk.getFAirHoverTicks() - pt, PikaSkillManager.F_AIR_HOVER_DURATION, 0xFFFFD000);
             }
-            if (pk.getVTicks() > 0) {
+            if (pk.getVTicks() > PikaSkillManager.V_CHARGE_TICKS) {
+                int fireDur = PikaSkillManager.V_END_TICKS - PikaSkillManager.V_CHARGE_TICKS;
                 return new DurationData(PikaSkillManager.V_END_TICKS - (pk.getVTicks() + pt),
-                        PikaSkillManager.V_END_TICKS, 0xFFFFEC66);
+                        fireDur, 0xFFFFEC66);
             }
         }
         return null;

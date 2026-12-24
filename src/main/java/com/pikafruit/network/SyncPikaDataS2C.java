@@ -18,7 +18,8 @@ public class SyncPikaDataS2C {
     public final boolean chargingZ;
     public final int zChargeTicks, zRecoilTicks, sweepTicks;
     public final int xPhase, xTicks;
-    public final int cPhase, cTicks, cMode;
+    public final boolean holdingC;
+    public final int cHoldTicks, cPhase, cTicks, cMode;
     public final int gPhase, gTicks;
     public final int vTicks;
     public final int rTicks, rRecastTicks;
@@ -42,6 +43,7 @@ public class SyncPikaDataS2C {
         this.chargingZ = d.isChargingZ(); this.zChargeTicks = d.getZChargeTicks();
         this.zRecoilTicks = d.getZRecoilTicks(); this.sweepTicks = d.getSweepTicks();
         this.xPhase = d.getXPhase(); this.xTicks = d.getXTicks();
+        this.holdingC = d.isHoldingC(); this.cHoldTicks = d.getCHoldTicks();
         this.cPhase = d.getCPhase(); this.cTicks = d.getCTicks(); this.cMode = d.getCMode();
         this.gPhase = d.getGPhase(); this.gTicks = d.getGTicks();
         this.vTicks = d.getVTicks();
@@ -67,6 +69,7 @@ public class SyncPikaDataS2C {
         this.chargingZ = b.readBoolean(); this.zChargeTicks = b.readVarInt();
         this.zRecoilTicks = b.readVarInt(); this.sweepTicks = b.readVarInt();
         this.xPhase = b.readVarInt(); this.xTicks = b.readVarInt();
+        this.holdingC = b.readBoolean(); this.cHoldTicks = b.readVarInt();
         this.cPhase = b.readVarInt(); this.cTicks = b.readVarInt(); this.cMode = b.readVarInt();
         this.gPhase = b.readVarInt(); this.gTicks = b.readVarInt();
         this.vTicks = b.readVarInt();
@@ -92,6 +95,7 @@ public class SyncPikaDataS2C {
         b.writeBoolean(m.chargingZ); b.writeVarInt(m.zChargeTicks);
         b.writeVarInt(m.zRecoilTicks); b.writeVarInt(m.sweepTicks);
         b.writeVarInt(m.xPhase); b.writeVarInt(m.xTicks);
+        b.writeBoolean(m.holdingC); b.writeVarInt(m.cHoldTicks);
         b.writeVarInt(m.cPhase); b.writeVarInt(m.cTicks); b.writeVarInt(m.cMode);
         b.writeVarInt(m.gPhase); b.writeVarInt(m.gTicks);
         b.writeVarInt(m.vTicks);

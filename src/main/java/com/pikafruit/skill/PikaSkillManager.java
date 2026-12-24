@@ -1,6 +1,7 @@
 package com.pikafruit.skill;
 
 import com.magufruit.config.MaguConfig;
+import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguNetwork;
 import com.magufruit.skill.MaguSkillManager;
 import com.magufruit.skill.VolcanicTerrainDestroyer;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -82,10 +84,14 @@ public final class PikaSkillManager {
 
     public static final int X_WINDUP_TICKS = 7;
     public static final int X_END_TICKS = 14;
+    public static final int C_HOLD_THRESHOLD = 7;       // 0.35s hold -> Mode A (5 Mirrors); Tap -> Mode B (A->B->C)!
+    public static final int C_AERIAL_CHARGE_TICKS = 20; // 1.00s aerial laser charge before finisher shot!
     public static final int G_WINDUP_TICKS = 8;
     public static final int G_END_TICKS = 14;
-    public static final int V_HOVER_START = 8;
-    public static final int V_END_TICKS = 40;
+    public static final int G_STUN_TICKS = 50;          // 2.50s true stun (2-3s)!
+    public static final double G_RADIUS = 20.0;         // 20-block circular Solar Flash!
+    public static final int V_CHARGE_TICKS = 20;        // 1.00s hover wait after teleporting into sky!
+    public static final int V_END_TICKS = 52;           // 16 bursts x 2 = 32 sleek back-fan beams (t=21..51)!
     public static final int R_DURATION_TICKS = 160; // 8.0s
     public static final int R_RECAST_DURATION = 16;
 
@@ -127,9 +133,82 @@ public final class PikaSkillManager {
         YataMirrorPlan(Vec3 origin) { this.origin = origin; }
     }
 
+    private static final class StunRecord {
+        final ServerLevel level;
+        final long expireTick;
+        StunRecord(ServerLevel level, long expireTick) {
+            this.level = level; this.expireTick = expireTick;
+        }
+    }
+
     private static final Map<UUID, List<PendingDetonation>> PENDING_DETONATIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<Vec3>> C_STOP_POINTS = new ConcurrentHashMap<>();
     private static final Map<UUID, YataMirrorPlan> YATA_PLANS = new ConcurrentHashMap<>();
+    private static final Map<UUID, StunRecord> STUNNED = new ConcurrentHashMap<>();
+
+    public static void clearStun(UUID uuid) {
+        if (uuid != null) STUNNED.remove(uuid);
+    }
+
+    public static boolean isEntityStunned(UUID uuid, long gameTime) {
+        StunRecord rec = STUNNED.get(uuid);
+        return rec != null && rec.expireTick > gameTime;
+    }
+
+    /** Choang that 2.5s (50 ticks) cho Quai, NPC & Nguoi choi — khoa di chuyen, chan tan cong, gan icon choang 3D! */
+    public static void applyTrueStun(ServerLevel sl, LivingEntity target, int durationTicks) {
+        if (target == null || !target.isAlive()) return;
+        long expire = sl.getGameTime() + durationTicks;
+        STUNNED.put(target.getUUID(), new StunRecord(sl, expire));
+
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationTicks, 127, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, durationTicks, 127, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, durationTicks, 127, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, durationTicks, 0, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
+
+        target.setDeltaMovement(0.0, Math.min(0.0, target.getDeltaMovement().y), 0.0);
+        target.hurtMarked = true;
+        if (target instanceof Mob mob) {
+            mob.getNavigation().stop();
+            mob.setTarget(null);
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0);
+        }
+        // Icon choang 3D xoay tren dau muc tieu trong suot 2.5s!
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_STUN_ICON,
+                target.getX(), target.getY() + target.getBbHeight() + 0.5, target.getZ(),
+                target.getX(), target.getY(), target.getZ(),
+                Math.max(0.85F, target.getBbWidth() * 1.05F), durationTicks, 0.0F, target.getId()), sl, target.position(), 128.0);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || STUNNED.isEmpty()) return;
+        Iterator<Map.Entry<UUID, StunRecord>> it = STUNNED.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, StunRecord> entry = it.next();
+            StunRecord rec = entry.getValue();
+            ServerLevel sl = rec.level;
+            if (sl == null || sl.getGameTime() >= rec.expireTick) {
+                it.remove();
+                continue;
+            }
+            Entity raw = sl.getEntity(entry.getKey());
+            if (!(raw instanceof LivingEntity le) || !le.isAlive() || le.level() != sl) {
+                it.remove();
+                continue;
+            }
+            // Khoa di chuyen & AI moi tick (an toan 100%, khong dung NoAI vinh vien!)
+            Vec3 v = le.getDeltaMovement();
+            le.setDeltaMovement(0.0, Math.min(0.0, v.y), 0.0);
+            le.hurtMarked = true;
+            if (le instanceof Mob mob) {
+                mob.getNavigation().stop();
+                mob.setTarget(null);
+                mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0);
+            }
+        }
+    }
 
     private PikaSkillManager() {}
 
@@ -251,7 +330,8 @@ public final class PikaSkillManager {
                 case PikaInputC2S.ACTION_Z_PRESS -> startChargeZ(player, data);
                 case PikaInputC2S.ACTION_Z_RELEASE -> releaseChargeZ(player, data);
                 case PikaInputC2S.ACTION_X_PRESS -> startLightSpeedKick(player, data);
-                case PikaInputC2S.ACTION_C_PRESS -> startYataOrMarkedExecution(player, data);
+                case PikaInputC2S.ACTION_C_PRESS -> startHoldC(player, data);
+                case PikaInputC2S.ACTION_C_RELEASE -> releaseHoldC(player, data);
                 case PikaInputC2S.ACTION_G_PRESS -> startSolarFlash(player, data);
                 case PikaInputC2S.ACTION_V_PRESS -> startYasakani(player, data);
                 case PikaInputC2S.ACTION_R_PRESS -> triggerOrRecastLightClones(player, data);
@@ -617,8 +697,8 @@ public final class PikaSkillManager {
                     Vec3 h = new Vec3(toT.x, 0, toT.z);
                     if (h.lengthSqr() > 1e-4) dir = h.normalize();
                 } else {
-                    AABB scan = new AABB(origin, origin.add(dir.scale(20.0))).inflate(3.4);
                     final Vec3 scanDir = dir;
+                    AABB scan = new AABB(origin, origin.add(scanDir.scale(20.0))).inflate(3.4);
                     target = sl.getEntitiesOfClass(LivingEntity.class, scan,
                                     e -> MaguSkillManager.isEnemyTarget(player, e)
                                             && e.position().subtract(origin).normalize().dot(scanDir) > 0.50)
@@ -629,13 +709,23 @@ public final class PikaSkillManager {
                         ? findSafeNear(sl, player, target.position(), dir.scale(-1.55))
                         : findSafeAlong(sl, player, origin, origin.add(dir.scale(15.0)), 15.0);
 
+                // Chan loi da tu xa neu muc tieu bi bit kin khong co vi tri tele an toan!
+                if (target != null && dest == null) {
+                    data.setXPhase(0);
+                    data.setXTicks(0);
+                    data.setCdX(20);
+                    player.displayClientMessage(Component.literal("[Light-Speed Kick] Vi tri quanh muc tieu bi bit kin — khong the dich chuyen!").withStyle(ChatFormatting.YELLOW), true);
+                    PikaCapabilityEvents.syncToAll(player);
+                    return;
+                }
+
                 if (dest != null) {
                     MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_AFTERIMAGE, origin.x, origin.y, origin.z,
                             origin.x, origin.y, origin.z, 2.6F, 12, player.getYRot(), 1), sl, origin, 112.0);
                     if (target != null) teleportFacing(sl, player, dest, target.position().add(0, 1.0, 0));
                     else teleportClean(sl, player, dest);
                     MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, origin.x, origin.y + 0.9, origin.z,
-                            dest.x, dest.y + 0.9, dest.z, 0.36F, 16, player.getYRot(), 1), sl, dest, 192.0);
+                            dest.x, dest.y + 0.9, dest.z, 0.34F, 16, player.getYRot(), 1), sl, dest, 192.0);
                 }
 
                 Vec3 impact = (target != null) ? target.position().add(0, 0.9, 0) : player.position().add(dir.scale(2.1)).add(0, 0.9, 0);
@@ -648,7 +738,13 @@ public final class PikaSkillManager {
                     e.hurtMarked = true;
                     hits++;
                 }
-                if (hits > 0) addSolarRadiance(player, 15.0F);
+                if (hits > 0) {
+                    addSolarRadiance(player, 15.0F);
+                    // HAKI BA VUONG DO-DEN bung no khi da trung ke dich!
+                    MaguNetwork.sendNear(new MaguEffectS2C(MaguEffectS2C.FX_CONQUEROR_HAKI,
+                            impact.x, impact.y + 0.25, impact.z, 13.5F, 24), sl, impact, 128.0);
+                    sl.playSound(null, impact.x, impact.y, impact.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.6F, 0.78F);
+                }
                 BlockPos ig = MaguSkillManager.findGround(sl, BlockPos.containing(impact.x, impact.y + 2.0, impact.z));
                 queueSequentialDetonation(player, new Vec3(impact.x, ig.getY() + 1.0, impact.z), 6.0F, 9.0F, 3.8, 1.8, 10, true, false, 0);
 
@@ -668,34 +764,58 @@ public final class PikaSkillManager {
     }
 
     // =========================================================================
-    // 3. [C] YATA NO KAGAMI (5-FRAME CHOREOGRAPHED WIDE RICOCHET) & MARKED A->B->C (ZERO MISS + SLOW FALL!)
+    // 3. [C] DUAL-TRIGGER: DE (HOLD >= 0.35s) = 5 GUONG HON LOAN (+ TU KHOA DICH DINH AN)
+    //                      CLICK (TAP < 0.35s) = TELE A->B->C + 1.0s TU LASER TREN KHONG!
     // =========================================================================
-    private static void startYataOrMarkedExecution(ServerPlayer player, IPikaData data) {
-        if (data.getCdC() > 0 || data.getCPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+    private static void startHoldC(ServerPlayer player, IPikaData data) {
+        if (data.getCdC() > 0 || data.getCPhase() > 0 || data.isHoldingC()) return;
+        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        data.setHoldingC(true);
+        data.setCHoldTicks(1);
+        player.serverLevel().playSound(null, player.getX(), player.getY() + 1.2, player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.15F, 1.55F);
+    }
 
+    private static void releaseHoldC(ServerPlayer player, IPikaData data) {
+        if (!data.isHoldingC()) return;
+        int held = data.getCHoldTicks();
+        data.setHoldingC(false);
+        data.setCHoldTicks(0);
+        if (held >= C_HOLD_THRESHOLD) {
+            launchYataHoldModeA(player, data);
+        } else {
+            launchMarkedTapModeB(player, data);
+        }
+    }
+
+    /** TAP (< 0.35s): Tele danh lan luot 1..3 ke dich dinh An (neu chua co An -> tu fallback sang 5 Guong!). */
+    private static void launchMarkedTapModeB(ServerPlayer player, IPikaData data) {
         ServerLevel sl = player.serverLevel();
         List<LivingEntity> marked = PikaLightMarkManager.consumeOrderedMarks(sl, player, data);
-        data.setCdC(scaledCooldown(CD_C, data.getRTicks() > 0));
-        data.setFallImmuneTicks(160);
-
-        if (!marked.isEmpty()) {
-            // MODE B (cMode = 2): MARKED A -> B -> C (BAT KE KHOANG CACH, KHONG TRUOT, CO HAT LUI & ROI CHAM!)
-            data.setCMode(2);
-            data.setCPhase(1);
-            data.setCTicks(0);
-            data.setCTargetCount(marked.size());
-            data.setCTargetIds(
-                    marked.get(0).getId(),
-                    marked.size() >= 2 ? marked.get(1).getId() : -1,
-                    marked.size() >= 3 ? marked.get(2).getId() : -1
-            );
-            C_STOP_POINTS.put(player.getUUID(), new ArrayList<>());
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.8F, 1.60F);
+        if (marked.isEmpty()) {
+            launchYataHoldModeA(player, data);
             return;
         }
+        data.setCdC(scaledCooldown(CD_C, data.getRTicks() > 0));
+        data.setFallImmuneTicks(180);
+        data.setCMode(2);
+        data.setCPhase(1);
+        data.setCTicks(0);
+        data.setCTargetCount(marked.size());
+        data.setCTargetIds(
+                marked.get(0).getId(),
+                marked.size() >= 2 ? marked.get(1).getId() : -1,
+                marked.size() >= 3 ? marked.get(2).getId() : -1
+        );
+        C_STOP_POINTS.put(player.getUUID(), new ArrayList<>());
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.8F, 1.60F);
+    }
 
-        // MODE A (cMode = 1): YATA NO KAGAMI CHUAN 5 ANH MAU (image_38109e -> image_380d5a)!
-        // 5 Guong Mat Troi dat RONG & CAO (xa nhau 12..18b -> khong bao gio bi khit / loan!)
+    /** HOLD (>= 0.35s): 5 Guong Mat Troi 12 canh hon loan — neu co dich dinh An trong pham vi 68b thi tia tu be trung dich! */
+    private static void launchYataHoldModeA(ServerPlayer player, IPikaData data) {
+        ServerLevel sl = player.serverLevel();
+        data.setCdC(scaledCooldown(CD_C, data.getRTicks() > 0));
+        data.setFallImmuneTicks(160);
         data.setCMode(1);
         data.setCPhase(1);
         data.setCTicks(0);
@@ -707,8 +827,10 @@ public final class PikaSkillManager {
         horiz = horiz.normalize();
         Vec3 right = horiz.cross(new Vec3(0, 1, 0)).normalize();
 
+        // Lay danh sach ke dich dang dinh An trong pham vi 68b (KHONG xoa An!) de be tia hon loan trung dich!
+        List<LivingEntity> markedInRange = PikaLightMarkManager.getOrderedMarksInRange(sl, player, 68.0, data);
+
         YataMirrorPlan plan = new YataMirrorPlan(eye);
-        // 5 vi tri rong & hon loan tu nhien (trai/phai xen ke xa 10..20b, dai 54b ve phia truoc, cao 10..20b!)
         double[] fwdDists  = { 12.0,  23.0,  34.0,  44.0,  54.0};
         double[] latMirror = {  8.5, -14.5,  15.5, -13.0,   4.5};
         double[] altMirror = { 12.0,  16.5,  19.5,  14.5,  13.0};
@@ -718,24 +840,31 @@ public final class PikaSkillManager {
         for (int i = 0; i < 5; i++) {
             Vec3 base = player.position().add(horiz.scale(fwdDists[i]));
             Vec3 mp = base.add(right.scale(latMirror[i])).add(0, altMirror[i], 0);
-            Vec3 rawG = base.add(right.scale(latGround[i]));
-            BlockPos gg = MaguSkillManager.findGround(sl, BlockPos.containing(rawG.x, rawG.y + 10.0, rawG.z));
-            Vec3 gp = new Vec3(rawG.x, gg.getY() + 1.0, rawG.z);
+            Vec3 gp;
+            if (!markedInRange.isEmpty() && i < Math.min(5, markedInRange.size() * 2)) {
+                LivingEntity mk = markedInRange.get(i % markedInRange.size());
+                gp = mk.position().add(0, 0.35, 0);
+                // Dat guong cao lech phia tren muc tieu de tia phan xa tu tren troi giang trung dich!
+                mp = mk.position().add(right.scale(latMirror[i] * 0.65)).add(0, altMirror[i], 0);
+            } else {
+                Vec3 rawG = base.add(right.scale(latGround[i]));
+                BlockPos gg = MaguSkillManager.findGround(sl, BlockPos.containing(rawG.x, rawG.y + 10.0, rawG.z));
+                gp = new Vec3(rawG.x, gg.getY() + 1.0, rawG.z);
+            }
 
             plan.mirrors[i] = mp;
             plan.grounds[i] = gp;
 
-            // FRAME 1 (image_38109e.jpg): Mo 5 Guong Mat Troi rong lon + ve duong NET DUT dinh huong!
+            // Mirror ton tai 64 ticks (lau hon moi tia laser -> khong bao gio tat truoc tia!)
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_OCT_MIRROR, mp.x, mp.y, mp.z,
-                    mp.x, mp.y, mp.z, 4.2F + (i == 0 ? 0.8F : 0.0F), 52, player.getYRot() + (i % 2 == 0 ? 30F : -30F), i), sl, mp, 192.0);
+                    mp.x, mp.y, mp.z, 4.2F + (i == 0 ? 0.8F : 0.0F), 64, player.getYRot() + (i % 2 == 0 ? 30F : -30F), i), sl, mp, 192.0);
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_DASHED_GUIDE, prevPt.x, prevPt.y, prevPt.z,
-                    mp.x, mp.y, mp.z, 0.16F, 14 + i * 5, 0, 0), sl, prevPt, 192.0);
+                    mp.x, mp.y, mp.z, 0.14F, 14 + i * 5, 0, 0), sl, prevPt, 192.0);
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_DASHED_GUIDE, mp.x, mp.y, mp.z,
-                    gp.x, gp.y + 0.5, gp.z, 0.16F, 14 + i * 5, 0, 1), sl, mp, 192.0);
+                    gp.x, gp.y + 0.5, gp.z, 0.14F, 14 + i * 5, 0, 1), sl, mp, 192.0);
             prevPt = gp.add(0, 0.5, 0);
         }
 
-        // Vong tron + sao '+' xung quanh nguoi choi luc tu luc Frame 1!
         MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SKY_STAR_FLASH, eye.x, eye.y, eye.z, 4.8F, 14), sl, eye, 128.0);
         YATA_PLANS.put(player.getUUID(), plan);
 
@@ -750,38 +879,36 @@ public final class PikaSkillManager {
         int t = data.getCTicks() + 1;
         data.setCTicks(t);
         player.fallDistance = 0.0F;
-        data.setFallImmuneTicks(140);
+        data.setFallImmuneTicks(160);
 
-        // --- MODE A: CHOREOGRAPHED 5-FRAME WIDE YATA NO KAGAMI (image_38109e -> image_380d5a!) ---
+        // --- MODE A (HOLD): CHOREOGRAPHED 5-MIRROR WIDE YATA NO KAGAMI ---
         if (data.getCMode() == 1) {
             YataMirrorPlan plan = YATA_PLANS.get(player.getUUID());
             if (plan == null) { data.setCPhase(0); data.setCTicks(0); data.setCMode(0); return; }
 
-            // Giu lo lung nhe khi dang ban chuoi guong neu o tren khong
             if (!isStandingOnSolidGround(sl, player) && t < 38) {
                 player.setDeltaMovement(0.0, 0.015, 0.0);
                 player.hurtMarked = true;
                 MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, 0.0, 0.015, 0.0, 1.0F, 1), player);
             }
 
-            // FRAME 2..5: Cu moi 6 ticks (t = 11, 17, 23, 29, 35) tia laser phan xa TUNG BUOC 1 qua 5 Guong & 5 Diem No!
             if (t >= 11 && t <= 35 && (t - 11) % 6 == 0) {
                 int idx = (t - 11) / 6; // 0..4
                 Vec3 from = (idx == 0) ? player.getEyePosition() : plan.grounds[idx - 1].add(0, 0.6, 0);
                 Vec3 mp = plan.mirrors[idx];
                 Vec3 gp = plan.grounds[idx];
 
-                // 1) Tia laser trang-vang muot ban vao Guong[idx] -> Guong loe sang ruc ro!
+                int beamDur = Math.max(16, 56 - t); // Luon ket thuc truoc khi guong tat (tick 64)!
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, from.x, from.y, from.z,
-                        mp.x, mp.y, mp.z, 0.48F, 34 - idx * 3, 0, 1), sl, mp, 192.0);
+                        mp.x, mp.y, mp.z, 0.42F, beamDur, 0, 1), sl, mp, 192.0);
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SKY_STAR_FLASH, mp.x, mp.y, mp.z, 5.2F, 12), sl, mp, 192.0);
-
-                // 2) Tia laser phan xa tu Guong[idx] giang thang xuong Diem[idx]!
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, mp.x, mp.y, mp.z,
-                        gp.x, gp.y + 0.2, gp.z, idx == 4 ? 0.68F : 0.48F, 34 - idx * 3, 0, idx == 4 ? 2 : 1), sl, gp, 192.0);
+                        gp.x, gp.y + 0.2, gp.z, idx == 4 ? 0.60F : 0.42F, beamDur, 0, idx == 4 ? 2 : 1), sl, gp, 192.0);
 
-                hitBeamEntities(sl, player, data, mp, gp, 1.9F, 16.0F, 0.65, true, false);
-                // 3) Diem[idx] loe sao '+' -> bung cau vang -> an mon pixel -> chu thap '+' (tuan tu tung buoc!)
+                // Sat thuong ca doan di len (from->mp) lan di xuong (mp->gp)!
+                hitBeamEntities(sl, player, data, from, mp, 1.6F, 11.0F, 0.45, true, false);
+                hitBeamEntities(sl, player, data, mp, gp, 2.0F, 16.5F, 0.65, true, false);
+
                 float domeR = (idx == 4) ? 9.2F : 5.8F;
                 double cR = (idx == 4) ? 6.0 : 3.6;
                 double cD = (idx == 4) ? 2.6 : 1.7;
@@ -794,7 +921,6 @@ public final class PikaSkillManager {
 
             if (t == 38) {
                 addSolarRadiance(player, 20.0F);
-                // Hat lui nhe & kich hoat roi cham muot ma neu dang tren khong!
                 if (!isStandingOnSolidGround(sl, player)) {
                     Vec3 back = player.getLookAngle().scale(-0.55).add(0, 0.36, 0);
                     player.setDeltaMovement(back);
@@ -813,18 +939,16 @@ public final class PikaSkillManager {
             return;
         }
 
-        // --- MODE B: MARK-3 A -> B -> C (6-TICK CLEAN PACING, ZERO MISSES, BACKWARD RECOIL + SLOW FALL!) ---
+        // --- MODE B (TAP): A -> B -> C -> DA LEN TROI -> TELE TREN KHONG -> TU LASER 1.0s -> BAN XUONG -> HAT LUI & ROI CHAM! ---
         int[] targetIds = {data.getCTargetId0(), data.getCTargetId1(), data.getCTargetId2()};
         int count = data.getCTargetCount();
         List<Vec3> stops = C_STOP_POINTS.computeIfAbsent(player.getUUID(), k -> new ArrayList<>());
 
         if (phase == 1) {
-            // Cach nhip 6 ticks moi cu dich chuyen (t=1 -> A, t=7 -> B, t=13 -> C) de nhin ro duong laser A->B->C!
             if (t == 1 || t == 7 || t == 13) {
                 int idx = (t - 1) / 6;
                 if (idx < count) {
                     Entity raw = sl.getEntity(targetIds[idx]);
-                    // KHONG gioi han khoang cach 46b -> dich chuyen BAT KE KHOANG CACH trong cung chieu!
                     if (raw instanceof LivingEntity target && target.isAlive() && target.level() == sl
                             && MaguSkillManager.isEnemyTarget(player, target)) {
                         Vec3 from = player.position().add(0, 1.0, 0);
@@ -838,15 +962,13 @@ public final class PikaSkillManager {
                             teleportFacing(sl, player, strikePos, target.position().add(0, 1.0, 0));
                             Vec3 to = strikePos.add(0, 1.0, 0);
 
-                            // Tia laser vang-trang muot noi dai tu diem cu -> muc tieu!
                             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, from.x, from.y, from.z,
-                                    to.x, to.y, to.z, 0.42F, 28, 0, 1), sl, to, 192.0);
+                                    to.x, to.y, to.z, 0.36F, 28, 0, 1), sl, to, 192.0);
                             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, target.getX(), target.getY() + 0.15, target.getZ(),
                                     4.2F, 16), sl, to, 128.0);
 
                             applyPikaDamage(sl, player, target, 18.5F, true);
-                            // KHONG BAO GIO TRUOT: Khoa chan muc tieu ngan 14t!
-                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 16, 6, false, false));
+                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 18, 6, false, false));
                             target.setDeltaMovement(0.0, Math.min(0.0, target.getDeltaMovement().y), 0.0);
                             target.hurtMarked = true;
 
@@ -868,61 +990,90 @@ public final class PikaSkillManager {
             return;
         }
 
-        // Phase 2: Da thang muc tieu cuoi len troi -> Tele cao lech sau -> Ban laser trung 100% -> Hat lui & Roi cham!
         int finalIdx = Math.max(0, count - 1);
         Entity rawFinal = sl.getEntity(targetIds[finalIdx]);
         LivingEntity finalTgt = (rawFinal instanceof LivingEntity le && le.isAlive() && le.level() == sl) ? le : null;
 
-        if (t == 3 && finalTgt != null) {
-            // Snap sat canh muc tieu cuoi de KHONG BAO GIO da hut!
-            Vec3 nearT = findSafeNear(sl, player, finalTgt.position(), player.getLookAngle().scale(-1.4));
-            if (nearT != null) teleportFacing(sl, player, nearT, finalTgt.position().add(0, 1.0, 0));
-            applyPikaDamage(sl, player, finalTgt, 14.0F, true);
-            finalTgt.setDeltaMovement(0.0, 1.68, 0.0); // Bay thang dung len troi!
-            finalTgt.hurtMarked = true;
-            MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, finalTgt.getX(), finalTgt.getY() + 0.3, finalTgt.getZ(), 4.8F, 14), sl, finalTgt.position(), 128.0);
-            sl.playSound(null, finalTgt.getX(), finalTgt.getY(), finalTgt.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.8F, 1.35F);
-        } else if (t == 9) {
-            Vec3 tgtPos = (finalTgt != null) ? finalTgt.position().add(0, finalTgt.getBbHeight() * 0.5, 0) : player.position().add(player.getLookAngle().scale(4.0));
-            Vec3 lookH = new Vec3(player.getLookAngle().x, 0, player.getLookAngle().z);
-            lookH = lookH.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : lookH.normalize();
-            // Tele cao (+11.5b) & hoi lui ve sau (-4.2b) de goc nhin ban xuong cuc dien anh!
-            Vec3 aerialAnchor = tgtPos.subtract(lookH.scale(4.2));
-            Vec3 aerial = findSafeAerialAbove(sl, player, aerialAnchor, 7.5, 11.5);
-            if (aerial == null) aerial = findSafeAerialAbove(sl, player, tgtPos, 6.0, 11.0);
-            Vec3 from = player.position().add(0, 1.0, 0);
-            if (aerial != null) {
-                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_AFTERIMAGE, player.getX(), player.getY(), player.getZ(),
-                        player.getX(), player.getY(), player.getZ(), 2.6F, 14, player.getYRot(), 1), sl, from, 128.0);
-                teleportFacing(sl, player, aerial, tgtPos);
-                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, from.x, from.y, from.z,
-                        aerial.x, aerial.y + 0.8, aerial.z, 0.36F, 18, 0, 1), sl, aerial, 160.0);
-                sl.playSound(null, aerial.x, aerial.y, aerial.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.5F, 1.80F);
+        // Phase 2: Da muc tieu cuoi len troi (t=3) -> Tele len tren khong lech sau (t=8) -> chuyen sang Phase 3 tu laser 1.0s!
+        if (phase == 2) {
+            if (t == 3 && finalTgt != null) {
+                Vec3 nearT = findSafeNear(sl, player, finalTgt.position(), player.getLookAngle().scale(-1.4));
+                if (nearT != null) teleportFacing(sl, player, nearT, finalTgt.position().add(0, 1.0, 0));
+                applyPikaDamage(sl, player, finalTgt, 14.0F, true);
+                finalTgt.setDeltaMovement(0.0, 1.68, 0.0);
+                finalTgt.hurtMarked = true;
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, finalTgt.getX(), finalTgt.getY() + 0.3, finalTgt.getZ(), 4.8F, 14), sl, finalTgt.position(), 128.0);
+                sl.playSound(null, finalTgt.getX(), finalTgt.getY(), finalTgt.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.8F, 1.35F);
+            } else if (t >= 8) {
+                Vec3 tgtPos = (finalTgt != null) ? finalTgt.position().add(0, finalTgt.getBbHeight() * 0.5, 0) : player.position().add(player.getLookAngle().scale(4.0));
+                Vec3 lookH = new Vec3(player.getLookAngle().x, 0, player.getLookAngle().z);
+                lookH = lookH.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : lookH.normalize();
+                Vec3 aerialAnchor = tgtPos.subtract(lookH.scale(4.2));
+                Vec3 aerial = findSafeAerialAbove(sl, player, aerialAnchor, 7.5, 11.5);
+                if (aerial == null) aerial = findSafeAerialAbove(sl, player, tgtPos, 6.0, 11.0);
+                Vec3 from = player.position().add(0, 1.0, 0);
+                if (aerial != null) {
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_AFTERIMAGE, player.getX(), player.getY(), player.getZ(),
+                            player.getX(), player.getY(), player.getZ(), 2.6F, 14, player.getYRot(), 1), sl, from, 128.0);
+                    teleportFacing(sl, player, aerial, tgtPos);
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, from.x, from.y, from.z,
+                            aerial.x, aerial.y + 0.8, aerial.z, 0.32F, 18, 0, 1), sl, aerial, 160.0);
+                    sl.playSound(null, aerial.x, aerial.y, aerial.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.5F, 1.80F);
+                }
+                data.setCPhase(3); // Phase 3: Dung tren khong tu laser 1.0s (20 ticks) roi ban xuong!
+                data.setCTicks(0);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.8F, 1.35F);
+                PikaCapabilityEvents.syncToAll(player);
             }
+            return;
+        }
 
-            // Ban tia Laser ket lieu xuyen TRUC TIEP qua muc tieu cuoi xuong mat dat!
+        // Phase 3: DUNG LO LUNG TREN KHONG TU LASER 1.0s (t = 1..20) -> BAN PHAT CUOI XUONG MUC TIEU -> HAT LUI & ROI CHAM!
+        if (t < C_AERIAL_CHARGE_TICKS) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked = true;
+            MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, 0.0, 0.0, 0.0, 1.0F, 1), player);
+            // Ham roi nhe cho muc tieu cuoi trong 1s tu luc de luon nam gon trong tam ban!
+            if (finalTgt != null && finalTgt.isAlive()) {
+                Vec3 tv = finalTgt.getDeltaMovement();
+                if (tv.y < -0.05) {
+                    finalTgt.setDeltaMovement(tv.x * 0.5, -0.05, tv.z * 0.5);
+                    finalTgt.hurtMarked = true;
+                }
+            }
+            if (t == 8 || t == 15) {
+                sl.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.8F, t == 8 ? 1.45F : 1.85F);
+            }
+            return;
+        }
+
+        if (t == C_AERIAL_CHARGE_TICKS) {
+            Vec3 tgtPos = (finalTgt != null)
+                    ? finalTgt.position().add(0, finalTgt.getBbHeight() * 0.5, 0)
+                    : MaguSkillManager.raycastPoint(sl, player, 32.0);
+            teleportFacing(sl, player, player.position(), tgtPos);
             Vec3 beamStart = player.getEyePosition().add(player.getLookAngle().scale(0.8));
             Vec3 dirDown = tgtPos.subtract(beamStart).normalize();
-            Vec3 slamGround = resolveLaserEnd(sl, player, beamStart, dirDown, 44.0);
-            MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, beamStart.x, beamStart.y, beamStart.z,
-                    slamGround.x, slamGround.y, slamGround.z, 0.82F, 24, 0, 2), sl, slamGround, 176.0);
+            Vec3 slamGround = resolveLaserEnd(sl, player, beamStart, dirDown, 48.0);
 
+            MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, beamStart.x, beamStart.y, beamStart.z,
+                    slamGround.x, slamGround.y, slamGround.z, 0.78F, 24, 0, 2), sl, slamGround, 176.0);
             if (finalTgt != null && finalTgt.isAlive()) {
-                applyPikaDamage(sl, player, finalTgt, 22.0F, true);
-                finalTgt.setDeltaMovement(dirDown.x * 0.6, -1.55, dirDown.z * 0.6);
+                applyPikaDamage(sl, player, finalTgt, 24.0F, true);
+                finalTgt.setDeltaMovement(dirDown.x * 0.65, -1.60, dirDown.z * 0.65);
                 finalTgt.hurtMarked = true;
             }
             hitBeamEntities(sl, player, data, beamStart, slamGround, 3.0F, 14.0F, 0.45, true, false);
-            sl.playSound(null, beamStart.x, beamStart.y, beamStart.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.5F, 1.05F);
+            sl.playSound(null, beamStart.x, beamStart.y, beamStart.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.6F, 1.02F);
 
-            // HAT NHAN VAT LUI VE SAU & ROI CHAM CHAM (34 ticks = 1.7s, cuc phe!)
+            // Hat lui ve sau & roi cham muot ma!
             Vec3 recoil = dirDown.scale(-0.62).add(0, 0.42, 0);
             player.setDeltaMovement(recoil);
             player.hurtMarked = true;
             MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, recoil.x, recoil.y, recoil.z, 1.0F, 1), player);
-            data.setSlowFallTicks(36);
+            data.setSlowFallTicks(38);
 
-            // No chuoi sao '+' tuan tu A -> B -> Diem Ket Lieu!
             int seqIdx = 0;
             for (Vec3 sp : stops) {
                 queueSequentialDetonation(player, sp, 5.4F, 12.0F, 3.2, 1.5, 5, true, false, 2 + seqIdx * 4);
@@ -930,7 +1081,7 @@ public final class PikaSkillManager {
             }
             queueSequentialDetonation(player, slamGround.add(0, 0.4, 0), 9.4F, 24.0F, 6.4, 2.8, 18, true, false, 2 + seqIdx * 4);
             addSolarRadiance(player, 24.0F);
-        } else if (t >= 13) {
+        } else if (t >= C_AERIAL_CHARGE_TICKS + 3) {
             C_STOP_POINTS.remove(player.getUUID());
             data.setCPhase(0); data.setCTicks(0); data.setCMode(0);
             data.setCTargetCount(0); data.setCTargetIds(-1, -1, -1);
@@ -940,7 +1091,7 @@ public final class PikaSkillManager {
     }
 
     // =========================================================================
-    // 4. [G] SOLAR FLASH — OPTICAL BURST + AUTO-MARKS UP TO 3 ENEMIES
+    // 4. [G] SOLAR FLASH — BAN KINH 20B, TOI DA 3 MUC TIEU: CHOANG THAT 2.5s + ICON 3D + TICH AN!
     // =========================================================================
     private static void startSolarFlash(ServerPlayer player, IPikaData data) {
         if (data.getCdG() > 0 || data.getGPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
@@ -960,36 +1111,34 @@ public final class PikaSkillManager {
 
         if (phase == 1) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 3, 2, false, false));
-            sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.3, player.getZ(), 8, 0.7, 0.5, 0.7, 0.08);
+            sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.3, player.getZ(), 10, 0.9, 0.6, 0.9, 0.10);
             if (t >= G_WINDUP_TICKS) {
                 data.setGPhase(2);
                 Vec3 center = player.position().add(0, 1.0, 0);
-                AABB box = new AABB(center, center).inflate(11.5);
+                AABB box = new AABB(center, center).inflate(G_RADIUS);
                 List<LivingEntity> foes = sl.getEntitiesOfClass(LivingEntity.class, box, en -> MaguSkillManager.isEnemyTarget(player, en));
                 foes.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
 
-                int marked = 0;
+                int stunnedAndMarked = 0;
                 for (LivingEntity e : foes) {
-                    if (e.distanceTo(player) > 11.8) continue;
-                    applyPikaDamage(sl, player, e, 12.0F, false);
-                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 26, 0, false, true));
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2, false, false));
-                    Vec3 out = e.position().subtract(player.position());
-                    if (out.lengthSqr() < 0.04) out = new Vec3(0.4, 0, 0.4);
-                    e.setDeltaMovement(out.normalize().scale(1.15).add(0, 0.78, 0));
-                    e.hurtMarked = true;
-                    if (marked < 3 && PikaLightMarkManager.applyMark(sl, player, e, data)) marked++;
+                    if (stunnedAndMarked >= 3) break;
+                    if (Math.hypot(e.getX() - player.getX(), e.getZ() - player.getZ()) > G_RADIUS) continue;
+                    applyPikaDamage(sl, player, e, 18.0F, true);
+                    applyTrueStun(sl, e, G_STUN_TICKS);
+                    PikaLightMarkManager.applyMark(sl, player, e, data);
+                    stunnedAndMarked++;
                 }
-                if (!foes.isEmpty()) addSolarRadiance(player, 15.0F);
+                if (stunnedAndMarked > 0) addSolarRadiance(player, 16.0F);
 
-                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_STAR_DOME_BLAST, center.x, center.y, center.z, center.x, center.y, center.z, 8.8F, 22, 0.0F, 1), sl, center, 128.0);
-                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SOLAR_SKY, center.x, center.y, center.z, 0.75F, 14), sl, center, 48.0);
-                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 1.4F, 10), sl, center, 64.0);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.2F, 1.85F);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.8F, 1.35F);
-                if (marked > 0) {
-                    player.displayClientMessage(Component.literal("[Solar Flash] Da danh dau " + marked + " muc tieu! Bam [X] hoac [C] de combo bat ke khoang cach!").withStyle(ChatFormatting.GOLD), true);
+                // Vom sang lon 18.5b + vong tron 20b khop dung tam choang!
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_STAR_DOME_BLAST, center.x, center.y, center.z, center.x, center.y, center.z, 15.5F, 24, 0.0F, 1), sl, center, 160.0);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, player.getX(), player.getY() + 0.18, player.getZ(), (float) G_RADIUS, 20), sl, center, 160.0);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SOLAR_SKY, center.x, center.y, center.z, 0.85F, 16), sl, center, 64.0);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 1.6F, 10), sl, center, 80.0);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.4F, 1.85F);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.0F, 1.30F);
+                if (stunnedAndMarked > 0) {
+                    player.displayClientMessage(Component.literal("[Solar Flash] Choang that 2.5s & Gan An " + stunnedAndMarked + "/3 muc tieu! Click [C] de combo A->B->C!").withStyle(ChatFormatting.GOLD), true);
                 }
                 PikaCapabilityEvents.syncToAll(player);
             }
@@ -1005,23 +1154,32 @@ public final class PikaSkillManager {
     }
 
     // =========================================================================
-    // 5. [V] YASAKANI NO MAGATAMA — WIDE SEMICIRCULAR FAN BEHIND BACK (NO TIGHT CLUMP!)
+    // 5. [V] YASAKANI NO MAGATAMA — DICH CHUYEN LEN KHONG -> DOI 1.0s -> XA 32 TIA SAU LUNG!
     // =========================================================================
     private static void startYasakani(ServerPlayer player, IPikaData data) {
-        if (data.getCdV() > 0 || data.getVTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+        if (data.getCdV() > 0 || data.getVTicks() > 0) return;
         ServerLevel sl = player.serverLevel();
+        Vec3 origin = player.position();
+        Vec3 aerial = findSafeAerialAbove(sl, player, origin, 12.0, 18.0);
+        if (aerial == null) {
+            player.displayClientMessage(Component.literal("[Yasakani] Khong du khoang troi phia tren de dich chuyen!").withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+
         data.setCdV(scaledCooldown(CD_V, data.getRTicks() > 0));
         data.setVTicks(1);
-        data.setFallImmuneTicks(120);
+        data.setFallImmuneTicks(160);
 
-        Vec3 leap = new Vec3(0.0, 1.52, 0.0);
-        player.setOnGround(false);
-        player.fallDistance = 0.0F;
-        player.setDeltaMovement(leap);
-        player.hurtMarked = true;
-        MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, leap.x, leap.y, leap.z, 1.0F, 1), player);
-        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, player.getX(), player.getY() + 0.15, player.getZ(), 6.8F, 14), sl, player.position(), 96.0);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.9F, 1.55F);
+        // Dich chuyen anh sang tuc thoi len tren khong (khong bay/nhay cham!)
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_AFTERIMAGE, origin.x, origin.y, origin.z,
+                origin.x, origin.y, origin.z, 2.6F, 14, player.getYRot(), 1), sl, origin, 128.0);
+        teleportClean(sl, player, aerial);
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, origin.x, origin.y + 0.5, origin.z,
+                aerial.x, aerial.y + 0.5, aerial.z, 0.42F, 18, player.getYRot(), 1), sl, aerial, 160.0);
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, aerial.x, aerial.y - 0.1, aerial.z, 6.8F, 16), sl, aerial, 128.0);
+        sl.playSound(null, aerial.x, aerial.y, aerial.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.7F, 1.70F);
+        sl.playSound(null, aerial.x, aerial.y, aerial.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.9F, 1.55F);
     }
 
     private static void tickYasakani(ServerPlayer player, IPikaData data) {
@@ -1031,19 +1189,27 @@ public final class PikaSkillManager {
         t++;
         data.setVTicks(t);
         player.fallDistance = 0.0F;
-        data.setFallImmuneTicks(110);
+        data.setFallImmuneTicks(130);
 
-        if (t >= V_HOVER_START && t < V_END_TICKS) {
-            Vec3 vel = player.getDeltaMovement();
-            double vx = vel.x * 0.35, vy = 0.025, vz = vel.z * 0.35;
-            player.setDeltaMovement(vx, vy, vz);
+        // Giu lo lung on dinh suot pha doi 1.0s (t=1..20) va pha xa tia (t=21..51)!
+        if (t < V_END_TICKS) {
+            player.setDeltaMovement(0.0, 0.015, 0.0);
             player.hurtMarked = true;
-            MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, vx, vy, vz, 1.0F, 1), player);
+            MaguNetwork.sendToPlayer(new PikaEffectS2C(PikaEffectS2C.FX_PLAYER_VELOCITY, 0.0, 0.015, 0.0, 1.0F, 1), player);
         }
 
-        // 16 dot x 2 tia = 32 tia laser thanh manh TRAI RONG CANH QUAT SAU LUNG (+/- 6.5b, cao +1.5..+5.5b, sau 2.2..4.2b)!
-        if (t >= 9 && t <= 39 && t % 2 == 1) {
-            Vec3 aim = MaguSkillManager.raycastPoint(sl, player, 46.0);
+        // 1.0s doi tu luc tren khong (t=1..20)
+        if (t <= V_CHARGE_TICKS) {
+            if (t == 10 || t == 17) {
+                sl.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.7F, t == 10 ? 1.45F : 1.85F);
+            }
+            return;
+        }
+
+        // Sau 1.0s (t=21..51): 16 dot x 2 tia = 32 tia laser manh trai rong canh quat sau lung xa xuong!
+        if (t >= V_CHARGE_TICKS + 1 && t <= V_END_TICKS - 1 && t % 2 == 1) {
+            Vec3 aim = MaguSkillManager.raycastPoint(sl, player, 54.0);
             Vec3 look = player.getLookAngle();
             Vec3 fwd = new Vec3(look.x, 0, look.z);
             fwd = fwd.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : fwd.normalize();
@@ -1051,26 +1217,24 @@ public final class PikaSkillManager {
 
             int hits = 0;
             for (int k = 0; k < 2; k++) {
-                // Trai rong thanh vong cung sau lung (trai & phai xen ke -> khong bao gio tu 1 cuc!)
                 double sideSign = (k == 0) ? -1.0 : 1.0;
-                double lat = sideSign * (1.8 + sl.random.nextDouble() * 5.0);
+                double lat = sideSign * (1.8 + sl.random.nextDouble() * 5.2);
                 double back = 2.0 + sl.random.nextDouble() * 2.4 + Math.abs(lat) * 0.25;
                 double high = 1.6 + sl.random.nextDouble() * 4.2;
                 Vec3 start = player.position().add(right.scale(lat)).subtract(fwd.scale(back)).add(0, high, 0);
 
                 Vec3 spread = aim.add((sl.random.nextDouble() - 0.5) * 9.5, (sl.random.nextDouble() - 0.5) * 1.5, (sl.random.nextDouble() - 0.5) * 9.5);
                 Vec3 dir = spread.subtract(start).normalize();
-                Vec3 end = resolveLaserEnd(sl, player, start, dir, 56.0);
+                Vec3 end = resolveLaserEnd(sl, player, start, dir, 64.0);
 
-                hits += blastSolarSphere(sl, player, data, end, 3.8, 9.0F, 0.52, 0.52, false, false);
+                hits += blastSolarSphere(sl, player, data, end, 3.8, 9.2F, 0.52, 0.52, false, false);
                 if (k == 0 && t % 4 == 1 && MaguConfig.isMapDestructionEnabled()) {
                     VolcanicTerrainDestroyer.carveVolcanicCrater(sl, end, 2.6, 1.3, 0.0F, 0.0F);
                     MaguSkillManager.launchFlyingTerrainBlocks(sl, end, 3.0, 3, 0.65, 1.25);
                 }
-                // Sao '+' loe sang ngay diem phong sau lung + tia laser manh thanh thoat!
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SKY_STAR_FLASH, start.x, start.y, start.z, 2.2F, 8), sl, start, 144.0);
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, start.x, start.y, start.z,
-                        end.x, end.y, end.z, 0.24F, 11, 0, 0), sl, start, 160.0);
+                        end.x, end.y, end.z, 0.22F, 11, 0, 0), sl, start, 160.0);
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_STAR_DOME_BLAST, end.x, end.y, end.z,
                         end.x, end.y, end.z, 3.8F, 15, 0.0F, 1), sl, end, 160.0);
             }
@@ -1083,7 +1247,7 @@ public final class PikaSkillManager {
 
         if (t >= V_END_TICKS) {
             data.setVTicks(0);
-            data.setSlowFallTicks(24); // Roi nhe nhang sau khi xa Yasakani!
+            data.setSlowFallTicks(28);
             YonkoCombatCore.applyPostCastGcd(player);
             PikaCapabilityEvents.syncToAll(player);
         }
@@ -1154,12 +1318,13 @@ public final class PikaSkillManager {
             AABB area = new AABB(center, center).inflate(22.0, 10.0, 22.0);
             List<LivingEntity> foes = sl.getEntitiesOfClass(LivingEntity.class, area, en -> MaguSkillManager.isEnemyTarget(player, en));
             if (!foes.isEmpty()) {
-                for (int c = 0; c < Math.min(4, foes.size() + 1); c++) {
+                float perBeamDmg = (foes.size() == 1) ? 7.5F : 12.5F;
+                for (int c = 0; c < 4; c++) {
                     LivingEntity tgt = foes.get(c % foes.size());
                     double ang = (Math.PI * 0.5 * c) + rt * 0.08;
                     Vec3 clonePos = center.add(Math.cos(ang) * 5.2, 1.2, Math.sin(ang) * 5.2);
                     Vec3 tPos = tgt.position().add(0, tgt.getBbHeight() * 0.5, 0);
-                    applyPikaDamage(sl, player, tgt, 12.5F, true);
+                    applyPikaDamage(sl, player, tgt, perBeamDmg, true);
                     PikaLightMarkManager.applyMark(sl, player, tgt, data);
                     MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, clonePos.x, clonePos.y, clonePos.z,
                             tPos.x, tPos.y, tPos.z, 0.22F, 9, 0, 0), sl, tPos, 128.0);
@@ -1496,6 +1661,17 @@ public final class PikaSkillManager {
 
             if (player.tickCount % 5 == 0 && PikaLightMarkManager.tickAndPrune(player.serverLevel(), player, data)) dirty = true;
 
+            if (data.isHoldingC()) {
+                int ct = data.getCHoldTicks() + 1;
+                data.setCHoldTicks(ct);
+                dirty = true;
+                if (ct >= C_HOLD_THRESHOLD) {
+                    data.setHoldingC(false);
+                    data.setCHoldTicks(0);
+                    launchYataHoldModeA(player, data);
+                }
+            }
+
             if (data.isChargingZ()) {
                 int zt = data.getZChargeTicks() + 1;
                 data.setZChargeTicks(zt);
@@ -1546,7 +1722,7 @@ public final class PikaSkillManager {
             tickTenrai(player, data);
             tickPendingDetonations(player, data);
 
-            boolean active = data.isChargingZ() || data.getSweepTicks() > 0 || data.getXPhase() > 0
+            boolean active = data.isChargingZ() || data.isHoldingC() || data.getSweepTicks() > 0 || data.getXPhase() > 0
                     || data.getCPhase() > 0 || data.getGPhase() > 0 || data.getVTicks() > 0
                     || data.getRTicks() > 0 || data.getRRecastTicks() > 0 || data.getBPhase() > 0;
             // FIX BUG ANH 3: Dong bo ngay moi khi dirty (khong bo lo nhip 1 -> 0 nen KHONG BAO GIO ket 0.1s / 1!)

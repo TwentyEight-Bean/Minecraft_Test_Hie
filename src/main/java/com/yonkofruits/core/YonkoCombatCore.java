@@ -305,7 +305,7 @@ public final class YonkoCombatCore {
         if (hieBusy) return true;
 
         return player.getCapability(PikaDataProvider.PIKA_DATA).map(p ->
-                p.hasFruit() && (p.isChargingZ()
+                p.hasFruit() && (p.isChargingZ() || p.isHoldingC()
                         || p.getSweepTicks() > 0
                         || p.getXPhase() > 0
                         || p.getCPhase() > 0
