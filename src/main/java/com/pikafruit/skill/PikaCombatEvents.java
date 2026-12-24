@@ -119,7 +119,7 @@ public final class PikaCombatEvents {
     public static void onLivingFall(LivingFallEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(data -> {
-            if (data.hasFruit() && (data.getFAirHoverTicks() > 0 || data.getSweepTicks() > 0 || data.getVTicks() > 0 || data.getBPhase() > 0 || data.getFallImmuneTicks() > 0)) {
+            if (data.hasFruit() && (data.getFAirHoverTicks() > 0 || data.getSweepTicks() > 0 || data.getVTicks() > 0 || data.getBPhase() > 0 || data.getFallImmuneTicks() > 0 || data.getSlowFallTicks() > 0)) {
                 event.setDamageMultiplier(0.0F);
                 event.setCanceled(true);
             }

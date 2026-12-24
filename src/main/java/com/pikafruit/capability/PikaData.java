@@ -37,7 +37,7 @@ public class PikaData implements IPikaData {
 
     private int markCount, markEntityId0 = -1, markEntityId1 = -1, markEntityId2 = -1;
 
-    private int fallImmuneTicks;
+    private int fallImmuneTicks, slowFallTicks;
     private ItemStack stashedMainHand = ItemStack.EMPTY;
     private int stashedSlot = -1;
 
@@ -176,6 +176,8 @@ public class PikaData implements IPikaData {
 
     @Override public int getFallImmuneTicks() { return fallImmuneTicks; }
     @Override public void setFallImmuneTicks(int t) { this.fallImmuneTicks = Math.max(0, t); }
+    @Override public int getSlowFallTicks() { return slowFallTicks; }
+    @Override public void setSlowFallTicks(int t) { this.slowFallTicks = Math.max(0, t); }
     @Override public ItemStack getStashedMainHand() { return stashedMainHand; }
     @Override public void setStashedMainHand(ItemStack stack) {
         this.stashedMainHand = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy();
@@ -202,7 +204,7 @@ public class PikaData implements IPikaData {
         fAirHoverTicks = 0;
         bPhase = 0; bTicks = 0;
         markCount = 0; markEntityId0 = -1; markEntityId1 = -1; markEntityId2 = -1;
-        fallImmuneTicks = 0;
+        fallImmuneTicks = 0; slowFallTicks = 0;
     }
 
     @Override
@@ -235,7 +237,7 @@ public class PikaData implements IPikaData {
         this.bCenterX = o.getBCenterX(); this.bCenterY = o.getBCenterY(); this.bCenterZ = o.getBCenterZ(); this.bApexY = o.getBApexY();
         this.markCount = o.getMarkCount();
         this.markEntityId0 = o.getMarkEntityId0(); this.markEntityId1 = o.getMarkEntityId1(); this.markEntityId2 = o.getMarkEntityId2();
-        this.fallImmuneTicks = o.getFallImmuneTicks();
+        this.fallImmuneTicks = o.getFallImmuneTicks(); this.slowFallTicks = o.getSlowFallTicks();
         this.stashedMainHand = o.getStashedMainHand().isEmpty() ? ItemStack.EMPTY : o.getStashedMainHand().copy();
         this.stashedSlot = o.getStashedSlot();
     }

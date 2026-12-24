@@ -97,8 +97,9 @@ public interface IPikaData {
     int getMarkEntityId0(); int getMarkEntityId1(); int getMarkEntityId2();
     void setMarkEntityIds(int id0, int id1, int id2);
 
-    // Fall immunity & [H] Ama no Murakumo NBT Stash/Restore
+    // Fall immunity, graceful aerial slow-fall recoil & [H] Ama no Murakumo NBT Stash/Restore
     int getFallImmuneTicks(); void setFallImmuneTicks(int t);
+    int getSlowFallTicks(); void setSlowFallTicks(int t);
     ItemStack getStashedMainHand(); void setStashedMainHand(ItemStack stack);
     int getStashedSlot(); void setStashedSlot(int slot);
 

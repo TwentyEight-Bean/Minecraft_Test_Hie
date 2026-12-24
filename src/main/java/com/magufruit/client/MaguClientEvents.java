@@ -589,7 +589,7 @@ public final class MaguClientEvents {
                 }
                 if (pk.getBPhase() > 0) {
                     Vec3 bc = new Vec3(pk.getBCenterX(), pk.getBCenterY(), pk.getBCenterZ());
-                    PikaProceduralMeshes.renderTenraiGilgameshArsenal(ps, buffers, bc, pk.getBApexY(), pk.getBLookYaw(), pk.getBTicks(), pt, time);
+                    PikaProceduralMeshes.renderTenraiSkyStars(ps, buffers, bc, pk.getBApexY(), pk.getBLookYaw(), pk.getBSeed(), pk.getBTicks(), pt, time);
                 }
                 if (p == mc.player && pk.getMarkCount() > 0) {
                     int[] mids = {pk.getMarkEntityId0(), pk.getMarkEntityId1(), pk.getMarkEntityId2()};
@@ -691,8 +691,10 @@ public final class MaguClientEvents {
                         PikaProceduralMeshes.renderShockwaveRing(ps, buffers, b.start, b.scale, pProg, b.age + pt);
                 case PikaEffectS2C.FX_SWORD_ARC ->
                         PikaProceduralMeshes.renderLightSwordArc(ps, buffers, b.start, b.scale, pProg, b.yaw);
-                case PikaEffectS2C.FX_TENRAI_WAVE ->
-                        PikaProceduralMeshes.renderTenraiWaveBeams(ps, buffers, b.start, b.end.y, b.scale, b.end.x, b.end.z, (int) b.yaw, b.extra, pProg, b.age + pt);
+                case PikaEffectS2C.FX_DASHED_GUIDE ->
+                        PikaProceduralMeshes.renderDashedGuideLine(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt, b.extra);
+                case PikaEffectS2C.FX_SKY_STAR_FLASH ->
+                        PikaProceduralMeshes.renderSkyStarFlash(ps, buffers, b.start, b.scale, pProg, b.age + pt);
                 case PikaEffectS2C.FX_TENRAI_FINAL ->
                         PikaProceduralMeshes.renderTenraiFinalCrossBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt);
                 default -> {}

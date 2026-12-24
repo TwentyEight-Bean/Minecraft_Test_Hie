@@ -239,7 +239,7 @@ public final class YonkoModernHudOverlay {
             boolean lockedUlt = (i == 5 && (fruitId == 1 || fruitId == 3) && !ultFull && !isRecast && cd <= 0)
                     || (fruitId == 4 && i == 7 && !ultFull && cd <= 0);
 
-            boolean pikaMarkedReady = (fruitId == 4 && i == 2 && pika != null && pika.getMarkCount() > 0 && cd <= 0);
+            boolean pikaMarkedReady = (fruitId == 4 && (i == 1 || i == 2) && pika != null && pika.getMarkCount() > 0 && cd <= 0);
             boolean pikaHoverReady  = (fruitId == 4 && i == 0 && pika != null && pika.getFAirHoverTicks() > 0 && cd <= 0);
             int bgCol = isSel ? 0xDD142336 : 0xB409121E;
             int borderCol = (isRecast || pikaMarkedReady || pikaHoverReady) ? 0xFFFFFFFF : (isSel ? accentColor : 0x44FFFFFF);
@@ -270,8 +270,8 @@ public final class YonkoModernHudOverlay {
                 else if (cd > 0) { statusTxt = String.format("%.1fs", cd / 20.0F); stCol = 0xFFFF8F7A; }
                 else if (gcd > 0 && !(fruitId == 4 && i == 6)) { statusTxt = String.format("GCD %.1fs", gcd / 20.0F); stCol = 0xFFB0C4D8; }
                 else if (!enoughMana) { statusTxt = String.format("-%d MP", Math.round(reqEnergy)); stCol = 0xFFFF6B6B; }
-                else if (pikaMarkedReady) { statusTxt = "[R] A-B-C (" + pika.getMarkCount() + " MARK)"; stCol = 0xFFFFF08A; }
-                else if (pikaHoverReady) { statusTxt = "[R] GIU: SWEEP 36B!"; stCol = 0xFFFFF08A; }
+                else if (pikaMarkedReady) { statusTxt = (i == 1 ? "[R] TELE KICK!" : "[R] A-B-C (" + pika.getMarkCount() + " MARK)"); stCol = 0xFFFFF08A; }
+                else if (pikaHoverReady) { statusTxt = "[R] GIU: SWEEP 73B!"; stCol = 0xFFFFF08A; }
                 else if (fruitId == 4 && i == 6 && pika != null) { statusTxt = "[R] STEP " + pika.getFStacks() + "/5 (-35 MP)"; stCol = accentColor; }
                 else { statusTxt = String.format("[R] -%d MP", Math.round(reqEnergy)); stCol = accentColor; }
 

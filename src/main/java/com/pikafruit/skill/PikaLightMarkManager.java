@@ -19,9 +19,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * He thong Light Mark rieng theo chu so huu:
+ *  - Khoa thu cong [Mouse 4] (tam ngam 48b), hoac tu dong danh dau khi trung [Z] Laser Finger / [X] / [G] / [R] Light Clones!
+ *  - BAT KE KHOANG CACH trong cung chieu khong gian (mien entity con song & chunk da load):
+ *    [X] va [C] se dich chuyen thang toi ke dich bi danh dau de combo!
+ */
 public final class PikaLightMarkManager {
-    private static final int MARK_DURATION_TICKS = 180; // 9 seconds
-    private static final double MARK_RANGE = 34.0;
+    private static final int MARK_DURATION_TICKS = 240; // 12 seconds
+    private static final double MANUAL_LOCK_RANGE = 48.0;
 
     private static final class Entry {
         final UUID targetUuid;
@@ -64,26 +70,40 @@ public final class PikaLightMarkManager {
     public static LivingEntity tryManualLock(ServerLevel sl, ServerPlayer owner, IPikaData data) {
         Vec3 eye = owner.getEyePosition();
         Vec3 look = owner.getLookAngle().normalize();
-        double minCos = Math.cos(Math.toRadians(26.0));
-        AABB box = owner.getBoundingBox().inflate(MARK_RANGE);
+        double minCos = Math.cos(Math.toRadians(28.0));
+        AABB box = owner.getBoundingBox().inflate(MANUAL_LOCK_RANGE);
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> MaguSkillManager.isEnemyTarget(owner, en))) {
             Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
             Vec3 d = c.subtract(eye);
             double dist = d.length();
-            if (dist < 0.5 || dist > MARK_RANGE) continue;
+            if (dist < 0.5 || dist > MANUAL_LOCK_RANGE) continue;
             double cos = d.scale(1.0 / dist).dot(look);
             if (cos < minCos) continue;
             HitResult hr = sl.clip(new ClipContext(eye, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
             if (hr.getType() != HitResult.Type.MISS && hr.getLocation().distanceToSqr(c) > 2.2) continue;
-            double score = (1.0 - cos) * 100.0 + dist * 0.15;
+            double score = (1.0 - cos) * 100.0 + dist * 0.12;
             if (score < bestScore) { bestScore = score; best = e; }
         }
         if (best != null) applyMark(sl, owner, best, data);
         return best;
     }
 
+    /** Lay muc tieu bi danh dau gan nhat (BAT KE KHOANG CACH trong cung chieu khong gian) cho Chieu 2 [X]! */
+    public static LivingEntity getLatestMarkedTarget(ServerLevel sl, ServerPlayer owner, IPikaData data) {
+        List<Entry> list = MARKS.get(owner.getUUID());
+        if (list == null || list.isEmpty()) return null;
+        prune(sl, owner, list, sl.getGameTime());
+        sync(sl, list, data);
+        if (list.isEmpty()) return null;
+        Entry latest = list.stream().max(Comparator.comparingInt(e -> e.order)).orElse(null);
+        if (latest == null) return null;
+        Entity raw = sl.getEntity(latest.targetUuid);
+        return (raw instanceof LivingEntity le && le.isAlive() && MaguSkillManager.isEnemyTarget(owner, le)) ? le : null;
+    }
+
+    /** Tieu thu danh sach 1..3 muc tieu da danh dau (BAT KE KHOANG CACH) cho Chieu 3 [C]! */
     public static List<LivingEntity> consumeOrderedMarks(ServerLevel sl, ServerPlayer owner, IPikaData data) {
         List<Entry> list = MARKS.get(owner.getUUID());
         List<LivingEntity> out = new ArrayList<>();
@@ -92,7 +112,7 @@ public final class PikaLightMarkManager {
         list.sort(Comparator.comparingInt(e -> e.order));
         for (Entry e : list) {
             Entity raw = sl.getEntity(e.targetUuid);
-            if (raw instanceof LivingEntity le && le.isAlive() && le.distanceTo(owner) <= MARK_RANGE + 8.0
+            if (raw instanceof LivingEntity le && le.isAlive() && le.level() == sl
                     && MaguSkillManager.isEnemyTarget(owner, le)) {
                 out.add(le);
             }
@@ -124,8 +144,9 @@ public final class PikaLightMarkManager {
             Entry e = it.next();
             if (e.expireTick <= now) { it.remove(); continue; }
             Entity raw = sl.getEntity(e.targetUuid);
+            // KHONG gioi han khoang cach -> hoat dong bat ke khoang cach trong cung chieu khong gian!
             if (!(raw instanceof LivingEntity le) || !le.isAlive() || le.level() != sl
-                    || le.distanceTo(owner) > MARK_RANGE + 14.0 || !MaguSkillManager.isEnemyTarget(owner, le)) {
+                    || !MaguSkillManager.isEnemyTarget(owner, le)) {
                 it.remove();
             }
         }

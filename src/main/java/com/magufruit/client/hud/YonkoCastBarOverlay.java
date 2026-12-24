@@ -37,7 +37,11 @@ public final class YonkoCastBarOverlay {
     private static long lastFrameNs = 0L;
 
     private record CastData(float curTicks, float maxTicks, float thresholdFrac,
-                            int accentMain, int accentBright) {}
+                            int accentMain, int accentBright, int stagePips, int maxStagePips) {
+        CastData(float curTicks, float maxTicks, float thresholdFrac, int accentMain, int accentBright) {
+            this(curTicks, maxTicks, thresholdFrac, accentMain, accentBright, 0, 0);
+        }
+    }
 
     private record DurationData(float remainTicks, float totalTicks, int accentColor) {}
 
@@ -67,42 +71,73 @@ public final class YonkoCastBarOverlay {
         // TRACK 1: DYNAMIC LIQUID GLASS CAST CAPSULE (0.0s -> max, 56x15px!)
         // =====================================================================
         if (cast != null && castPop > 0.05F) {
-            float prog = Mth.clamp(cast.curTicks() / Math.max(1.0F, cast.maxTicks()), 0.0F, 1.0F);
-            boolean pastThresh = cast.thresholdFrac() > 0.01F && prog >= cast.thresholdFrac();
-            int animW = Math.max(20, Math.round(CAP_W * Mth.clamp(castPop * 1.04F, 0.45F, 1.0F)));
-            int x = centerX - animW / 2;
-            int y = baseY;
+            if (cast.maxStagePips() > 0) {
+                // PIKA [Z] 5-STAGE STEP-UP HUD (Kieu HUD 2 Micro-Chip: sang dan 1 -> 2 -> 3 -> 4 -> 5 MAX!)
+                int st = cast.stagePips();
+                int maxSt = cast.maxStagePips();
+                boolean isMax = st >= maxSt;
+                int pulseCol = (isMax && ((mc.player.tickCount / 3) % 2 == 0)) ? 0xFFFFFFFF : cast.accentMain();
+                int animW = Math.max(24, Math.round(CAP_W * Mth.clamp(castPop * 1.04F, 0.50F, 1.0F)));
+                int x = centerX - animW / 2;
+                int y = baseY;
 
-            // 1) Chamfered Liquid Glass Capsule body + 4-sided frosted hairline border
-            int rimCol = pastThresh ? 0xAAFFFFFF : 0x48FFFFFF;
-            drawDynamicCapsule(gg, x, y, animW, CAP_H, 0xCC060C15, rimCol);
+                drawDynamicCapsule(gg, x, y, animW, CAP_H, 0xCC070B14, isMax ? 0xBBFFFFFF : 0x55FFE04D);
 
-            // 2) Interior translucent energy wash sweeping left -> right BEHIND the centered number
-            int innerW = animW - 4;
-            int fillW = Math.round(innerW * prog);
-            if (fillW > 0) {
-                int washCol = (0x46 << 24) | (cast.accentMain() & 0x00FFFFFF);
-                gg.fill(x + 2, y + 2, x + 2 + fillW, y + CAP_H - 3, washCol);
-                // Razor-thin 2px luminous filament rail along the bottom edge
-                gg.fillGradient(x + 2, y + CAP_H - 3, x + 2 + fillW, y + CAP_H - 1, cast.accentMain(), cast.accentBright());
-                // Leading bright spark point
-                gg.fill(Math.max(x + 2, x + 1 + fillW), y + CAP_H - 3, x + 2 + fillW, y + CAP_H - 1, 0xFFFFFFFF);
-            }
+                if (castPop > 0.55F) {
+                    // Pulsing diamond orb on the left (giong HUD 2!)
+                    int orbCol = isMax ? 0xFFFFFFFF : cast.accentBright();
+                    gg.fill(x + 5, y + 4, x + 6, y + 7, orbCol);
+                    gg.fill(x + 4, y + 5, x + 7, y + 6, orbCol);
 
-            // 3) Subtle vertical threshold marker on the filament rail (only for Hold/Tap skills)
-            if (cast.thresholdFrac() > 0.01F && cast.thresholdFrac() < 0.99F) {
-                int tx = x + 2 + Math.round(innerW * cast.thresholdFrac());
-                gg.fill(tx, y + CAP_H - 4, tx + 1, y + CAP_H - 1, pastThresh ? 0xFFFFFFFF : 0x99FFFFFF);
-            }
+                    String stStr = isMax ? "MAX" : String.format("LV %d", st);
+                    int tw = mc.font.width(stStr);
+                    int tx = x + 9 + Math.max(0, (animW - 11 - tw) / 2);
+                    gg.drawString(mc.font, stStr, tx, y + 2, isMax ? 0xFFFFFFFF : 0xFFFFF4B8, true);
 
-            // 4) Micro elemental dot (left) + crisp numeric timer centered cleanly INSIDE the glass pill!
-            if (castPop > 0.55F) {
-                int dotCol = pastThresh ? 0xFFFFFFFF : cast.accentBright();
-                gg.fill(x + 5, y + 5, x + 7, y + 7, dotCol);
-                String tStr = String.format("%.1fs", Mth.clamp(cast.curTicks(), 0.0F, cast.maxTicks()) / 20.0F);
-                int tw = mc.font.width(tStr);
-                int tx = x + 9 + Math.max(0, (animW - 12 - tw) / 2);
-                gg.drawString(mc.font, tStr, tx, y + 3, pastThresh ? 0xFFFFFFFF : 0xFFEAF6FF, true);
+                    // 5 discrete glowing micro-pips lighting up 1 -> 5 from LEFT to RIGHT!
+                    int pipW = 7;
+                    int pipGap = 2;
+                    int railW = maxSt * pipW + (maxSt - 1) * pipGap;
+                    int rx = centerX - railW / 2;
+                    int ry = y + CAP_H - 3;
+                    for (int i = 0; i < maxSt; i++) {
+                        int px = rx + i * (pipW + pipGap);
+                        int pCol = (i < st) ? (isMax ? pulseCol : cast.accentMain()) : 0x4433485E;
+                        gg.fill(px, ry, px + pipW, ry + 2, pCol);
+                    }
+                }
+            } else {
+                float prog = Mth.clamp(cast.curTicks() / Math.max(1.0F, cast.maxTicks()), 0.0F, 1.0F);
+                boolean pastThresh = cast.thresholdFrac() > 0.01F && prog >= cast.thresholdFrac();
+                int animW = Math.max(20, Math.round(CAP_W * Mth.clamp(castPop * 1.04F, 0.45F, 1.0F)));
+                int x = centerX - animW / 2;
+                int y = baseY;
+
+                int rimCol = pastThresh ? 0xAAFFFFFF : 0x48FFFFFF;
+                drawDynamicCapsule(gg, x, y, animW, CAP_H, 0xCC060C15, rimCol);
+
+                int innerW = animW - 4;
+                int fillW = Math.round(innerW * prog);
+                if (fillW > 0) {
+                    int washCol = (0x46 << 24) | (cast.accentMain() & 0x00FFFFFF);
+                    gg.fill(x + 2, y + 2, x + 2 + fillW, y + CAP_H - 3, washCol);
+                    gg.fillGradient(x + 2, y + CAP_H - 3, x + 2 + fillW, y + CAP_H - 1, cast.accentMain(), cast.accentBright());
+                    gg.fill(Math.max(x + 2, x + 1 + fillW), y + CAP_H - 3, x + 2 + fillW, y + CAP_H - 1, 0xFFFFFFFF);
+                }
+
+                if (cast.thresholdFrac() > 0.01F && cast.thresholdFrac() < 0.99F) {
+                    int tx = x + 2 + Math.round(innerW * cast.thresholdFrac());
+                    gg.fill(tx, y + CAP_H - 4, tx + 1, y + CAP_H - 1, pastThresh ? 0xFFFFFFFF : 0x99FFFFFF);
+                }
+
+                if (castPop > 0.55F) {
+                    int dotCol = pastThresh ? 0xFFFFFFFF : cast.accentBright();
+                    gg.fill(x + 5, y + 5, x + 7, y + 7, dotCol);
+                    String tStr = String.format("%.1fs", Mth.clamp(cast.curTicks(), 0.0F, cast.maxTicks()) / 20.0F);
+                    int tw = mc.font.width(tStr);
+                    int tx = x + 9 + Math.max(0, (animW - 12 - tw) / 2);
+                    gg.drawString(mc.font, tStr, tx, y + 3, pastThresh ? 0xFFFFFFFF : 0xFFEAF6FF, true);
+                }
             }
         }
 
@@ -279,9 +314,10 @@ public final class YonkoCastBarOverlay {
         if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
             IPikaData pk = pikaOpt.get();
             if (pk.isChargingZ()) {
+                int st = PikaSkillManager.getLaserStageForTicks(pk.getZChargeTicks());
                 return new CastData(Math.min(PikaSkillManager.Z_MAX_CHARGE, pk.getZChargeTicks() + pt),
                         PikaSkillManager.Z_MAX_CHARGE, PikaSkillManager.Z_STAGE5_TICK / (float) PikaSkillManager.Z_MAX_CHARGE,
-                        0xFFFFC800, 0xFFFFFFCC);
+                        0xFFFFE033, 0xFFFFFFFF, st, 5);
             }
             if (pk.getSweepTicks() > 0) {
                 return new CastData(pk.getSweepTicks() + pt, PikaSkillManager.SWEEP_DURATION, 0.0F, 0xFFFF9800, 0xFFFFFFE0);
