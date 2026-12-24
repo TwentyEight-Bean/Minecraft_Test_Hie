@@ -13,7 +13,7 @@ public final class PikaClientVfxState {
     public static int solarSkyTicks = 0;
     public static int solarSkyMax = 1;
     public static final List<PikaBurst> ACTIVE_BURSTS = new ArrayList<>();
-    private static final int MAX_BURSTS = 190;
+    private static final int MAX_BURSTS = 220;
 
     private PikaClientVfxState() {}
 

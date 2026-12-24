@@ -219,14 +219,19 @@ public class SpatialFractureEntity extends Entity {
     }
 
     public void shatterPeacefully(ServerLevel sl) {
+        if (this.ownerUuid != null && sl.getServer() != null) {
+            ServerPlayer owner = sl.getServer().getPlayerList().getPlayer(this.ownerUuid);
+            if (owner != null) {
+                com.gurafruit.skill.RiftScarRegistry.recordScar(owner, sl, this.position(), this.getSize());
+            }
+        }
         MaguNetwork.sendNear(
                 new GuraEffectS2C(GuraEffectS2C.FX_VORONOI_SHATTER, getX(), getY(), getZ(), getSize() * 1.15F, 26),
                 sl, this.position(), 120.0
         );
-        // Am thanh vo vun 3 tang giau chieu sau (kinh vo + thach anh vo + vang tram)
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.85F, 0.62F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.75F, 0.85F);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.1F, 0.55F);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.55F, 0.55F);
         this.discard();
     }
 

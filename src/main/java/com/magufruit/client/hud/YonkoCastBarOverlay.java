@@ -241,9 +241,10 @@ public final class YonkoCastBarOverlay {
         if (guraOpt.isPresent() && guraOpt.get().hasFruit()) {
             IGuraData g = guraOpt.get();
             if (g.isChargingZ()) {
+                int st = GuraSkillManager.getKaishinStageForTicks(g.getZChargeTicks());
                 return new CastData(Math.min(GuraSkillManager.Z_MAX_CHARGE, g.getZChargeTicks() + pt),
-                        GuraSkillManager.Z_MAX_CHARGE, GuraSkillManager.Z_HOLD_THRESHOLD / (float) GuraSkillManager.Z_MAX_CHARGE,
-                        0xFF38B6FF, 0xFFE8FCFF);
+                        GuraSkillManager.Z_MAX_CHARGE, GuraSkillManager.Z_STAGE5_TICK / (float) GuraSkillManager.Z_MAX_CHARGE,
+                        0xFF38B6FF, 0xFFE8FCFF, st, 5);
             }
             if (g.getZCrackTicks() > 0) {
                 return new CastData(g.getZCrackTicks() + pt, Math.max(1, g.getZCrackMaxTicks()), 0.0F, 0xFF52D1FF, 0xFFFFFFFF);

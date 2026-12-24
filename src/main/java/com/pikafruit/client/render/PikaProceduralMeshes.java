@@ -372,7 +372,7 @@ public final class PikaProceduralMeshes {
                                             Vec3 groundCenter, double apexY, float lookYaw,
                                             int seed, int bTicks, float pt, float timeTicks) {
         float chargeP = Mth.clamp((bTicks + pt) / 100.0F, 0.0F, 1.0F);
-        float fadeOut = bTicks > 140 ? Mth.clamp(1.0F - (bTicks - 140 + pt) / 16.0F, 0.0F, 1.0F) : 1.0F;
+        float fadeOut = bTicks > PikaSkillManager.B_FINAL_TICK ? Mth.clamp(1.0F - (bTicks - PikaSkillManager.B_FINAL_TICK + pt) / 16.0F, 0.0F, 1.0F) : 1.0F;
         if (fadeOut <= 0.02F) return;
 
         VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);

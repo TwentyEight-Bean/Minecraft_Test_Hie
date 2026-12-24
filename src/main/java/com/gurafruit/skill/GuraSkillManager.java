@@ -65,8 +65,20 @@ public final class GuraSkillManager {
     public static final int CD_BISENTO = 200; // 10.0s hoi chieu Chuot Phai Murakumogiri!
 
     // [Z] Kaishin timings
-    public static final int Z_HOLD_THRESHOLD = 9;    // 0.45s
-    public static final int Z_MAX_CHARGE = 28;       // 1.40s
+    public static final int Z_STAGE2_TICK = 8;       // 0.40s -> LV 2
+    public static final int Z_STAGE3_TICK = 18;      // 0.90s -> LV 3
+    public static final int Z_STAGE4_TICK = 30;      // 1.50s -> LV 4
+    public static final int Z_STAGE5_TICK = 44;      // 2.20s -> MAX (LV 5)
+    public static final int Z_HOLD_THRESHOLD = Z_STAGE2_TICK;
+    public static final int Z_MAX_CHARGE = 60;       // 3.00s auto-release!
+
+    public static int getKaishinStageForTicks(int t) {
+        if (t >= Z_STAGE5_TICK) return 5;
+        if (t >= Z_STAGE4_TICK) return 4;
+        if (t >= Z_STAGE3_TICK) return 3;
+        if (t >= Z_STAGE2_TICK) return 2;
+        return 1;
+    }
     public static final int Z_CRACK_TAP_TICKS = 28;  // 1.40s kinh lan rong roi vo -> song canh quat
     public static final int Z_CRACK_HOLD_TICKS = 34; // 1.70s kinh lan rong roi vo -> dai song canh quat
 
@@ -522,10 +534,11 @@ public final class GuraSkillManager {
     private static void releaseChargeZ(ServerPlayer player, IGuraData data) {
         if (!data.isChargingZ()) return;
         int held = data.getZChargeTicks();
+        int stage = getKaishinStageForTicks(held);
         data.setChargingZ(false);
         data.setZChargeTicks(0);
-        data.setCdZ(scaledCooldown(CD_Z));
-        data.setKaishinTicks(held >= Z_HOLD_THRESHOLD ? 100 + Math.min(28, held) : 1);
+        data.setCdZ(scaledCooldown(CD_Z + (stage - 1) * 14));
+        data.setKaishinTicks(stage >= 2 ? (100 + stage) : 1);
     }
 
     private static void tickKaishin(ServerPlayer player, IGuraData data) {
@@ -542,10 +555,26 @@ public final class GuraSkillManager {
             Vec3 hand = player.getEyePosition().add(right.scale(0.45)).add(0, -0.25, 0);
             sl.sendParticles(ParticleTypes.CLOUD, hand.x, hand.y, hand.z, 2, 0.25, 0.25, 0.25, 0.01);
             sl.sendParticles(ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 1, 0.20, 0.20, 0.20, 0.01);
-            if (ct == Z_HOLD_THRESHOLD) {
-                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.2F, 1.15F);
+            if (ct == Z_STAGE2_TICK || ct == Z_STAGE3_TICK || ct == Z_STAGE4_TICK || ct == Z_STAGE5_TICK) {
+                int st = getKaishinStageForTicks(ct);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 1.2F + st * 0.2F, 0.72F + st * 0.16F);
+                if (st >= 3) {
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING,
+                            player.getX(), player.getY() + 0.15, player.getZ(), 2.8F + st * 0.9F, 10), sl, player.position(), 72.0);
+                }
+                if (st >= 4) {
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE,
+                            player.getX(), player.getY(), player.getZ(), st == 5 ? 0.95F : 0.48F, 8), sl, player.position(), 40.0);
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.55F + (st - 4) * 0.25F);
+                }
             }
-            if (ct >= Z_MAX_CHARGE + 4) {
+            if (ct >= Z_STAGE5_TICK && ct % 5 == 0) {
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5F, 1.15F);
+            }
+            if (ct >= Z_MAX_CHARGE) {
                 releaseChargeZ(player, data);
             }
             return;
@@ -555,15 +584,15 @@ public final class GuraSkillManager {
         int kt = data.getKaishinTicks();
         if (kt > 0) {
             boolean over = kt >= 100;
-            int rawHeld = over ? (kt - 100) : 0;
+            int stage = over ? Math.max(2, Math.min(5, kt - 100)) : 1;
             int step = over ? 4 : kt;
 
             if (step == 4) {
                 Vec3 look = player.getLookAngle().normalize();
                 Vec3 punchPos = player.getEyePosition().add(look.scale(2.5));
-                float ratio = over ? Math.min(1.0F, (rawHeld - Z_HOLD_THRESHOLD) / (float) (Z_MAX_CHARGE - Z_HOLD_THRESHOLD)) : 0.0F;
+                float ratio = (stage - 1) / 4.0F; // 0.00, 0.25, 0.50, 0.75, 1.00
                 int crackDuration = over ? Z_CRACK_HOLD_TICKS : Z_CRACK_TAP_TICKS;
-                float startSz = over ? (8.5F + ratio * 1.5F) : 7.0F;
+                float startSz = 6.2F + (stage - 1) * 1.55F; // 6.2 -> 12.4
                 float endSz = startSz * 1.48F;
 
                 // XUNG KICH LAN 1 NGAY KHI DAM VAO KHONG GIAN!
@@ -600,13 +629,20 @@ public final class GuraSkillManager {
                 boolean over = data.isZCrackOvercharged();
                 float ratio = data.getZCrackRatio();
 
-                float startW = over ? 3.2F : 2.6F;
-                float endW = over ? (20.0F + ratio * 5.0F) : 18.5F;
-                float dmg = over ? (21.0F + ratio * 9.0F) : 17.0F;
-                int life = over ? 15 : 12;
+                int stage = 1 + Math.round(ratio * 4.0F);
+                double[] speeds = {1.75, 1.90, 2.05, 2.20, 2.35};
+                int[] lifes     = {10,   13,   17,   21,   26};   // Range: ~17.5b -> ~25b -> ~35b -> ~46b -> ~61b!
+                float[] startWs = {2.4F, 2.8F, 3.4F, 4.0F, 4.8F};
+                float[] endWs   = {14.0F, 18.0F, 22.0F, 26.5F, 32.0F};
+                float[] dmgs    = {14.5F, 18.5F, 23.0F, 28.0F, 34.0F};
+                int idx = Math.max(0, Math.min(4, stage - 1));
 
                 GuraShockwaveEntity.launchFan(sl, player, GuraShockwaveEntity.MODE_KAISHIN_FAN,
-                        pos, dir, over ? 1.95 : 1.85, startW, endW, dmg, life);
+                        pos, dir, speeds[idx], startWs[idx], endWs[idx], dmgs[idx], lifes[idx]);
+                if (stage >= 5) {
+                    MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_QUAKE_RING, pos.x, pos.y - 0.2, pos.z, 12.0F, 20), sl, pos, 128.0);
+                    sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.4F, 0.65F);
+                }
                 MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, pos.x, pos.y, pos.z, over ? 2.2F : 1.7F, 14), sl, pos, 88.0);
                 sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.8F, 0.52F);
                 sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.48F);
@@ -674,6 +710,11 @@ public final class GuraSkillManager {
             sl.playSound(null, foot.x, foot.y, foot.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.6F, 0.56F);
 
             // Bonus Synergy: Tu dong kich no day chuyen moi Vet Nut Khong Gian (SpatialFractureEntity) trong 36 block!
+            int scarCount = RiftScarRegistry.detonateScarsNear(sl, player, foot, 36.0, 12.5F, true);
+            if (scarCount > 0) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "[Resonance Rupture] No & phuc hoi " + scarCount + " Vet Seo Khong Gian!").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+            }
             List<SpatialFractureEntity> anchors = getActiveAnchors(sl, player, 36.0);
             if (!anchors.isEmpty()) {
                 Vec3 prevNode = player.getEyePosition().add(0, -0.1, 0);
@@ -1123,7 +1164,18 @@ public final class GuraSkillManager {
     // 7. [R] SHIMA YURASHI — SLOW HEAVY ULTIMATE -> 360° DEEP METEOR CRATER (R=22, D=13)
     // =========================================================================
     private static void startShimaYurashi(ServerPlayer player, IGuraData data) {
-        if (data.getCdR() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (data.getCdR() > 0) return;
+        ServerLevel slCheck = player.serverLevel();
+        int nearbyScars = RiftScarRegistry.countScarsNear(slCheck, player.getUUID(), player.position(), 48.0);
+        int activeAnchors = getActiveAnchors(slCheck, player, 48.0).size();
+        if (nearbyScars + activeAnchors < RiftScarRegistry.ULTIMATE_REQUIRED_SCARS) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    String.format("[Shima Yurashi] Can tich >= %d Vet Seo / Neo Khong Gian trong 48b! (Hien co: %d seo + %d neo)",
+                            RiftScarRegistry.ULTIMATE_REQUIRED_SCARS, nearbyScars, activeAnchors))
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            return;
+        }
+        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
 
         ServerLevel sl = player.serverLevel();
         BlockPos g = MaguSkillManager.findGround(sl, player.blockPosition());
@@ -1142,6 +1194,11 @@ public final class GuraSkillManager {
         if (player.getAbilities().flying) {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
+        }
+        int consumedScars = RiftScarRegistry.detonateScarsNear(sl, player, center, 48.0, 16.0F, true);
+        if (consumedScars > 0) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Shima Yurashi] Kich no cong huong " + consumedScars + " Vet Seo Khong Gian!").withStyle(net.minecraft.ChatFormatting.GOLD), true);
         }
         sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.6F, 0.45F);
         MaguNetwork.sendNear(new GuraEffectS2C(GuraEffectS2C.FX_CAMERA_SHAKE, center.x, center.y, center.z, 1.0F, 12), sl, center, 80.0);

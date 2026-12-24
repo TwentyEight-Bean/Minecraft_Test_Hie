@@ -98,9 +98,9 @@ public final class PikaSkillManager {
     // [B] TENRAI Exact 5.0-Second Charge + Chaotic Sky Star-Flash Meteor Laser Rain!
     public static final int B_CHARGE_TICKS = 100;  // 5.00s
     public static final int B_RAIN_START   = 101;
-    public static final int B_RAIN_END     = 136;  // 18 bursts x 2 chaotic lasers = 36 sky laser strikes!
-    public static final int B_FINAL_TICK   = 142;
-    public static final int B_END_TICK     = 156;
+    public static final int B_RAIN_END     = 180;  // 4.00s: 40 bursts x 2 chaotic lasers = 80 sky laser strikes!
+    public static final int B_FINAL_TICK   = 188;
+    public static final int B_END_TICK     = 204;
 
     private static final double GOLDEN_ANGLE = 2.399963229728653;
 
@@ -855,9 +855,9 @@ public final class PikaSkillManager {
             plan.mirrors[i] = mp;
             plan.grounds[i] = gp;
 
-            // Mirror ton tai 64 ticks (lau hon moi tia laser -> khong bao gio tat truoc tia!)
+            // Moi guong ton tai dung den luc no dot 2 (52 + i*3 ticks -> loe '+' xong bung cau vang roi bien mat!)
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_OCT_MIRROR, mp.x, mp.y, mp.z,
-                    mp.x, mp.y, mp.z, 4.2F + (i == 0 ? 0.8F : 0.0F), 64, player.getYRot() + (i % 2 == 0 ? 30F : -30F), i), sl, mp, 192.0);
+                    mp.x, mp.y, mp.z, 4.2F + (i == 0 ? 0.8F : 0.0F), 52 + i * 3, player.getYRot() + (i % 2 == 0 ? 30F : -30F), i), sl, mp, 192.0);
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_DASHED_GUIDE, prevPt.x, prevPt.y, prevPt.z,
                     mp.x, mp.y, mp.z, 0.14F, 14 + i * 5, 0, 0), sl, prevPt, 192.0);
             MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_DASHED_GUIDE, mp.x, mp.y, mp.z,
@@ -921,6 +921,12 @@ public final class PikaSkillManager {
 
             if (t == 38) {
                 addSolarRadiance(player, 20.0F);
+                // DOT NO LAN 2 TAI 5 GUONG PHAN CHIEU TREN KHONG (loe sao '+' -> no cau vang -> loe '+' lan luot giong F+Z!)
+                for (int i = 0; i < 5; i++) {
+                    Vec3 mPos = plan.mirrors[i];
+                    float mDomeR = (i == 4) ? 7.2F : 5.4F;
+                    queueSequentialDetonation(player, mPos, mDomeR, 12.0F, 0.0, 0.0, 0, true, false, 5 + i * 3);
+                }
                 if (!isStandingOnSolidGround(sl, player)) {
                     Vec3 back = player.getLookAngle().scale(-0.55).add(0, 0.36, 0);
                     player.setDeltaMovement(back);
@@ -1430,7 +1436,7 @@ public final class PikaSkillManager {
         data.setBSeed(sl.random.nextInt(1000000));
         data.setBLookYaw(player.getYRot());
         data.setBOrigin(groundCenter.x, groundCenter.y, groundCenter.z, aerial.y);
-        data.setFallImmuneTicks(280);
+        data.setFallImmuneTicks(340);
 
         Vec3 orig = player.position();
         // PERMANENT FIX: groundCenter (NOT tgtCenter!)
@@ -1517,7 +1523,7 @@ public final class PikaSkillManager {
                 Vec3 pierceEnd = imp.add(imp.subtract(skyOrigin).normalize().scale(22.0));
 
                 hitBeamEntitiesCapped(sl, player, skyOrigin, pierceEnd, 2.0F, 15.0F, 0.72, true, burstCap, 2);
-                if (k == 0 && MaguConfig.isMapDestructionEnabled()) {
+                if (k == 0 && burstIdx % 2 == 0 && MaguConfig.isMapDestructionEnabled()) {
                     VolcanicTerrainDestroyer.carveVolcanicCrater(sl, imp, 4.4, 2.2, 0.0F, 0.0F);
                     MaguSkillManager.launchFlyingTerrainBlocks(sl, imp, 3.8, 3, 0.75, 1.55);
                 }

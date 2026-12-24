@@ -100,6 +100,7 @@ public final class GuraClientVfxState {
         worldTiltMaxDeg = 0.0F;
         worldTiltTicks = 0;
         ACTIVE_BURSTS.clear();
+        ACTIVE_RIFT_SCARS.clear();
     }
 
     public static void tick() {

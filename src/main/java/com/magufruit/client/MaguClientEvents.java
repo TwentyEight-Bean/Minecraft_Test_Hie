@@ -631,6 +631,17 @@ public final class MaguClientEvents {
             }
         }
 
+        // 3a. GURA PERSISTENT BLACK RIFT SCARS (45s spatial fracture scars)
+        for (com.gurafruit.client.GuraClientVfxState.RiftScarVisual rs : com.gurafruit.client.GuraClientVfxState.ACTIVE_RIFT_SCARS) {
+            float prog = net.minecraft.util.Mth.clamp(rs.age / (float) rs.maxAge, 0.0F, 1.0F);
+            float fade = prog > 0.88F ? (1.0F - prog) / 0.12F : 1.0F;
+            com.mojang.blaze3d.vertex.VertexConsumer scarVc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(com.gurafruit.client.render.GuraProceduralMeshes.TEX_QUAKE_CRACK));
+            ps.pushPose();
+            ps.translate(rs.pos.x, rs.pos.y, rs.pos.z);
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rs.id * 37.0F + time * 0.4F));
+            com.magufruit.client.render.MaguProceduralMeshes.renderSphere(ps, scarVc, rs.size * 0.55F, 8, 10, 0.04F, 0.03F, 0.07F, 0.88F * fade, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
         // 3. GURA WORLD BURSTS
         float curTilt = GuraClientVfxState.getCurrentWorldTiltDeg();
         for (GuraClientVfxState.GuraBurst b : GuraClientVfxState.ACTIVE_BURSTS) {
