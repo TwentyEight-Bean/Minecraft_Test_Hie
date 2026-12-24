@@ -639,7 +639,7 @@ public final class MaguClientEvents {
             com.mojang.blaze3d.vertex.VertexConsumer scarVc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(com.gurafruit.client.render.GuraProceduralMeshes.TEX_QUAKE_CRACK));
             ps.pushPose();
             ps.translate(rs.pos.x, rs.pos.y, rs.pos.z);
-            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rs.id * 37.0F + time * 0.4F));
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rs.id * 37.0F + (rs.age + pt) * 0.4F));
             com.magufruit.client.render.MaguProceduralMeshes.renderSphere(ps, scarVc, rs.size * 0.55F, 8, 10, 0.04F, 0.03F, 0.07F, 0.88F * fade, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
             ps.popPose();
         }
