@@ -1185,7 +1185,7 @@ public final class PikaSkillManager {
         data.setFallImmuneTicks(260);
 
         Vec3 orig = player.position();
-        teleportFacing(sl, player, aerial, tgtCenter);
+        teleportFacing(sl, player, aerial, groundCenter);
         MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, orig.x, orig.y + 0.5, orig.z,
                 aerial.x, aerial.y + 0.5, aerial.z, 0.85F, 24, 0, 2), sl, aerial, 176.0);
         MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, aerial.x, aerial.y - 0.1, aerial.z, 9.5F, 24), sl, aerial, 176.0);
