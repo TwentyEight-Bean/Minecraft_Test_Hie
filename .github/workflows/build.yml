@@ -1,4 +1,4 @@
-name: Build Yonko Devil Fruits v7.0 FINAL (Magu + Gura + Hie + Pika) JAR
+name: Build Yonko Devil Fruits v7.2 FINAL (Magu + Gura + Hie + Pika Solar) JAR
 
 on:
   push:
@@ -36,5 +36,5 @@ jobs:
       - name: Upload Compiled Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: yonko-fruits-v7.0 FINAL-1.20.1-jar
+          name: yonko-fruits-v7.2 FINAL-1.20.1-jar
           path: build/libs/yonko-fruits-final-mod-*.jar

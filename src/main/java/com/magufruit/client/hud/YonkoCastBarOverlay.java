@@ -11,7 +11,6 @@ import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.skill.MaguSkillManager;
 import com.pikafruit.capability.IPikaData;
 import com.pikafruit.capability.PikaDataProvider;
-import com.pikafruit.config.PikaConfig;
 import com.pikafruit.skill.PikaSkillManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -279,16 +278,22 @@ public final class YonkoCastBarOverlay {
         var pikaOpt = mc.player.getCapability(PikaDataProvider.PIKA_DATA).resolve();
         if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
             IPikaData pk = pikaOpt.get();
-            if (pk.getZState() == IPikaData.Z_CHARGING) {
+            if (pk.isChargingZ()) {
                 return new CastData(Math.min(PikaSkillManager.Z_MAX_CHARGE, pk.getZChargeTicks() + pt),
                         PikaSkillManager.Z_MAX_CHARGE, PikaSkillManager.Z_STAGE5_TICK / (float) PikaSkillManager.Z_MAX_CHARGE,
-                        0xFFFFB703, 0xFFFFF8DB);
+                        0xFFFFC800, 0xFFFFFFCC);
+            }
+            if (pk.getSweepTicks() > 0) {
+                return new CastData(pk.getSweepTicks() + pt, PikaSkillManager.SWEEP_DURATION, 0.0F, 0xFFFF9800, 0xFFFFFFE0);
             }
             if (pk.getXPhase() == 1) {
-                return new CastData(pk.getXTicks() + pt, PikaSkillManager.X_WINDUP_TICKS, 0.0F, 0xFFFFB703, 0xFFFFE45E);
+                return new CastData(pk.getXTicks() + pt, PikaSkillManager.X_WINDUP_TICKS, 0.0F, 0xFFFFD000, 0xFFFFFFD6);
+            }
+            if (pk.getGPhase() == 1) {
+                return new CastData(pk.getGTicks() + pt, PikaSkillManager.G_WINDUP_TICKS, 0.0F, 0xFFFFB800, 0xFFFFFFCC);
             }
             if (pk.getBPhase() == 1 && pk.getBTicks() <= PikaSkillManager.B_CHARGE_TICKS) {
-                return new CastData(pk.getBTicks() + pt, PikaSkillManager.B_CHARGE_TICKS, 0.80F, 0xFFE6A817, 0xFFFFF8DB);
+                return new CastData(pk.getBTicks() + pt, PikaSkillManager.B_CHARGE_TICKS, 0.80F, 0xFFFFAA00, 0xFFFFFFFF);
             }
         }
         return null;
@@ -344,15 +349,14 @@ public final class YonkoCastBarOverlay {
             IPikaData pk = pikaOpt.get();
             if (pk.getRTicks() > 0 && pk.getRRecastTicks() == 0) {
                 return new DurationData(PikaSkillManager.R_DURATION_TICKS - (pk.getRTicks() + pt),
-                        PikaSkillManager.R_DURATION_TICKS, 0xFFFFD60A);
+                        PikaSkillManager.R_DURATION_TICKS, 0xFFFFE033);
             }
-            if (pk.isGlideActive()) {
-                int maxG = PikaConfig.GLIDE_MAX_DURATION_TICKS.get();
-                return new DurationData(maxG - (pk.getGlideTicks() + pt), maxG, 0xFFFFB703);
+            if (pk.getFAirHoverTicks() > 0) {
+                return new DurationData(pk.getFAirHoverTicks() - pt, PikaSkillManager.F_AIR_HOVER_DURATION, 0xFFFFD000);
             }
             if (pk.getVTicks() > 0) {
                 return new DurationData(PikaSkillManager.V_END_TICKS - (pk.getVTicks() + pt),
-                        PikaSkillManager.V_END_TICKS, 0xFFFFE45E);
+                        PikaSkillManager.V_END_TICKS, 0xFFFFEC66);
             }
         }
         return null;

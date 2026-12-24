@@ -8,21 +8,19 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/**
- * Goi tin VFX Pika gon nhe & xac dinh (Deterministic seed + compact endpoints -> 0 spam tung hat!).
- */
 public class PikaEffectS2C {
-    public static final int FX_BEAM = 0;            // Tia laser 4 lop tu (x,y,z) -> (tx,ty,tz), scale=width, extra=stage
-    public static final int FX_MIRROR_PORTAL = 1;   // Guong luc giac Yata no Kagami
-    public static final int FX_AFTERIMAGE = 2;      // Bong anh sang vang tai (x,y,z), yaw=playerYaw
-    public static final int FX_SHOCKWAVE = 3;       // Vong xung kich vang tai (x,y,z), scale=radius
-    public static final int FX_SOLAR_FLASH = 4;     // [G] Solar Flash quanh (x,y,z)
-    public static final int FX_YASAKANI_STREAK = 5; // Tia mua anh sang tu (x,y,z) -> (tx,ty,tz)
-    public static final int FX_TENRAI_WAVE = 6;     // Dot 10 tia Tenrai (deterministic seed = extra, scale = radius)
-    public static final int FX_TENRAI_FINAL = 7;    // Cu no trung tam ket lieu Tenrai + optional amber Sakuga
-    public static final int FX_PLAYER_VELOCITY = 8; // Dong bo van toc cho client
-    public static final int FX_CAMERA_SHAKE = 9;    // Rung camera cuc bo
-    public static final int FX_SWORD_ARC = 10;      // Vet chem kiem Ama no Murakumo
+    public static final int FX_VOLUMETRIC_LASER = 0;   // Tia Laser 3D da vo + dai xoan + sao lap lanh
+    public static final int FX_STAR_DOME_BLAST  = 1;   // CHUAN ANH MAU: Chop '+' truoc -> Cau Vang -> Vo Pixel -> Dau '+' Khong Lo!
+    public static final int FX_OCT_MIRROR       = 2;   // Guong 8 canh Yata no Kagami / Cong Gilgamesh
+    public static final int FX_AFTERIMAGE       = 3;   // Bong hu anh vang + chop sao khi dich chuyen
+    public static final int FX_SHOCKWAVE_RING   = 4;   // Vong xung kich vang choi
+    public static final int FX_SWORD_ARC        = 5;   // Vet chem anh sang Ama no Murakumo
+    public static final int FX_TENRAI_WAVE      = 6;   // 10 Tia mua Tenrai (seed = extra, wave = yaw)
+    public static final int FX_TENRAI_FINAL     = 7;   // Sieu Cot Thien Quang Trung Tam + 0.5s Sakuga + Dau '+' Khong Lo!
+    public static final int FX_PLAYER_VELOCITY  = 8;   // Dong bo van toc cho Client
+    public static final int FX_CAMERA_SHAKE     = 9;   // Rung camera cuc bo
+    public static final int FX_SOLAR_SKY        = 10;  // Anh vang ruc ro cua Tenrai / Solar Flash
+    public static final int FX_SAKUGA_SHORT     = 11;  // Chop Sakuga ngan (350ms) cho Stage 5 Laser / Continental Sweep!
 
     public final int effectType;
     public final double x, y, z;

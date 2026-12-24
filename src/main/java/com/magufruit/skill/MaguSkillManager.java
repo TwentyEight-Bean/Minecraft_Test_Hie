@@ -59,7 +59,7 @@ public final class MaguSkillManager {
     public static final int C_MAX_CHARGE = 18;        // 0.9s auto-release
     public static final int MEIGO_WINDUP_TICKS = 7;   // 0.35s
     public static final int SURGE_MAX_TICKS = 360; // 18.0s
-    public static final int DOMAIN_CAST_DURATION = 36; // 1.8s bay cao +8.5b -> dung dinh -> lao dam xuong!
+    public static final int DOMAIN_CAST_DURATION = 36; // 1.8s bay cao +13.5b -> dung dinh -> lao dam xuong!
     public static final int DOMAIN_PULL_DURATION = 28; // 1.4s hut toan bo ke dich vao tam truoc khi no xoay lua
     public static final int DOMAIN_DURATION = 240; // 12.0s
 
@@ -381,7 +381,7 @@ public final class MaguSkillManager {
                 e.invulnerableTime = 0;
                 YonkoCombatCore.dealSkillPlayerDamage(sl, player, e, applyThermalIgnitionBonus(sl, e, dmg));
                 e.setSecondsOnFire(5);
-                e.setDeltaMovement(e.getDeltaMovement().x * 0.3, 1.15, e.getDeltaMovement().z * 0.3);
+                e.setDeltaMovement(e.getDeltaMovement().x * 0.3, 1.48, e.getDeltaMovement().z * 0.3);
                 e.hurtMarked = true;
                 addCoreHeat(player, 5.5F);
             }
@@ -559,7 +559,7 @@ public final class MaguSkillManager {
                     Vec3 out = e.position().subtract(blastPos);
                     if (out.lengthSqr() < 0.05) out = horiz;
                     // Hat tung cuc cao len khong trung giua cot phun trao dung nham!
-                    e.setDeltaMovement(out.normalize().scale(1.95).add(0, 1.48, 0));
+                    e.setDeltaMovement(out.normalize().scale(1.95).add(0, 1.72, 0));
                     e.hurtMarked = true;
                     addCoreHeat(player, 6.0F);
                 }
@@ -850,9 +850,9 @@ public final class MaguSkillManager {
         player.fallDistance = 0;
 
         if (ct <= 20) {
-            // Bay vut len cao +8.5 block (oai hung nhu Do Doc Akainu tren dinh nui lua!)
+            // Bay vut len cao +13.5 block (oai hung nhu Do Doc Akainu tren dinh nui lua!)
             double p = ct / 20.0;
-            double lift = Math.sin(p * (Math.PI * 0.5)) * 8.5;
+            double lift = Math.sin(p * (Math.PI * 0.5)) * 13.5;
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, center.y + lift, center.z);
 
@@ -873,14 +873,14 @@ public final class MaguSkillManager {
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.4F, 0.72F);
             }
         } else if (ct <= 26) {
-            // Ticks 21..26: Lo lung uy nghiem tai dinh +8.5b tu luc dung nham cuc dai!
+            // Ticks 21..26: Lo lung uy nghiem tai dinh +13.5b tu luc dung nham cuc dai!
             player.setDeltaMovement(Vec3.ZERO);
-            player.teleportTo(center.x, center.y + 8.5, center.z);
-            sl.sendParticles(ParticleTypes.LAVA, center.x, center.y + 9.0, center.z, 10, 1.4, 0.8, 1.4, 0.12);
+            player.teleportTo(center.x, center.y + 13.5, center.z);
+            sl.sendParticles(ParticleTypes.LAVA, center.x, center.y + 14.0, center.z, 10, 1.4, 0.8, 1.4, 0.12);
         } else if (ct < DOMAIN_CAST_DURATION) {
-            // Ticks 27..35: Lao sao bang thang dung tu +8.5b dam 2 tay dung nham xuong mat dat!
+            // Ticks 27..35: Lao sao bang thang dung tu +13.5b dam 2 tay dung nham xuong mat dat!
             double dropProg = (ct - 26) / (double) (DOMAIN_CAST_DURATION - 26);
-            double lift = Math.max(0.0, (1.0 - dropProg * dropProg * dropProg) * 8.5);
+            double lift = Math.max(0.0, (1.0 - dropProg * dropProg * dropProg) * 13.5);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, center.y + lift, center.z);
             sl.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.5, center.z, 12, 0.9, 0.4, 0.9, 0.15);
@@ -1122,7 +1122,7 @@ public final class MaguSkillManager {
             e.setSecondsOnFire(8);
             Vec3 out = e.position().subtract(center);
             if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-            e.setDeltaMovement(out.normalize().scale(2.2).add(0, 1.35, 0));
+            e.setDeltaMovement(out.normalize().scale(2.2).add(0, 1.78, 0));
             e.hurtMarked = true;
         }
 

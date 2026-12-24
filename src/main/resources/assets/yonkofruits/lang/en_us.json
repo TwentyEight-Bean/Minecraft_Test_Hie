@@ -21,9 +21,8 @@
   "entity.yonkofruits.hie_prison": "Glacial Monolith Tomb",
   "entity.yonkofruits.hie_spire": "Arctic Prism Spire",
   "entity.yonkofruits.hie_debris": "Flying Ice & Terrain Block",
-  "item.yonkofruits.pika_pika_no_mi": "Pika Pika no Mi (Admiral Kizaru)",
-  "item.yonkofruits.ama_no_murakumo": "Ama no Murakumo (Golden Light Sword)",
-  "key.yonkofruits.pika_tenrai": "[B] Pika Ultimate B: Tenrai (Thousand Light Spears)",
-  "key.yonkofruits.target_lock": "[Mouse 4] Pika Manual Target Lock (Light Mark)",
-  "entity.yonkofruits.pika_projectile": "Golden Light Spear"
+  "item.yonkofruits.pika_pika_no_mi": "Pika Pika no Mi (Radiant Solar Edition)",
+  "item.yonkofruits.ama_no_murakumo": "Ama no Murakumo (Golden Light Blade)",
+  "key.yonkofruits.pika_tenrai": "[B] Pika Ultimate: TENRAI (Thousand Light Spears)",
+  "key.yonkofruits.target_lock": "[Mouse 4] Pika Mark Target (1-3)"
 }

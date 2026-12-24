@@ -16,7 +16,7 @@ public class PikaInputC2S {
     public static final int ACTION_G_PRESS = 5;
     public static final int ACTION_V_PRESS = 6;
     public static final int ACTION_R_PRESS = 7;
-    public static final int ACTION_F_TOGGLE = 8;
+    public static final int ACTION_F_PRESS = 8;
     public static final int ACTION_B_PRESS = 9;
     public static final int ACTION_SUMMON_SWORD = 10;
     public static final int ACTION_MANUAL_LOCK = 11;

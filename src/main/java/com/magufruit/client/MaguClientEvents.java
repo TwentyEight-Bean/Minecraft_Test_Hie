@@ -34,6 +34,7 @@ import com.pikafruit.client.render.PikaProceduralMeshes;
 import com.pikafruit.network.PikaEffectS2C;
 import com.pikafruit.network.PikaInputC2S;
 import com.pikafruit.registry.PikaItems;
+import com.pikafruit.skill.PikaSkillManager;
 import com.yonkofruits.client.compat.EpicFightCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -86,17 +87,7 @@ public final class MaguClientEvents {
     @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        if (mc.screen != null) {
-            // Neu nguoi choi mo tui do / chat luc dang giu phim [R] -> nha gon charge ngay, tuyet doi khong ket phim!
-            if (heldSlotOnPress >= 0) {
-                dispatchSlotRelease(heldFruitOnPress, heldSlotOnPress);
-                heldSlotOnPress = -1;
-                heldFruitOnPress = 0;
-            }
-            prevCastR = false;
-            return;
-        }
+        if (mc.player == null || mc.screen != null) return;
         if (!MaguClientVfxState.combatMode || getOwnedFruit(mc.player) == 0) return;
 
         double delta = event.getScrollDelta();
@@ -123,7 +114,17 @@ public final class MaguClientEvents {
                 EpicFightCompat.tickPlayerBattleAnimations(p);
             }
         }
-        if (mc.player == null || mc.screen != null) return;
+        if (mc.player == null) return;
+        if (mc.screen != null) {
+            // Neu mo tui do / chat luc dang giu phim [R] -> nha gon charge ngay, khong bao gio ket phim!
+            if (heldSlotOnPress >= 0) {
+                dispatchSlotRelease(heldFruitOnPress, heldSlotOnPress);
+                heldSlotOnPress = -1;
+                heldFruitOnPress = 0;
+            }
+            prevCastR = false;
+            return;
+        }
 
         while (MaguClientRegistry.KEY_CONFIG.consumeClick()) {
             MaguNetwork.sendToServer(new RequestOpenConfigC2S());
@@ -153,7 +154,7 @@ public final class MaguClientEvents {
             else if (fruitId == 4) MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_SUMMON_SWORD));
         }
 
-        // [B] Direct Pika Tenrai quick-cast & [Mouse 4] Manual Target Lock (works anytime!)
+        // [B] Direct TENRAI & [Mouse 4] Manual Target Lock (Pika!)
         if (fruitId == 4) {
             while (MaguClientRegistry.KEY_TENRAI.consumeClick()) {
                 MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_B_PRESS));
@@ -247,7 +248,7 @@ public final class MaguClientEvents {
                 case 3 -> PikaInputC2S.ACTION_G_PRESS;
                 case 4 -> PikaInputC2S.ACTION_V_PRESS;
                 case 5 -> PikaInputC2S.ACTION_R_PRESS;
-                case 6 -> PikaInputC2S.ACTION_F_TOGGLE;
+                case 6 -> PikaInputC2S.ACTION_F_PRESS;
                 default -> PikaInputC2S.ACTION_B_PRESS;
             };
             MaguNetwork.sendToServer(new PikaInputC2S(act));
@@ -338,7 +339,7 @@ public final class MaguClientEvents {
         boolean lockHie = p.getCapability(HieDataProvider.HIE_DATA)
                 .map(d -> d.hasFruit() && d.getIceAgeCastTicks() > 0).orElse(false);
         boolean lockPika = p.getCapability(PikaDataProvider.PIKA_DATA)
-                .map(d -> d.hasFruit() && (d.getBPhase() > 0 || d.getCPhase() > 0)).orElse(false);
+                .map(d -> d.hasFruit() && (d.getBPhase() > 0 || d.getCPhase() > 0 || d.getSweepTicks() > 0)).orElse(false);
         if (lockMagu || lockGura || lockHie || lockPika) {
             event.getInput().forwardImpulse = 0; event.getInput().leftImpulse = 0;
             event.getInput().jumping = false; event.getInput().shiftKeyDown = false;
@@ -391,8 +392,9 @@ public final class MaguClientEvents {
         });
         mc.player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(pk -> {
             if (!pk.hasFruit()) return;
-            if (pk.isGlideActive() || pk.getXPhase() == 2 || pk.getCPhase() > 0) event.setFOV(event.getFOV() + 14.0);
-            else if (pk.getZState() == IPikaData.Z_CHARGING && pk.getZChargeTicks() >= 26) event.setFOV(event.getFOV() - 6.0);
+            if (pk.getXPhase() == 2 || pk.getCPhase() > 0) event.setFOV(event.getFOV() + 15.0);
+            else if (pk.getBPhase() > 0) event.setFOV(event.getFOV() - 8.0);
+            else if (pk.isChargingZ() && pk.getZChargeTicks() >= PikaSkillManager.Z_STAGE4_TICK) event.setFOV(event.getFOV() - 7.0);
         });
     }
 
@@ -565,12 +567,21 @@ public final class MaguClientEvents {
                 }
             });
 
-            // --- PIKA PIKA NO MI ---
+            // --- PIKA PIKA NO MI (RADIANT SOLAR v7.2 VFX) ---
             p.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(pk -> {
                 if (!pk.hasFruit()) return;
-                if (pk.getZState() == IPikaData.Z_CHARGING) {
+                if (pk.isChargingZ()) {
                     Vec3 fingerPos = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.92);
-                    PikaProceduralMeshes.renderLaserFingerCharge(ps, buffers, fingerPos, pk.getZChargeTicks(), time);
+                    PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, fingerPos, pk.getZChargeTicks(), time);
+                }
+                if (pk.getXPhase() == 1) {
+                    PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, pPos.add(0, 0.35, 0), PikaSkillManager.Z_STAGE3_TICK, time * 1.4F);
+                }
+                if (pk.getGPhase() == 1) {
+                    PikaProceduralMeshes.renderFingerStageCharge(ps, buffers, pPos.add(0, 1.35, 0), PikaSkillManager.Z_STAGE4_TICK, time * 1.5F);
+                }
+                if (pk.getVTicks() > 0) {
+                    PikaProceduralMeshes.renderYasakaniHalo(ps, buffers, pPos, time);
                 }
                 if (pk.getRTicks() > 0 || pk.getRRecastTicks() > 0) {
                     Vec3 rc = new Vec3(pk.getRCenterX(), pk.getRCenterY(), pk.getRCenterZ());
@@ -578,8 +589,7 @@ public final class MaguClientEvents {
                 }
                 if (pk.getBPhase() > 0) {
                     Vec3 bc = new Vec3(pk.getBCenterX(), pk.getBCenterY(), pk.getBCenterZ());
-                    PikaProceduralMeshes.renderTenraiArsenal(ps, buffers, bc, pk.getBApexY(), pk.getBGateCount(),
-                            pk.getBSeed(), pk.getBTicks(), pt, time, cam.distanceTo(bc));
+                    PikaProceduralMeshes.renderTenraiGilgameshArsenal(ps, buffers, bc, pk.getBApexY(), pk.getBLookYaw(), pk.getBTicks(), pt, time);
                 }
                 if (p == mc.player && pk.getMarkCount() > 0) {
                     int[] mids = {pk.getMarkEntityId0(), pk.getMarkEntityId1(), pk.getMarkEntityId2()};
@@ -587,8 +597,7 @@ public final class MaguClientEvents {
                         if (mid < 0) continue;
                         net.minecraft.world.entity.Entity target = mc.level.getEntity(mid);
                         if (target != null && target.isAlive()) {
-                            Vec3 top = target.getPosition(pt).add(0, target.getBbHeight(), 0);
-                            PikaProceduralMeshes.renderLightMarkReticle(ps, buffers, top, time);
+                            PikaProceduralMeshes.renderLightMarkReticle(ps, buffers, target.getPosition(pt).add(0, target.getBbHeight(), 0), time);
                         }
                     }
                 }
@@ -666,29 +675,26 @@ public final class MaguClientEvents {
             }
         }
 
-        // 5. PIKA WORLD BURSTS (4-Layer Amber Beams, Hex Portals, Afterimages, Shockwaves, Tenrai Waves!)
+        // 5. PIKA RADIANT SOLAR v7.2 WORLD BURSTS (Star->Dome->Voxel Erosion->Cross '+', 3D Lasers, 6 Mirrors, Tenrai!)
         for (PikaClientVfxState.PikaBurst b : PikaClientVfxState.ACTIVE_BURSTS) {
             float pProg = Mth.clamp((b.age + pt) / b.maxAge, 0.0F, 1.0F);
-            double cDist = cam.distanceTo(b.start);
             switch (b.type) {
-                case PikaEffectS2C.FX_BEAM, PikaEffectS2C.FX_YASAKANI_STREAK ->
-                        PikaProceduralMeshes.renderLayeredBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt, cDist);
-                case PikaEffectS2C.FX_MIRROR_PORTAL ->
-                        PikaProceduralMeshes.renderHexPortal(ps, buffers, b.start, b.scale, (1.0F - pProg) * 0.90F, b.yaw, false, b.age + pt);
+                case PikaEffectS2C.FX_VOLUMETRIC_LASER ->
+                        PikaProceduralMeshes.renderVolumetricGoldenLaser(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt, b.extra);
+                case PikaEffectS2C.FX_STAR_DOME_BLAST ->
+                        PikaProceduralMeshes.renderStarDomeBlast(ps, buffers, b.start, b.scale, pProg, b.age + pt, b.extra == 0);
+                case PikaEffectS2C.FX_OCT_MIRROR ->
+                        PikaProceduralMeshes.renderOctagonalMirror(ps, buffers, b.start, b.scale, pProg, b.yaw, b.age + pt);
                 case PikaEffectS2C.FX_AFTERIMAGE ->
-                        PikaProceduralMeshes.renderGoldenAfterimage(ps, buffers, b.start, b.yaw, (1.0F - pProg) * 0.78F);
-                case PikaEffectS2C.FX_SHOCKWAVE ->
+                        PikaProceduralMeshes.renderGoldenAfterimage(ps, buffers, b.start, b.yaw, b.scale, pProg, b.age + pt);
+                case PikaEffectS2C.FX_SHOCKWAVE_RING ->
                         PikaProceduralMeshes.renderShockwaveRing(ps, buffers, b.start, b.scale, pProg, b.age + pt);
-                case PikaEffectS2C.FX_SOLAR_FLASH ->
-                        PikaProceduralMeshes.renderSolarFlash(ps, buffers, b.start, b.scale, pProg, b.age + pt);
                 case PikaEffectS2C.FX_SWORD_ARC ->
                         PikaProceduralMeshes.renderLightSwordArc(ps, buffers, b.start, b.scale, pProg, b.yaw);
                 case PikaEffectS2C.FX_TENRAI_WAVE ->
-                        PikaProceduralMeshes.renderTenraiWaveBeams(ps, buffers, b.start, b.end.y, b.scale, (int) b.yaw, b.extra, pProg, b.age + pt, cDist);
-                case PikaEffectS2C.FX_TENRAI_FINAL -> {
-                    PikaProceduralMeshes.renderLayeredBeam(ps, buffers, new Vec3(b.start.x, b.end.y + 4.0, b.start.z), b.start, 2.2F, pProg, b.age + pt, cDist);
-                    PikaProceduralMeshes.renderSolarFlash(ps, buffers, b.start, b.scale * 1.15F, pProg, b.age + pt);
-                }
+                        PikaProceduralMeshes.renderTenraiWaveBeams(ps, buffers, b.start, b.end.y, b.scale, b.end.x, b.end.z, (int) b.yaw, b.extra, pProg, b.age + pt);
+                case PikaEffectS2C.FX_TENRAI_FINAL ->
+                        PikaProceduralMeshes.renderTenraiFinalCrossBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt);
                 default -> {}
             }
         }

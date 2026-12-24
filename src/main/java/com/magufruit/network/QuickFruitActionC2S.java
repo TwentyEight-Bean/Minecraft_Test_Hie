@@ -15,11 +15,10 @@ import com.magufruit.registry.MaguItems;
 import com.magufruit.skill.MaguSkillManager;
 import com.pikafruit.capability.PikaCapabilityEvents;
 import com.pikafruit.capability.PikaDataProvider;
-import com.pikafruit.combat.LightMarkManager;
-import com.pikafruit.config.PikaConfig;
 import com.pikafruit.item.PikaFruitItem;
 import com.pikafruit.registry.PikaItems;
 import com.pikafruit.skill.PikaCombatEvents;
+import com.pikafruit.skill.PikaLightMarkManager;
 import com.pikafruit.skill.PikaSkillManager;
 import com.yonkofruits.core.YonkoCombatCore;
 import net.minecraft.ChatFormatting;
@@ -95,7 +94,7 @@ public class QuickFruitActionC2S {
                             if (d.hasFruit()) { d.setAbsoluteZero(100.0F); d.setCombatIdleTicks(0); HieCapabilityEvents.syncToAll(player); }
                         });
                         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-                            if (d.hasFruit()) { d.setPhotonEnergy(PikaConfig.MAX_ENERGY.get()); PikaCapabilityEvents.syncToAll(player); }
+                            if (d.hasFruit()) { d.setSolarRadiance(100.0F); d.setCombatIdleTicks(0); PikaCapabilityEvents.syncToAll(player); }
                         });
                         player.displayClientMessage(Component.literal("[Yonko] Da nap 100% Noi Nang Ultimate & 1000 Mana!").withStyle(ChatFormatting.AQUA), false);
                     }
@@ -156,13 +155,12 @@ public class QuickFruitActionC2S {
     }
 
     public static void clearPika(ServerPlayer player) {
-        player.setNoGravity(false);
-        LightMarkManager.clearMarksForOwner(player.getUUID());
+        PikaLightMarkManager.clearForOwner(player.getUUID());
+        PikaSkillManager.clearPlayerRuntime(player.getUUID());
         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-            PikaSkillManager.stopPhotonGlide(player, d, false);
             PikaCombatEvents.purgeAmaNoMurakumo(player);
             PikaSkillManager.restoreStashedMainHand(player);
-            d.setHasFruit(false); d.setPhotonEnergy(0); d.resetAllCooldowns(); d.resetTransientStates();
+            d.setHasFruit(false); d.setSolarRadiance(0.0F); d.resetAllCooldowns(); d.resetTransientStates();
             PikaCapabilityEvents.syncToAll(player);
         });
     }

@@ -2,13 +2,14 @@ package com.pikafruit.item;
 
 import com.pikafruit.capability.PikaCapabilityEvents;
 import com.pikafruit.capability.PikaDataProvider;
-import com.pikafruit.skill.PikaAudio;
 import com.pikafruit.skill.PikaSkillManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -24,9 +25,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Ama no Murakumo — Kiem Anh Sang 3D (tai su dung 100% co che NBT Stash/Restore an toan tu Ice Saber 3.1!):
- *  - Chi goi bang [H] / Shift+Chuot Phai tay khong; cam quang ra dat; tu tan bien khi chet hoac mat trai Pika.
- *  - Chuot Phai [RMB] (35 Photon Energy, CD 10s): Phong Thuong Anh Sang xuyen muc tieu!
+ * Ama no Murakumo — Kiem Anh Sang Ngung Tu (tai su dung 100% co che NBT Stash/Restore an toan tu Ice Saber 3.1):
+ *  - Chi goi bang phim [H] (hoac Shift+Chuot Phai tay khong), cam quang ra dat, tu tan khi chet & tra lai item cu!
+ *  - Chuot Phai [RMB]: Thien Quang Kiem Tram (180° Laser Wave + Tia Laser Xuyen Thang, CD 10s, 110 MP).
  */
 public class AmaNoMurakumoItem extends SwordItem {
     public AmaNoMurakumoItem() {
@@ -42,8 +43,8 @@ public class AmaNoMurakumoItem extends SwordItem {
             item.setCount(0);
             PikaSkillManager.restoreStashedMainHand(sp);
             ServerLevel sl = sp.serverLevel();
-            sl.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.1, sp.getZ(), 16, 0.35, 0.35, 0.35, 0.06);
-            PikaAudio.playTeleport(sl, sp.position());
+            sl.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.1, sp.getZ(), 18, 0.38, 0.38, 0.38, 0.06);
+            sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.1F, 1.65F);
             sp.displayClientMessage(Component.literal("[Pika] Ama no Murakumo da tan bien — bam [H] de trieu hoi lai.").withStyle(ChatFormatting.GRAY), true);
         }
         return false;
@@ -67,7 +68,7 @@ public class AmaNoMurakumoItem extends SwordItem {
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
             var opt = sp.getCapability(PikaDataProvider.PIKA_DATA).resolve();
             if (opt.isPresent() && opt.get().hasFruit()) {
-                if (PikaSkillManager.triggerMurakumoSpearThrust(sp, opt.get())) {
+                if (PikaSkillManager.triggerMurakumoSolarSlash(sp, opt.get())) {
                     sp.getCooldowns().addCooldown(this, opt.get().getCdSword());
                     PikaCapabilityEvents.syncToAll(sp);
                     return InteractionResultHolder.success(stack);
@@ -79,8 +80,8 @@ public class AmaNoMurakumoItem extends SwordItem {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
-        tip.add(Component.literal("Ama no Murakumo — Kiem Anh Sang cua Kizaru").withStyle(ChatFormatting.GOLD));
-        tip.add(Component.literal("Chuot Phai: Phong Thuong Anh Sang (35 Energy · CD 10s)").withStyle(ChatFormatting.YELLOW));
+        tip.add(Component.literal("Ama no Murakumo — Kiem Anh Sang (Do Doc Kizaru)").withStyle(ChatFormatting.GOLD));
+        tip.add(Component.literal("Chuot Phai: Thien Quang Kiem Tram — Tia Laser Xuyen & Hat Block (CD 10s)").withStyle(ChatFormatting.YELLOW));
         tip.add(Component.literal("Chi trieu hoi bang [H] · Tu tan khi quang/chet va tra lai item cu.").withStyle(ChatFormatting.GRAY));
     }
 }

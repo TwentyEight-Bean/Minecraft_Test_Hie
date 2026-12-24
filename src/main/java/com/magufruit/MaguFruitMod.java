@@ -24,8 +24,6 @@ import com.magufruit.skill.MaguSkillManager;
 import com.magufruit.skill.TemporaryBlockManager;
 import com.pikafruit.capability.PikaCapabilityEvents;
 import com.pikafruit.command.PikaCommand;
-import com.pikafruit.config.PikaConfig;
-import com.pikafruit.registry.PikaEntities;
 import com.pikafruit.registry.PikaItems;
 import com.pikafruit.skill.PikaCombatEvents;
 import com.pikafruit.skill.PikaSkillManager;
@@ -47,12 +45,11 @@ public class MaguFruitMod {
     public MaguFruitMod() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MaguConfig.COMMON_SPEC);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, PikaConfig.COMMON_SPEC, "yonkofruits-pika-common.toml");
 
         MaguItems.ITEMS.register(modBus); MaguEntities.ENTITIES.register(modBus);
         GuraItems.ITEMS.register(modBus); GuraEntities.ENTITIES.register(modBus);
         HieItems.ITEMS.register(modBus);  HieEntities.ENTITIES.register(modBus);
-        PikaItems.ITEMS.register(modBus); PikaEntities.ENTITIES.register(modBus);
+        PikaItems.ITEMS.register(modBus);
 
         modBus.addListener(this::commonSetup);
         modBus.addListener(this::addCreative);

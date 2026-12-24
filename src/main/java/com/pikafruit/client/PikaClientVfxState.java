@@ -10,10 +10,10 @@ import java.util.Iterator;
 import java.util.List;
 
 public final class PikaClientVfxState {
-    public static int amberFlashTicks = 0;
-    public static int amberFlashMax = 1;
+    public static int solarSkyTicks = 0;
+    public static int solarSkyMax = 1;
     public static final List<PikaBurst> ACTIVE_BURSTS = new ArrayList<>();
-    private static final int MAX_BURSTS = 96;
+    private static final int MAX_BURSTS = 160;
 
     private PikaClientVfxState() {}
 
@@ -51,40 +51,36 @@ public final class PikaClientVfxState {
         Vec3 s = new Vec3(m.x, m.y, m.z);
         Vec3 e = new Vec3(m.tx, m.ty, m.tz);
         double dist = mc.player != null ? mc.player.position().distanceTo(s) : 0.0;
-        if (dist > 140.0 && m.effectType != PikaEffectS2C.FX_TENRAI_WAVE && m.effectType != PikaEffectS2C.FX_TENRAI_FINAL) {
-            return;
-        }
-        float falloff = (float) Math.max(0.0, 1.0 - dist / 96.0);
+        float falloff = (float) Math.max(0.0, 1.0 - dist / 112.0);
 
         if (m.effectType == PikaEffectS2C.FX_CAMERA_SHAKE) {
             MaguClientVfxState.triggerShake(m.scale * falloff, m.durationTicks);
             return;
         }
-
-        if (m.effectType == PikaEffectS2C.FX_SOLAR_FLASH && dist < 24.0) {
-            amberFlashTicks = 8;
-            amberFlashMax = 8;
-        } else if (m.effectType == PikaEffectS2C.FX_TENRAI_FINAL && dist < 96.0) {
-            if (m.extra == 1) {
-                MaguClientVfxState.triggerSakugaImpact(380L); // Short amber/invert finisher!
-            }
-            amberFlashTicks = 10;
-            amberFlashMax = 10;
+        if (m.effectType == PikaEffectS2C.FX_SOLAR_SKY) {
+            solarSkyTicks = Math.max(solarSkyTicks, m.durationTicks);
+            solarSkyMax = Math.max(1, m.durationTicks);
+            return;
+        }
+        if (m.effectType == PikaEffectS2C.FX_SAKUGA_SHORT && dist < 96.0) {
+            MaguClientVfxState.triggerSakugaImpact(350L);
+            return;
+        }
+        if (m.effectType == PikaEffectS2C.FX_TENRAI_FINAL && dist < 128.0) {
+            MaguClientVfxState.triggerSakugaImpact(500L);
         }
 
-        if (ACTIVE_BURSTS.size() >= MAX_BURSTS) {
-            ACTIVE_BURSTS.remove(0);
-        }
+        if (ACTIVE_BURSTS.size() >= MAX_BURSTS) ACTIVE_BURSTS.remove(0);
         ACTIVE_BURSTS.add(new PikaBurst(m.effectType, s, e, m.scale, m.durationTicks, m.yaw, m.extra));
     }
 
     public static void clearAll() {
-        amberFlashTicks = 0;
+        solarSkyTicks = 0;
         ACTIVE_BURSTS.clear();
     }
 
     public static void tick() {
-        if (amberFlashTicks > 0) amberFlashTicks--;
+        if (solarSkyTicks > 0) solarSkyTicks--;
         Iterator<PikaBurst> it = ACTIVE_BURSTS.iterator();
         while (it.hasNext()) {
             PikaBurst b = it.next();

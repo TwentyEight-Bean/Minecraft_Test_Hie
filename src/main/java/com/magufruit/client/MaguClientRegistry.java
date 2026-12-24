@@ -18,8 +18,6 @@ import com.magufruit.client.render.MaguProjectileRenderer;
 import com.magufruit.client.render.MaguPuddleRenderer;
 import com.magufruit.client.render.MaguVfxRenderer;
 import com.magufruit.registry.MaguEntities;
-import com.pikafruit.client.render.PikaProjectileRenderer;
-import com.pikafruit.registry.PikaEntities;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.yonkofruits.client.compat.EpicFightCompat;
 import net.minecraft.client.KeyMapping;
@@ -76,8 +74,6 @@ public final class MaguClientRegistry {
         event.registerEntityRenderer(HieEntities.HIE_PRISON.get(), HiePrisonRenderer::new);
         event.registerEntityRenderer(HieEntities.HIE_SPIRE.get(), HieSpireRenderer::new);
         event.registerEntityRenderer(HieEntities.HIE_DEBRIS.get(), HieIceDebrisRenderer::new);
-
-        event.registerEntityRenderer(PikaEntities.PIKA_PROJECTILE.get(), PikaProjectileRenderer::new);
     }
 
     @SubscribeEvent

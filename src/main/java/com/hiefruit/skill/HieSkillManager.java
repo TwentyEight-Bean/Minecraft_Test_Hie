@@ -699,7 +699,7 @@ public final class HieSkillManager {
         player.fallDistance = 0;
 
         boolean full = isMeteorFullCharge(ratio);
-        Vec3 leapVel = new Vec3(0.0, full ? 1.32 : 1.08, 0.0);
+        Vec3 leapVel = new Vec3(0.0, full ? 1.65 : 1.35, 0.0);
         player.setDeltaMovement(leapVel);
         player.hurtMarked = true;
         MaguNetwork.sendToPlayer(new HieEffectS2C(HieEffectS2C.FX_PLAYER_VELOCITY, leapVel.x, leapVel.y, leapVel.z, 1.0F, 1), player);
@@ -866,7 +866,7 @@ public final class HieSkillManager {
         ServerLevel sl = player.serverLevel();
         Vec3 center = new Vec3(data.getIceAgeX(), data.getIceAgeY(), data.getIceAgeZ());
 
-        // --- PHA 1: BAY LEN CAO (+6.5b) -> THI TRIEN LANH DIA TU TREN CAO (tick 26) -> HA XUONG DAT (tick 42) ---
+        // --- PHA 1: BAY LEN CAO (+11.5b) -> THI TRIEN LANH DIA TU TREN CAO (tick 26) -> HA XUONG DAT (tick 42) ---
         int castT = data.getIceAgeCastTicks();
         if (castT > 0) {
             castT++;
@@ -876,16 +876,16 @@ public final class HieSkillManager {
 
             double curLift;
             if (castT <= 16) {
-                // Bay vot len cao +6.5 block muot ma
+                // Bay vot len cao +11.5 block muot ma
                 double p = castT / 16.0;
-                curLift = Math.sin(p * (Math.PI * 0.5)) * 6.5;
+                curLift = Math.sin(p * (Math.PI * 0.5)) * 11.5;
             } else if (castT <= 28) {
-                // Lo lung uy nghiem tren cao (+6.5b) va phong song dong bang xuong toan dau truong!
-                curLift = 6.5 + Math.sin((castT - 16) * 0.35) * 0.22;
+                // Lo lung uy nghiem tren cao (+11.5b) va phong song dong bang xuong toan dau truong!
+                curLift = 11.5 + Math.sin((castT - 16) * 0.35) * 0.22;
             } else {
-                // Ha xuong mat dat muot ma (+6.5b -> 0.0b)
+                // Ha xuong mat dat muot ma (+11.5b -> 0.0b)
                 double p = Math.min(1.0, (castT - 28) / (double) (ICE_AGE_CAST_DURATION - 28));
-                curLift = Math.max(0.0, (1.0 - p * p) * 6.5);
+                curLift = Math.max(0.0, (1.0 - p * p) * 11.5);
             }
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, center.y + curLift, center.z);
@@ -1073,7 +1073,7 @@ public final class HieSkillManager {
                     if (e.isAlive()) {
                         Vec3 out = e.position().subtract(center);
                         if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-                        e.setDeltaMovement(out.normalize().scale(2.65).add(0, 1.98, 0));
+                        e.setDeltaMovement(out.normalize().scale(2.65).add(0, 2.15, 0));
                         e.hurtMarked = true;
                     }
                 }
@@ -1088,7 +1088,7 @@ public final class HieSkillManager {
                         horizOut = new Vec3(-l.x, 0, -l.z);
                         if (horizOut.lengthSqr() < 0.05) horizOut = new Vec3(1, 0, 0);
                     }
-                    Vec3 launch = horizOut.normalize().scale(1.35).add(0, 1.55, 0);
+                    Vec3 launch = horizOut.normalize().scale(1.35).add(0, 1.82, 0);
                     data.setFallImmuneTicks(140);
                     player.setOnGround(false);
                     player.fallDistance = 0;

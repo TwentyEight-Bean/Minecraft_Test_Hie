@@ -6,14 +6,16 @@ import com.magufruit.network.MaguNetwork;
 import com.pikafruit.capability.IPikaData;
 import com.pikafruit.capability.PikaCapabilityEvents;
 import com.pikafruit.capability.PikaDataProvider;
-import com.pikafruit.combat.LightMarkManager;
-import com.pikafruit.energy.PhotonEnergyManager;
 import com.pikafruit.network.PikaEffectS2C;
 import com.pikafruit.registry.PikaItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
@@ -48,8 +50,8 @@ public final class PikaCombatEvents {
                 purgeAmaNoMurakumo(sp);
                 PikaSkillManager.restoreStashedMainHand(sp);
                 ServerLevel sl = sp.serverLevel();
-                sl.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.1, sp.getZ(), 16, 0.35, 0.35, 0.35, 0.05);
-                PikaAudio.playTeleport(sl, sp.position());
+                sl.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.1, sp.getZ(), 18, 0.4, 0.4, 0.4, 0.06);
+                sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.1F, 1.65F);
             }
         }
     }
@@ -57,6 +59,11 @@ public final class PikaCombatEvents {
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
         event.getDrops().removeIf(ie -> ie.getItem().is(PikaItems.AMA_NO_MURAKUMO.get()));
+    }
+
+    @SubscribeEvent
+    public static void onAnyDeath(LivingDeathEvent event) {
+        PikaLightMarkManager.onEntityRemoved(event.getEntity().getUUID());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -68,23 +75,27 @@ public final class PikaCombatEvents {
                 event.setCanceled(true);
                 return;
             }
-            // Logia Light Reflex (6s CD = 120 ticks -> +15 Photon Energy on genuine evasion!)
             if (data.getCdReflex() <= 0
                     && event.getSource().getEntity() != null
                     && event.getSource().getEntity() != player
                     && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                     && !event.getSource().is(DamageTypeTags.IS_FALL)) {
                 data.setCdReflex(PikaSkillManager.CD_REFLEX);
-                data.setReflexFlashTicks(10);
-                PhotonEnergyManager.rewardReflex(data);
+                data.setReflexFlashTicks(12);
+                PikaSkillManager.addSolarRadiance(player, 12.0F);
                 event.setCanceled(true);
 
                 ServerLevel sl = player.serverLevel();
                 Vec3 p = player.position().add(0, 1.0, 0);
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_AFTERIMAGE, player.getX(), player.getY(), player.getZ(),
-                        player.getX(), player.getY(), player.getZ(), 1.0F, 8, player.getYRot(), 0), sl, p, 64.0);
-                sl.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 18, 0.5, 0.7, 0.5, 0.12);
-                PikaAudio.playTeleport(sl, p);
+                        player.getX(), player.getY(), player.getZ(), 2.6F, 10, player.getYRot(), 1), sl, p, 64.0);
+                sl.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 20, 0.5, 0.7, 0.5, 0.14);
+                sl.playSound(null, p.x, p.y, p.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.1F, 1.85F);
+                sl.playSound(null, p.x, p.y, p.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.65F);
+                if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != player) {
+                    attacker.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false));
+                    attacker.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 18, 0, false, false));
+                }
                 PikaCapabilityEvents.syncToAll(player);
             }
         });
@@ -95,12 +106,11 @@ public final class PikaCombatEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(data -> {
             if (!data.hasFruit()) return;
-            PhotonEnergyManager.markInCombat(data);
             if (data.isInvulnerableCast()) {
                 event.setAmount(0.0F);
                 event.setCanceled(true);
             } else if (data.hasSuperArmor() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-                event.setAmount(event.getAmount() * 0.75F);
+                event.setAmount(event.getAmount() * 0.72F);
             }
         });
     }
@@ -109,26 +119,11 @@ public final class PikaCombatEvents {
     public static void onLivingFall(LivingFallEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(data -> {
-            if (data.hasFruit() && (data.isGlideActive() || data.getBPhase() > 0 || data.getVTicks() > 0 || data.getFallImmuneTicks() > 0)) {
+            if (data.hasFruit() && (data.getFAirHoverTicks() > 0 || data.getSweepTicks() > 0 || data.getVTicks() > 0 || data.getBPhase() > 0 || data.getFallImmuneTicks() > 0)) {
                 event.setDamageMultiplier(0.0F);
                 event.setCanceled(true);
             }
         });
-    }
-
-    @SubscribeEvent
-    public static void onAnyLivingDeath(LivingDeathEvent event) {
-        LivingEntity victim = event.getEntity();
-        if (!(victim.level() instanceof ServerLevel sl)) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != victim) {
-            killer.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-                if (d.hasFruit() && LightMarkManager.isMarkedBy(killer.getUUID(), victim.getUUID(), sl.getGameTime())) {
-                    PhotonEnergyManager.rewardMarkedKill(d);
-                    PikaCapabilityEvents.syncToAll(killer);
-                }
-            });
-        }
-        LightMarkManager.onEntityRemovedOrKilled(victim.getUUID());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

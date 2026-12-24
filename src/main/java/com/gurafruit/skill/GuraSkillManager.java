@@ -727,7 +727,7 @@ public final class GuraSkillManager {
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, hitBox, en -> isEnemyTarget(player, en))) {
                 applyGuraDamage(sl, player, e, 19.5F, true);
                 GuraCombatEvents.markFractureTarget(sl, e);
-                e.setDeltaMovement(dir.scale(0.85).add(0, 1.32, 0));
+                e.setDeltaMovement(dir.scale(0.85).add(0, 1.62, 0));
                 e.hurtMarked = true;
             }
         }
@@ -876,7 +876,7 @@ public final class GuraSkillManager {
                 GuraCombatEvents.markFractureTarget(sl, e);
                 Vec3 out = e.position().subtract(center);
                 if (out.lengthSqr() < 0.05) out = new Vec3(0.4, 0, 0.4);
-                e.setDeltaMovement(out.normalize().scale(1.65).add(0, 1.65, 0));
+                e.setDeltaMovement(out.normalize().scale(1.65).add(0, 1.85, 0));
                 e.hurtMarked = true;
             }
 
@@ -1156,7 +1156,7 @@ public final class GuraSkillManager {
         data.setShimaTicks(t);
 
         Vec3 center = new Vec3(data.getShimaX(), data.getShimaY(), data.getShimaZ());
-        double apexY = center.y + 18.0;
+        double apexY = center.y + 22.0;
         player.fallDistance = 0;
         data.setFallImmuneTicks(180);
 
@@ -1174,7 +1174,7 @@ public final class GuraSkillManager {
             }
             double p = Math.min(1.0, (t - SHIMA_CROUCH_TICKS) / (double) (SHIMA_LEAP_TICKS - SHIMA_CROUCH_TICKS));
             double easeOut = 1.0 - (1.0 - p) * (1.0 - p);
-            double curY = center.y + easeOut * 18.0;
+            double curY = center.y + easeOut * 22.0;
             player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, curY, center.z);
@@ -1242,7 +1242,7 @@ public final class GuraSkillManager {
 
         if (phase == 3) {
             double p = Math.min(1.0, (t - SHIMA_CHARGE_TICKS) / (double) (SHIMA_SLAM_TICKS - SHIMA_CHARGE_TICKS));
-            double curY = apexY - (p * p * p) * 18.0;
+            double curY = apexY - (p * p * p) * 22.0;
             player.setNoGravity(true);
             player.setDeltaMovement(Vec3.ZERO);
             player.teleportTo(center.x, Math.max(center.y, curY), center.z);
@@ -1479,9 +1479,9 @@ public final class GuraSkillManager {
         data.setFStateTicks(0);
         data.setFallImmuneTicks(160);
 
-        player.setDeltaMovement(0.0, 1.42, 0.0);
+        player.setDeltaMovement(0.0, 1.72, 0.0);
         player.hurtMarked = true;
-        MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, 0.0, 1.42, 0.0, 1.0F, 1), player);
+        MaguNetwork.sendToPlayer(new GuraEffectS2C(GuraEffectS2C.FX_PLAYER_IMPULSE, 0.0, 1.72, 0.0, 1.0F, 1), player);
         GuraCapabilityEvents.syncToAll(player);
     }
 

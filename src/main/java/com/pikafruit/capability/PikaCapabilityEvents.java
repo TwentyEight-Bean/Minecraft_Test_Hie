@@ -2,10 +2,9 @@ package com.pikafruit.capability;
 
 import com.magufruit.MaguFruitMod;
 import com.magufruit.network.MaguNetwork;
-import com.pikafruit.combat.LightMarkManager;
-import com.pikafruit.config.PikaConfig;
 import com.pikafruit.network.SyncPikaDataS2C;
 import com.pikafruit.skill.PikaCombatEvents;
+import com.pikafruit.skill.PikaLightMarkManager;
 import com.pikafruit.skill.PikaSkillManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,11 +40,6 @@ public final class PikaCapabilityEvents {
         event.getOriginal().getCapability(PikaDataProvider.PIKA_DATA).ifPresent(oldData ->
                 event.getEntity().getCapability(PikaDataProvider.PIKA_DATA).ifPresent(newData -> {
                     newData.copyFrom(oldData);
-                    if (event.isWasDeath()) {
-                        // Configurable death retention (default 50% of current Photon Energy!)
-                        int kept = (int) Math.floor(oldData.getPhotonEnergy() * PikaConfig.DEATH_ENERGY_RETENTION.get());
-                        newData.setPhotonEnergy(kept);
-                    }
                     newData.resetTransientStates();
                 }));
         event.getOriginal().invalidateCaps();
@@ -53,31 +47,24 @@ public final class PikaCapabilityEvents {
 
     @SubscribeEvent
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) {
-            sp.setNoGravity(false);
-            syncToAll(sp);
-        }
+        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
     }
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            sp.setNoGravity(false);
-            LightMarkManager.clearMarksForOwner(sp.getUUID());
-            sp.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-                PikaSkillManager.stopPhotonGlide(sp, d, false);
-                d.resetTransientStates();
-            });
+            PikaLightMarkManager.clearForOwner(sp.getUUID());
+            PikaSkillManager.clearPlayerRuntime(sp.getUUID());
+            sp.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(IPikaData::resetTransientStates);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            sp.setNoGravity(false);
-            LightMarkManager.clearMarksForOwner(sp.getUUID());
+            PikaLightMarkManager.clearForOwner(sp.getUUID());
+            PikaSkillManager.clearPlayerRuntime(sp.getUUID());
             sp.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-                PikaSkillManager.stopPhotonGlide(sp, d, false);
                 PikaCombatEvents.purgeAmaNoMurakumo(sp);
                 PikaSkillManager.restoreStashedMainHand(sp);
                 d.resetTransientStates();
@@ -88,21 +75,15 @@ public final class PikaCapabilityEvents {
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer sp) {
-            sp.setNoGravity(false);
-            syncToAll(sp);
-        }
+        if (event.getEntity() instanceof ServerPlayer sp) syncToAll(sp);
     }
 
     @SubscribeEvent
     public static void onChangedDim(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            sp.setNoGravity(false);
-            LightMarkManager.clearMarksForOwner(sp.getUUID());
-            sp.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
-                PikaSkillManager.stopPhotonGlide(sp, d, false);
-                d.resetTransientStates();
-            });
+            PikaLightMarkManager.clearForOwner(sp.getUUID());
+            PikaSkillManager.clearPlayerRuntime(sp.getUUID());
+            sp.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(IPikaData::resetTransientStates);
             syncToAll(sp);
         }
     }
