@@ -618,9 +618,10 @@ public final class PikaSkillManager {
                     if (h.lengthSqr() > 1e-4) dir = h.normalize();
                 } else {
                     AABB scan = new AABB(origin, origin.add(dir.scale(20.0))).inflate(3.4);
+                    final Vec3 scanDir = dir;
                     target = sl.getEntitiesOfClass(LivingEntity.class, scan,
                                     e -> MaguSkillManager.isEnemyTarget(player, e)
-                                            && e.position().subtract(origin).normalize().dot(dir) > 0.50)
+                                            && e.position().subtract(origin).normalize().dot(scanDir) > 0.50)
                             .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(player))).orElse(null);
                 }
 
