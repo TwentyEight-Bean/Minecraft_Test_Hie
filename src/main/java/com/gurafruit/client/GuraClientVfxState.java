@@ -15,6 +15,23 @@ public final class GuraClientVfxState {
     public static int worldTiltTicks = 0;
     public static int worldTiltTotal = 1;
 
+    public static final class RiftScarVisual {
+        public final int id;
+        public final Vec3 pos;
+        public final float size;
+        public int age;
+        public final int maxAge;
+
+        public RiftScarVisual(int id, Vec3 pos, float size, int maxAge) {
+            this.id = id;
+            this.pos = pos;
+            this.size = size;
+            this.age = 0;
+            this.maxAge = Math.max(20, maxAge);
+        }
+    }
+
+    public static final List<RiftScarVisual> ACTIVE_RIFT_SCARS = new ArrayList<>();
     public static final List<GuraBurst> ACTIVE_BURSTS = new ArrayList<>();
 
     private GuraClientVfxState() {}
@@ -88,10 +105,22 @@ public final class GuraClientVfxState {
                  GuraEffectS2C.FX_WATER_COLLISION,
                  GuraEffectS2C.FX_SKY_RAIN_SHARDS,
                  GuraEffectS2C.FX_AIR_STEP_CRACK,
-                 GuraEffectS2C.FX_RESONANCE_LINK,
                  GuraEffectS2C.FX_METEOR_TARGET,
                  GuraEffectS2C.FX_PIERCE_GLASS_WALL,
                  GuraEffectS2C.FX_QUAKE_EXPLOSION -> ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
+            case GuraEffectS2C.FX_RESONANCE_LINK -> {
+                if (m.durationTicks < 0) {
+                    int scarId = Math.round(m.yaw);
+                    ACTIVE_RIFT_SCARS.removeIf(s -> s.id == scarId);
+                } else if (pos.distanceToSqr(target) < 0.01 && m.durationTicks >= 20) {
+                    int scarId = Math.round(m.yaw);
+                    ACTIVE_RIFT_SCARS.removeIf(s -> s.id == scarId);
+                    if (ACTIVE_RIFT_SCARS.size() >= 24) ACTIVE_RIFT_SCARS.remove(0);
+                    ACTIVE_RIFT_SCARS.add(new RiftScarVisual(scarId, pos, m.intensity, m.durationTicks));
+                } else {
+                    ACTIVE_BURSTS.add(new GuraBurst(type, pos, target, m.intensity, m.durationTicks, m.yaw));
+                }
+            }
             default -> {}
         }
     }
@@ -108,6 +137,10 @@ public final class GuraClientVfxState {
             worldTiltTicks--;
             if (worldTiltTicks == 0) worldTiltMaxDeg = 0.0F;
         }
+        ACTIVE_RIFT_SCARS.removeIf(rs -> {
+            rs.age++;
+            return rs.age >= rs.maxAge;
+        });
         Iterator<GuraBurst> it = ACTIVE_BURSTS.iterator();
         while (it.hasNext()) {
             GuraBurst b = it.next();

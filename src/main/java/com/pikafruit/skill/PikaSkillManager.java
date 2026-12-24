@@ -75,11 +75,12 @@ public final class PikaSkillManager {
     public static final int CD_REFLEX = 120;
 
     // [Z] 5-Stage Overcharge Timings (0.0 -> 3.0s)
-    public static final int Z_STAGE2_TICK = 8;     // 0.40s
-    public static final int Z_STAGE3_TICK = 18;    // 0.90s
-    public static final int Z_STAGE4_TICK = 30;    // 1.50s
-    public static final int Z_STAGE5_TICK = 44;    // 2.20s -> MAX OVERLOAD!
-    public static final int Z_MAX_CHARGE  = 60;    // 3.00s auto-release!
+    public static final int Z_STAGE1_TICK = 7;     // 0.35s delay truoc khi bat dau tinh tang 1!
+    public static final int Z_STAGE2_TICK = 15;    // 0.75s
+    public static final int Z_STAGE3_TICK = 25;    // 1.25s
+    public static final int Z_STAGE4_TICK = 37;    // 1.85s
+    public static final int Z_STAGE5_TICK = 51;    // 2.55s -> MAX OVERLOAD!
+    public static final int Z_MAX_CHARGE  = 67;    // 3.35s auto-release!
     public static final int SWEEP_DURATION = 34;   // 73-block horizontal sweep (15 points, ticks 2..30)
 
     public static final int X_WINDUP_TICKS = 7;
@@ -223,7 +224,8 @@ public final class PikaSkillManager {
         if (t >= Z_STAGE4_TICK) return 4;
         if (t >= Z_STAGE3_TICK) return 3;
         if (t >= Z_STAGE2_TICK) return 2;
-        return 1;
+        if (t >= Z_STAGE1_TICK) return 1;
+        return 0; // Dang trong 0.35s (7 ticks) cho dau chiêu!
     }
 
     public static int scaledCooldown(int base, boolean clonesActive) {
@@ -512,7 +514,7 @@ public final class PikaSkillManager {
 
         data.setChargingZ(true);
         data.setZChargeTicks(1);
-        data.setZLastStageCued(1);
+        data.setZLastStageCued(0);
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.4, player.getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.25F, 1.05F);
     }
@@ -533,7 +535,7 @@ public final class PikaSkillManager {
             return;
         }
 
-        int stage = getLaserStageForTicks(held);
+        int stage = Math.max(1, getLaserStageForTicks(held));
         data.setZRecoilTicks(8 + stage);
         data.setCdZ(scaledCooldown(CD_Z + (stage - 1) * 16, data.getRTicks() > 0));
         YonkoCombatCore.applyPostCastGcd(player);

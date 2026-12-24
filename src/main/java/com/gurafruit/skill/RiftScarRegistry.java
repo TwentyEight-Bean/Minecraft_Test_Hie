@@ -113,7 +113,7 @@ public final class RiftScarRegistry {
 
             AABB box = new AABB(p, p).inflate(4.5);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, en -> GuraSkillManager.isEnemyTarget(caster, en))) {
-                GuraSkillManager.applyGuraDamage(sl, caster, e, dmgPerScar, true, false);
+                GuraSkillManager.applyGuraDamage(sl, caster, e, dmgPerScar, true);
                 Vec3 push = e.position().subtract(p);
                 if (push.lengthSqr() < 0.04) push = new Vec3(0.3, 0, 0.3);
                 e.setDeltaMovement(push.normalize().scale(1.15).add(0, 0.55, 0));

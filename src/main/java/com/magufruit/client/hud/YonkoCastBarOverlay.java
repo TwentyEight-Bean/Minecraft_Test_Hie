@@ -89,7 +89,7 @@ public final class YonkoCastBarOverlay {
                     gg.fill(x + 5, y + 4, x + 6, y + 7, orbCol);
                     gg.fill(x + 4, y + 5, x + 7, y + 6, orbCol);
 
-                    String stStr = isMax ? "MAX" : String.format("LV %d", st);
+                    String stStr = isMax ? "MAX" : (st <= 0 ? "..." : String.format("LV %d", st));
                     int tw = mc.font.width(stStr);
                     int tx = x + 9 + Math.max(0, (animW - 11 - tw) / 2);
                     gg.drawString(mc.font, stStr, tx, y + 2, isMax ? 0xFFFFFFFF : 0xFFFFF4B8, true);

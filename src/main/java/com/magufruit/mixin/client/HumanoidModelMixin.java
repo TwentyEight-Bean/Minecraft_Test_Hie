@@ -505,18 +505,19 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.head.xRot = 0.22F;
                 return;
             }
-            // [Z] 5-Stage Overcharge Laser Finger (distinct escalating stance & tremor speed per stage 1..5!)
+            // [Z] 5-Stage Overcharge Laser Finger: luon gio thang tay phai ra truoc mat de tu luc (ke ca 0.35s dau!)
             if (pk.isChargingZ() || pk.getZRecoilTicks() > 0) {
                 int st = pk.isChargingZ() ? com.pikafruit.skill.PikaSkillManager.getLaserStageForTicks(pk.getZChargeTicks()) : 2;
-                float vib = pk.isChargingZ() ? Mth.sin(ageInTicks * (1.8F + st * 0.9F)) * (0.018F * st) : 0.0F;
-                this.body.yRot = 0.22F + st * 0.06F;
-                this.body.xRot = st >= 4 ? -0.12F : 0.0F;
-                this.rightArm.xRot = -1.56F + vib;
-                this.rightArm.yRot = -0.14F;
-                this.rightArm.zRot = 0.08F;
-                // Stage 4 & 5: Left hand braces right wrist like an overloaded cannon!
-                this.leftArm.xRot = st >= 4 ? -1.42F : 0.30F;
-                this.leftArm.yRot = st >= 4 ? 0.52F : 0.0F;
+                float vib = (pk.isChargingZ() && st > 0) ? Mth.sin(ageInTicks * (1.8F + st * 0.9F)) * (0.016F * st) : 0.0F;
+                this.body.yRot = 0.14F + st * 0.04F;
+                this.body.xRot = st >= 4 ? -0.08F : 0.0F;
+                this.rightArm.xRot = -1.57F + this.head.xRot * 0.85F + vib;
+                this.rightArm.yRot = -0.06F;
+                this.rightArm.zRot = 0.04F;
+                this.leftArm.xRot = st >= 4 ? (-1.45F + this.head.xRot * 0.65F) : 0.18F;
+                this.leftArm.yRot = st >= 4 ? 0.48F : 0.0F;
+                this.leftArm.zRot = st >= 4 ? 0.0F : -0.12F;
+                this.rightLeg.xRot = 0.0F; this.leftLeg.xRot = 0.0F;
                 return;
             }
             // [G] Solar Flash
@@ -560,6 +561,17 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 float sw = Mth.sin(p * (float) Math.PI);
                 this.rightArm.xRot = -1.58F * sw;
                 this.rightArm.yRot = (pk.getM1Combo() % 2 == 0 ? 0.78F : -0.78F) * sw;
+                return;
+            }
+            // [F] Light-Step phi than / lo lung sau khi bam skill 7: khoa tu the DUNG THANG (het bi dang roi!)
+            if (pk.getFAirHoverTicks() > 0) {
+                this.body.xRot = 0.0F;
+                this.body.yRot = 0.0F;
+                this.body.zRot = 0.0F;
+                this.rightLeg.xRot = 0.0F; this.rightLeg.zRot = 0.02F;
+                this.leftLeg.xRot  = 0.0F; this.leftLeg.zRot  = -0.02F;
+                this.rightArm.xRot = -0.18F; this.rightArm.zRot = 0.16F;
+                this.leftArm.xRot  = -0.18F; this.leftArm.zRot  = -0.16F;
                 return;
             }
             if (player.getMainHandItem().is(PikaItems.AMA_NO_MURAKUMO.get())) {
