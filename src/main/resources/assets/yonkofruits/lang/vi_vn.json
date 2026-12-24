@@ -20,5 +20,10 @@
   "entity.yonkofruits.hie_projectile": "Khối Băng Phóng",
   "entity.yonkofruits.hie_prison": "Đại Mộ Băng Pha Lê",
   "entity.yonkofruits.hie_spire": "Trụ Băng Arctic Prism",
-  "entity.yonkofruits.hie_debris": "Khối Địa Hình & Băng Bay"
+  "entity.yonkofruits.hie_debris": "Khối Địa Hình & Băng Bay",
+  "item.yonkofruits.pika_pika_no_mi": "Trái Ánh Sáng — Pika Pika no Mi (Kizaru)",
+  "item.yonkofruits.ama_no_murakumo": "Ama no Murakumo — Kiếm Ánh Sáng",
+  "key.yonkofruits.pika_tenrai": "[B] Pika Ultimate B: Tenrai (Thiên Quang Thương)",
+  "key.yonkofruits.target_lock": "[Mouse 4] Khóa Mục Tiêu Quang Học (Light Mark)",
+  "entity.yonkofruits.pika_projectile": "Thương Ánh Sáng"
 }

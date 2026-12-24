@@ -13,6 +13,14 @@ import com.magufruit.capability.MaguCapabilityEvents;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.registry.MaguItems;
 import com.magufruit.skill.MaguSkillManager;
+import com.pikafruit.capability.PikaCapabilityEvents;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.combat.LightMarkManager;
+import com.pikafruit.config.PikaConfig;
+import com.pikafruit.item.PikaFruitItem;
+import com.pikafruit.registry.PikaItems;
+import com.pikafruit.skill.PikaCombatEvents;
+import com.pikafruit.skill.PikaSkillManager;
 import com.yonkofruits.core.YonkoCombatCore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -30,6 +38,7 @@ public class QuickFruitActionC2S {
     public static final int ACT_FULL_GAUGE_ENERGY = 3;
     public static final int ACT_RESET_ALL_CD = 4;
     public static final int ACT_CLEAR_ALL = 5;
+    public static final int ACT_GIVE_PIKA = 6;
 
     private final int action;
     public QuickFruitActionC2S(int action) { this.action = action; }
@@ -46,7 +55,7 @@ public class QuickFruitActionC2S {
             } else {
                 switch (m.action) {
                     case ACT_GIVE_MAGU -> {
-                        clearGura(player); clearHie(player);
+                        clearGura(player); clearHie(player); clearPika(player);
                         player.getInventory().add(new ItemStack(MaguItems.MAGU_MAGU_NO_MI.get()));
                         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(d -> {
                             d.setHasFruit(true);
@@ -59,16 +68,22 @@ public class QuickFruitActionC2S {
                         player.displayClientMessage(Component.literal("[Magu Magu no Mi] Da kich hoat! Bam [TAB] mo Menu Skill.").withStyle(ChatFormatting.GOLD), false);
                     }
                     case ACT_GIVE_GURA -> {
-                        clearMagu(player); clearHie(player);
+                        clearMagu(player); clearHie(player); clearPika(player);
                         player.getInventory().add(new ItemStack(GuraItems.GURA_GURA_NO_MI.get()));
                         player.getInventory().add(new ItemStack(GuraItems.MURAKUMOGIRI.get()));
                         GuraFruitItem.activateGuraOn(player);
                         YonkoCombatCore.refillEnergy(player);
                     }
                     case ACT_GIVE_HIE -> {
-                        clearMagu(player); clearGura(player);
+                        clearMagu(player); clearGura(player); clearPika(player);
                         player.getInventory().add(new ItemStack(HieItems.HIE_HIE_NO_MI.get()));
                         HieFruitItem.activateHieOn(player);
+                        YonkoCombatCore.refillEnergy(player);
+                    }
+                    case ACT_GIVE_PIKA -> {
+                        clearMagu(player); clearGura(player); clearHie(player); clearPika(player);
+                        player.getInventory().add(new ItemStack(PikaItems.PIKA_PIKA_NO_MI.get()));
+                        PikaFruitItem.activatePikaOn(player);
                         YonkoCombatCore.refillEnergy(player);
                     }
                     case ACT_FULL_GAUGE_ENERGY -> {
@@ -78,6 +93,9 @@ public class QuickFruitActionC2S {
                         });
                         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                             if (d.hasFruit()) { d.setAbsoluteZero(100.0F); d.setCombatIdleTicks(0); HieCapabilityEvents.syncToAll(player); }
+                        });
+                        player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
+                            if (d.hasFruit()) { d.setPhotonEnergy(PikaConfig.MAX_ENERGY.get()); PikaCapabilityEvents.syncToAll(player); }
                         });
                         player.displayClientMessage(Component.literal("[Yonko] Da nap 100% Noi Nang Ultimate & 1000 Mana!").withStyle(ChatFormatting.AQUA), false);
                     }
@@ -93,10 +111,13 @@ public class QuickFruitActionC2S {
                         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                             d.resetAllCooldowns(); HieCapabilityEvents.syncToAll(player);
                         });
+                        player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
+                            d.resetAllCooldowns(); PikaCapabilityEvents.syncToAll(player);
+                        });
                         player.displayClientMessage(Component.literal("[Yonko] Da reset toan bo hoi chieu + day Mana!").withStyle(ChatFormatting.GREEN), false);
                     }
                     case ACT_CLEAR_ALL -> {
-                        clearMagu(player); clearGura(player); clearHie(player);
+                        clearMagu(player); clearGura(player); clearPika(player); clearHie(player); clearPika(player);
                         player.displayClientMessage(Component.literal("[Yonko Fruits] Da go bo toan bo nang luc Trai Ac Quy.").withStyle(ChatFormatting.YELLOW), false);
                     }
                     default -> {}
@@ -131,6 +152,18 @@ public class QuickFruitActionC2S {
             HieSkillManager.restoreStashedMainHand(player);
             d.setHasFruit(false); d.setAbsoluteZero(0.0F); d.resetAllCooldowns(); d.resetTransientStates();
             HieCapabilityEvents.syncToAll(player);
+        });
+    }
+
+    public static void clearPika(ServerPlayer player) {
+        player.setNoGravity(false);
+        LightMarkManager.clearMarksForOwner(player.getUUID());
+        player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(d -> {
+            PikaSkillManager.stopPhotonGlide(player, d, false);
+            PikaCombatEvents.purgeAmaNoMurakumo(player);
+            PikaSkillManager.restoreStashedMainHand(player);
+            d.setHasFruit(false); d.setPhotonEnergy(0); d.resetAllCooldowns(); d.resetTransientStates();
+            PikaCapabilityEvents.syncToAll(player);
         });
     }
 }

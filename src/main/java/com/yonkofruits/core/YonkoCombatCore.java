@@ -8,6 +8,10 @@ import com.hiefruit.entity.HiePrisonEntity;
 import com.hiefruit.network.HieEffectS2C;
 import com.hiefruit.registry.HieItems;
 import com.hiefruit.skill.HieSkillManager;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.energy.PhotonEnergyManager;
+import com.pikafruit.network.PikaEffectS2C;
+import com.pikafruit.registry.PikaItems;
 import com.magufruit.skill.MaguSkillManager;
 import com.gurafruit.capability.IGuraData;
 import com.hiefruit.capability.HieDataProvider;
@@ -240,6 +244,26 @@ public final class YonkoCombatCore {
                     break;
                 }
             }
+            return;
+        }
+
+        // 4) PIKA MELEE PASSIVE: Chi khi TAY KHONG hoac cam Ama no Murakumo (cam vu khi thuong -> TAT!)
+        var pikaOpt = attacker.getCapability(PikaDataProvider.PIKA_DATA).resolve();
+        if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
+            boolean holdingLightSword = mainHand.is(PikaItems.AMA_NO_MURAKUMO.get());
+            if (!bareHand && !holdingLightSword) return;
+            com.pikafruit.capability.IPikaData pk = pikaOpt.get();
+            if (pk.getM1AnimTicks() >= 7) return;
+            LAST_MELEE_PASSIVE_TICK.put(attacker.getUUID(), now);
+            PhotonEnergyManager.rewardM1Hit(pk);
+            if (holdingLightSword) {
+                Vec3 sp = attacker.getEyePosition().add(attacker.getLookAngle().scale(2.2)).add(0, -0.15, 0);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SWORD_ARC, sp.x, sp.y, sp.z, sp.x, sp.y, sp.z,
+                        3.8F, 9, attacker.getYRot() + ((attacker.tickCount % 2 == 0) ? -22F : 22F), 0), sl, sp, 56.0);
+            } else {
+                sl.sendParticles(ParticleTypes.END_ROD, hitPos.x, hitPos.y, hitPos.z, 6, 0.25, 0.25, 0.25, 0.05);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 4, 0.22, 0.22, 0.22, 0.04);
+            }
         }
     }
 
@@ -268,7 +292,7 @@ public final class YonkoCombatCore {
         ).orElse(false);
         if (guraBusy) return true;
 
-        return player.getCapability(HieDataProvider.HIE_DATA).map(h ->
+        boolean hieBusy = player.getCapability(HieDataProvider.HIE_DATA).map(h ->
                 h.hasFruit() && (h.isChargingZ()
                         || h.getPartisanVolleyLeft() > 0
                         || (h.getCapsuleAnimTicks() > 0 && h.getCapsuleAnimTicks() <= 10)
@@ -277,6 +301,16 @@ public final class YonkoCombatCore {
                         || h.getMeteorPhase() > 0
                         || h.getIceAgeCastTicks() > 0
                         || h.getIceAgeCollapseTicks() > 0)
+        ).orElse(false);
+        if (hieBusy) return true;
+
+        return player.getCapability(PikaDataProvider.PIKA_DATA).map(p ->
+                p.hasFruit() && (p.getZState() == com.pikafruit.capability.IPikaData.Z_CHARGING
+                        || p.getXPhase() > 0
+                        || p.getCPhase() > 0
+                        || p.getVTicks() > 0
+                        || p.getRRecastTicks() > 0
+                        || p.getBPhase() > 0)
         ).orElse(false);
     }
 

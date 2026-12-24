@@ -3,6 +3,7 @@ package com.magufruit.mixin;
 import com.gurafruit.capability.GuraDataProvider;
 import com.hiefruit.capability.HieDataProvider;
 import com.magufruit.capability.MaguDataProvider;
+import com.pikafruit.capability.PikaDataProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +23,9 @@ public abstract class LivingEntityMixin {
                     .map(d -> d.hasFruit() && (d.hasSuperArmor() || d.isInvulnerableSkillState())).orElse(false);
             boolean hieSA = player.getCapability(HieDataProvider.HIE_DATA)
                     .map(d -> d.hasFruit() && (d.hasSuperArmor() || d.isInvulnerableCast())).orElse(false);
-            if (maguSA || guraSA || hieSA) ci.cancel();
+            boolean pikaSA = player.getCapability(PikaDataProvider.PIKA_DATA)
+                    .map(d -> d.hasFruit() && (d.hasSuperArmor() || d.isInvulnerableCast())).orElse(false);
+            if (maguSA || guraSA || hieSA || pikaSA) ci.cancel();
         }
     }
 

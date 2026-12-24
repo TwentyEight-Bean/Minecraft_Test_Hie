@@ -18,6 +18,8 @@ import com.magufruit.client.render.MaguProjectileRenderer;
 import com.magufruit.client.render.MaguPuddleRenderer;
 import com.magufruit.client.render.MaguVfxRenderer;
 import com.magufruit.registry.MaguEntities;
+import com.pikafruit.client.render.PikaProjectileRenderer;
+import com.pikafruit.registry.PikaEntities;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.yonkofruits.client.compat.EpicFightCompat;
 import net.minecraft.client.KeyMapping;
@@ -38,6 +40,8 @@ public final class MaguClientRegistry {
     public static final KeyMapping KEY_CAST_SKILL    = new KeyMapping("key.yonkofruits.cast_skill", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, KEY_CAT);
     public static final KeyMapping KEY_SUMMON_WEAPON = new KeyMapping("key.yonkofruits.summon_weapon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, KEY_CAT);
     public static final KeyMapping KEY_CONFIG        = new KeyMapping("key.yonkofruits.control_panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KEY_CAT);
+    public static final KeyMapping KEY_TENRAI        = new KeyMapping("key.yonkofruits.pika_tenrai", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, KEY_CAT);
+    public static final KeyMapping KEY_TARGET_LOCK   = new KeyMapping("key.yonkofruits.target_lock", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_4, KEY_CAT);
 
     private MaguClientRegistry() {}
 
@@ -52,6 +56,8 @@ public final class MaguClientRegistry {
         event.register(KEY_CAST_SKILL);
         event.register(KEY_SUMMON_WEAPON);
         event.register(KEY_CONFIG);
+        event.register(KEY_TENRAI);
+        event.register(KEY_TARGET_LOCK);
     }
 
     @SubscribeEvent
@@ -70,6 +76,8 @@ public final class MaguClientRegistry {
         event.registerEntityRenderer(HieEntities.HIE_PRISON.get(), HiePrisonRenderer::new);
         event.registerEntityRenderer(HieEntities.HIE_SPIRE.get(), HieSpireRenderer::new);
         event.registerEntityRenderer(HieEntities.HIE_DEBRIS.get(), HieIceDebrisRenderer::new);
+
+        event.registerEntityRenderer(PikaEntities.PIKA_PROJECTILE.get(), PikaProjectileRenderer::new);
     }
 
     @SubscribeEvent

@@ -26,7 +26,7 @@ public final class MaguClientVfxState {
     public static int selectedSlot = 0; // 0..6
     public static float dockSpringPos = 0.0F;
     public static float dockSpringVel = 0.0F;
-    public static float[] slotScale = new float[]{1, 1, 1, 1, 1, 1, 1};
+    public static float[] slotScale = new float[]{1, 1, 1, 1, 1, 1, 1, 1};
 
     public static float shakeIntensity = 0.0F;
     public static int shakeTicks = 0;
@@ -260,7 +260,7 @@ public final class MaguClientVfxState {
             dockSpringPos = 0.0F;
             dockSpringVel = 0.0F;
         }
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 8; i++) {
             float st = (i == selectedSlot) ? 1.14F : 1.0F;
             slotScale[i] += (st - slotScale[i]) * 0.32F;
         }

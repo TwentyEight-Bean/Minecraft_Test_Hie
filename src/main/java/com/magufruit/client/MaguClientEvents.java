@@ -27,6 +27,13 @@ import com.magufruit.network.RequestOpenConfigC2S;
 import com.magufruit.skill.MaguSkillManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.pikafruit.capability.IPikaData;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.client.PikaClientVfxState;
+import com.pikafruit.client.render.PikaProceduralMeshes;
+import com.pikafruit.network.PikaEffectS2C;
+import com.pikafruit.network.PikaInputC2S;
+import com.pikafruit.registry.PikaItems;
 import com.yonkofruits.client.compat.EpicFightCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,6 +67,7 @@ public final class MaguClientEvents {
         MaguClientVfxState.clearAll();
         GuraClientVfxState.clearAll();
         HieClientVfxState.clearAll();
+        PikaClientVfxState.clearAll();
         EpicFightCompat.clearStateCache();
         prevCastR = false;
         heldSlotOnPress = -1;
@@ -71,6 +79,7 @@ public final class MaguClientEvents {
         if (player.getCapability(MaguDataProvider.MAGU_DATA).map(IMaguData::hasFruit).orElse(false)) return 1;
         if (player.getCapability(GuraDataProvider.GURA_DATA).map(IGuraData::hasFruit).orElse(false)) return 2;
         if (player.getCapability(HieDataProvider.HIE_DATA).map(IHieData::hasFruit).orElse(false)) return 3;
+        if (player.getCapability(PikaDataProvider.PIKA_DATA).map(IPikaData::hasFruit).orElse(false)) return 4;
         return 0;
     }
 
@@ -93,7 +102,8 @@ public final class MaguClientEvents {
         double delta = event.getScrollDelta();
         if (Math.abs(delta) > 0.01) {
             int dir = delta > 0 ? -1 : 1;
-            MaguClientVfxState.selectedSlot = Math.floorMod(MaguClientVfxState.selectedSlot + dir, 7);
+            int slotCount = (getOwnedFruit(mc.player) == 4) ? 8 : 7;
+            MaguClientVfxState.selectedSlot = Math.floorMod(MaguClientVfxState.selectedSlot + dir, slotCount);
             mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.25F, 1.35F + MaguClientVfxState.selectedSlot * 0.05F);
             event.setCanceled(true);
         }
@@ -106,6 +116,7 @@ public final class MaguClientEvents {
         MaguClientVfxState.tick();
         GuraClientVfxState.tick();
         HieClientVfxState.tick();
+        PikaClientVfxState.tick();
         // Phat hoat anh khung xuong Epic Fight thuc su cho moi Player dang bat Battle Mode!
         if (mc.level != null && EpicFightCompat.isEpicFightLoaded()) {
             for (Player p : mc.level.players()) {
@@ -139,6 +150,20 @@ public final class MaguClientEvents {
         while (MaguClientRegistry.KEY_SUMMON_WEAPON.consumeClick()) {
             if (fruitId == 3) MaguNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_SUMMON_SABER));
             else if (fruitId == 2) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_SUMMON_WEAPON));
+            else if (fruitId == 4) MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_SUMMON_SWORD));
+        }
+
+        // [B] Direct Pika Tenrai quick-cast & [Mouse 4] Manual Target Lock (works anytime!)
+        if (fruitId == 4) {
+            while (MaguClientRegistry.KEY_TENRAI.consumeClick()) {
+                MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_B_PRESS));
+            }
+            while (MaguClientRegistry.KEY_TARGET_LOCK.consumeClick()) {
+                MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_MANUAL_LOCK));
+            }
+        } else {
+            while (MaguClientRegistry.KEY_TENRAI.consumeClick()) {}
+            while (MaguClientRegistry.KEY_TARGET_LOCK.consumeClick()) {}
         }
 
         // Spacebar jump ramp during Hie [F]
@@ -151,7 +176,9 @@ public final class MaguClientEvents {
 
         // When Combat Mode [TAB] is ON: 1..7 select skill slot without changing vanilla hotbar!
         if (MaguClientVfxState.combatMode) {
-            for (int i = 0; i < 7; i++) {
+            int slotCount = (fruitId == 4) ? 8 : 7;
+            if (MaguClientVfxState.selectedSlot >= slotCount) MaguClientVfxState.selectedSlot = 0;
+            for (int i = 0; i < slotCount; i++) {
                 boolean pressed = false;
                 while (mc.options.keyHotbarSlots[i].consumeClick()) {
                     pressed = true;
@@ -212,6 +239,18 @@ public final class MaguClientEvents {
                 default -> HieInputC2S.ACTION_F_TOGGLE;
             };
             MaguNetwork.sendToServer(new HieInputC2S(act));
+        } else if (fruitId == 4) {
+            int act = switch (slot) {
+                case 0 -> PikaInputC2S.ACTION_Z_PRESS;
+                case 1 -> PikaInputC2S.ACTION_X_PRESS;
+                case 2 -> PikaInputC2S.ACTION_C_PRESS;
+                case 3 -> PikaInputC2S.ACTION_G_PRESS;
+                case 4 -> PikaInputC2S.ACTION_V_PRESS;
+                case 5 -> PikaInputC2S.ACTION_R_PRESS;
+                case 6 -> PikaInputC2S.ACTION_F_TOGGLE;
+                default -> PikaInputC2S.ACTION_B_PRESS;
+            };
+            MaguNetwork.sendToServer(new PikaInputC2S(act));
         }
     }
 
@@ -223,6 +262,8 @@ public final class MaguClientEvents {
             if (slot == 0) MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_Z_RELEASE));
         } else if (fruitId == 3) {
             if (slot == 0) MaguNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_Z_RELEASE));
+        } else if (fruitId == 4) {
+            if (slot == 0) MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_Z_RELEASE));
         }
     }
 
@@ -241,6 +282,10 @@ public final class MaguClientEvents {
                 return;
             } else if (fruitId == 2) {
                 MaguNetwork.sendToServer(new GuraInputC2S(GuraInputC2S.ACTION_SUMMON_WEAPON));
+                event.setCanceled(true);
+                return;
+            } else if (fruitId == 4) {
+                MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_SUMMON_SWORD));
                 event.setCanceled(true);
                 return;
             }
@@ -276,6 +321,10 @@ public final class MaguClientEvents {
             MaguNetwork.sendToServer(new HieInputC2S(HieInputC2S.ACTION_M1));
             event.setCanceled(true);
             event.setSwingHand(true);
+        } else if (fruitId == 4 && (mc.player.getMainHandItem().isEmpty() || mc.player.getMainHandItem().is(PikaItems.AMA_NO_MURAKUMO.get()))) {
+            MaguNetwork.sendToServer(new PikaInputC2S(PikaInputC2S.ACTION_M1));
+            event.setCanceled(true);
+            event.setSwingHand(true);
         }
     }
 
@@ -288,7 +337,9 @@ public final class MaguClientEvents {
                 .map(d -> d.hasFruit() && (d.getShimaPhase() == 1 || d.getShimaPhase() == 2 || d.getShimaPhase() == 3)).orElse(false);
         boolean lockHie = p.getCapability(HieDataProvider.HIE_DATA)
                 .map(d -> d.hasFruit() && d.getIceAgeCastTicks() > 0).orElse(false);
-        if (lockMagu || lockGura || lockHie) {
+        boolean lockPika = p.getCapability(PikaDataProvider.PIKA_DATA)
+                .map(d -> d.hasFruit() && (d.getBPhase() > 0 || d.getCPhase() > 0)).orElse(false);
+        if (lockMagu || lockGura || lockHie || lockPika) {
             event.getInput().forwardImpulse = 0; event.getInput().leftImpulse = 0;
             event.getInput().jumping = false; event.getInput().shiftKeyDown = false;
         }
@@ -337,6 +388,11 @@ public final class MaguClientEvents {
             if (h.getIceAgeCastTicks() > 0) event.setFOV(event.getFOV() - 10.0);
             else if (h.isGlideActive()) event.setFOV(event.getFOV() + 10.0);
             else if (h.getGlovePhase() == 2) event.setFOV(event.getFOV() + 14.0);
+        });
+        mc.player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(pk -> {
+            if (!pk.hasFruit()) return;
+            if (pk.isGlideActive() || pk.getXPhase() == 2 || pk.getCPhase() > 0) event.setFOV(event.getFOV() + 14.0);
+            else if (pk.getZState() == IPikaData.Z_CHARGING && pk.getZChargeTicks() >= 26) event.setFOV(event.getFOV() - 6.0);
         });
     }
 
@@ -508,6 +564,35 @@ public final class MaguClientEvents {
                     HieProceduralMeshes.renderSpinningGlacialDrill(ps, buffers, dc, h.getIceAgeCollapseTicks() + pt, time);
                 }
             });
+
+            // --- PIKA PIKA NO MI ---
+            p.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(pk -> {
+                if (!pk.hasFruit()) return;
+                if (pk.getZState() == IPikaData.Z_CHARGING) {
+                    Vec3 fingerPos = EpicFightCompat.resolveHandAnchor(p, pt, true, 0.92);
+                    PikaProceduralMeshes.renderLaserFingerCharge(ps, buffers, fingerPos, pk.getZChargeTicks(), time);
+                }
+                if (pk.getRTicks() > 0 || pk.getRRecastTicks() > 0) {
+                    Vec3 rc = new Vec3(pk.getRCenterX(), pk.getRCenterY(), pk.getRCenterZ());
+                    PikaProceduralMeshes.renderLightClones(ps, buffers, rc, pk.getRTicks(), pk.getRRecastTicks(), time);
+                }
+                if (pk.getBPhase() > 0) {
+                    Vec3 bc = new Vec3(pk.getBCenterX(), pk.getBCenterY(), pk.getBCenterZ());
+                    PikaProceduralMeshes.renderTenraiArsenal(ps, buffers, bc, pk.getBApexY(), pk.getBGateCount(),
+                            pk.getBSeed(), pk.getBTicks(), pt, time, cam.distanceTo(bc));
+                }
+                if (p == mc.player && pk.getMarkCount() > 0) {
+                    int[] mids = {pk.getMarkEntityId0(), pk.getMarkEntityId1(), pk.getMarkEntityId2()};
+                    for (int mid : mids) {
+                        if (mid < 0) continue;
+                        net.minecraft.world.entity.Entity target = mc.level.getEntity(mid);
+                        if (target != null && target.isAlive()) {
+                            Vec3 top = target.getPosition(pt).add(0, target.getBbHeight(), 0);
+                            PikaProceduralMeshes.renderLightMarkReticle(ps, buffers, top, time);
+                        }
+                    }
+                }
+            });
         }
 
         // 2. MAGU WORLD BURSTS
@@ -577,6 +662,33 @@ public final class MaguClientEvents {
                 }
                 case HieEffectS2C.FX_LAYERED_EXPLOSION, HieEffectS2C.FX_ICE_AGE_CATACLYSM ->
                         HieProceduralMeshes.renderLayeredIceExplosion(ps, buffers, b.pos, b.scale, hProg, b.seed, b.age + pt);
+                default -> {}
+            }
+        }
+
+        // 5. PIKA WORLD BURSTS (4-Layer Amber Beams, Hex Portals, Afterimages, Shockwaves, Tenrai Waves!)
+        for (PikaClientVfxState.PikaBurst b : PikaClientVfxState.ACTIVE_BURSTS) {
+            float pProg = Mth.clamp((b.age + pt) / b.maxAge, 0.0F, 1.0F);
+            double cDist = cam.distanceTo(b.start);
+            switch (b.type) {
+                case PikaEffectS2C.FX_BEAM, PikaEffectS2C.FX_YASAKANI_STREAK ->
+                        PikaProceduralMeshes.renderLayeredBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt, cDist);
+                case PikaEffectS2C.FX_MIRROR_PORTAL ->
+                        PikaProceduralMeshes.renderHexPortal(ps, buffers, b.start, b.scale, (1.0F - pProg) * 0.90F, b.yaw, false, b.age + pt);
+                case PikaEffectS2C.FX_AFTERIMAGE ->
+                        PikaProceduralMeshes.renderGoldenAfterimage(ps, buffers, b.start, b.yaw, (1.0F - pProg) * 0.78F);
+                case PikaEffectS2C.FX_SHOCKWAVE ->
+                        PikaProceduralMeshes.renderShockwaveRing(ps, buffers, b.start, b.scale, pProg, b.age + pt);
+                case PikaEffectS2C.FX_SOLAR_FLASH ->
+                        PikaProceduralMeshes.renderSolarFlash(ps, buffers, b.start, b.scale, pProg, b.age + pt);
+                case PikaEffectS2C.FX_SWORD_ARC ->
+                        PikaProceduralMeshes.renderLightSwordArc(ps, buffers, b.start, b.scale, pProg, b.yaw);
+                case PikaEffectS2C.FX_TENRAI_WAVE ->
+                        PikaProceduralMeshes.renderTenraiWaveBeams(ps, buffers, b.start, b.end.y, b.scale, (int) b.yaw, b.extra, pProg, b.age + pt, cDist);
+                case PikaEffectS2C.FX_TENRAI_FINAL -> {
+                    PikaProceduralMeshes.renderLayeredBeam(ps, buffers, new Vec3(b.start.x, b.end.y + 4.0, b.start.z), b.start, 2.2F, pProg, b.age + pt, cDist);
+                    PikaProceduralMeshes.renderSolarFlash(ps, buffers, b.start, b.scale * 1.15F, pProg, b.age + pt);
+                }
                 default -> {}
             }
         }

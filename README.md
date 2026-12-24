@@ -1,20 +1,19 @@
-# Yonko Devil Fruits v6.2.3 FINAL (Magu Magu · Gura Gura · Hie Hie — Forge 1.20.1)
+# Yonko Devil Fruits v7.0.0 — Magu · Gura · Hie · Pika (Forge 1.20.1)
 
-Phiên bản **Final Release v6.2.3** (Minecraft Forge 1.20.1 · Forge 47.3.0 · Java 17 · Official Mojang Mappings).
+Bản mở rộng **v7.0.0** tích hợp trọn bộ **Pika Pika no Mi (Admiral Kizaru — Light Speed Assassin / Precision Laser Marksman)** vào hệ thống **Yonko Devil Fruits** trên **Minecraft Forge 1.20.1 (Forge 47.3.0, Java 17, Official Mojang Mappings, 0 dependency cứng)**.
 
-## Những tinh chỉnh dứt điểm ở v6.2.3
-1. **Khôi phục trọn bộ Timer HUD 3.0 của v5.5 (2 thanh: Dynamic Capsule + Micro-Telemetry Chip):**
-   - **Thanh 1 (`56 × 15 px` Dynamic Capsule):** Đếm tiến thời gian vận chiêu / gồng delay (`0.0s → max`), số giây nằm gọn bên trong viên thuốc kính mờ (khớp `C_MAX_CHARGE = 18`, `MEIGO_WINDUP_TICKS = 7`).
-   - **Thanh 2 (`50 × 13 px` Micro-Telemetry Chip):** Đếm ngược thời lượng hoạt động kỹ năng/lãnh địa (`max → 0.0s`) kèm chấm kim cương nhấp nháy và 5 hạt năng lượng tắt dần.
-2. **Tắt hiệu ứng & nội tại đánh thường Trái Ác Quỷ khi đang cầm vũ khí:**
-   - **Magu:** Chỉ kích hoạt nội tại đánh thường khi **tay không** (`mainHand.isEmpty()`); cầm bất kỳ vũ khí/vật phẩm nào sẽ tắt hoàn toàn hiệu ứng đánh thường của trái.
-   - **Gura:** Cầm vũ khí thường sẽ tắt sạch hiệu ứng đánh thường của trái; chỉ khi tay không mới tạo Vết Nứt mini (khi cầm `Murakumogiri` chỉ giữ nội tại `+20%` cộng hưởng riêng của Đại Đao).
-   - **Hie:** Cầm vũ khí thường sẽ tắt sạch hiệu ứng đánh thường của trái; chỉ kích hoạt khi tay không hoặc khi triệu hồi chính `Ice Saber` bằng `[H]`.
-3. **Bỏ sạch VFX đánh thường nhựa của Trái Magu — chỉ để các tia lửa nhỏ tinh tế:**
-   - Gỡ bỏ hoàn toàn găng tay 3D (`renderHandTrackedMagmaGauntlet`), vệt chém (`FX_MELEE_ARC` / `renderFlipbookMagmaSlash`) và texture thừa `magma_slash_4x4.png`.
-   - Khi đánh tay không (cả Mining Mode lẫn Epic Fight Battle Mode), chỉ xuất hiện **các tia lửa nhỏ gọn (`SMALL_FLAME` + `FLAME` + `LAVA`)** đủ để nhận biết nội tại đốt cháy & tích `Core Heat`.
-4. **Bảo toàn 100% toàn bộ 10 bản sửa logic của v6.1.0** (tách sát thương kỹ năng/đánh thường bằng `SKILL_DAMAGE_DEPTH`, miễn sát thương rơi sau Magma Surge, bảo vệ thú cưng, 1.25s Post-Cast GCD, Hie Kill Credit, dọn trạng thái đổi chiều, chuỗi combo 3 trái và Epic Fight 20.14.17 Diagnostics).
-
-5. **Sửa triệt để bug mất vĩnh viễn vật phẩm đang cầm khi bấm `[H]` triệu hồi vũ khí (v6.2.3):**
-   - **Hie Hie (`Ice Saber`):** Lưu an toàn nguyên vẹn `ItemStack` (giữ đủ số lượng, độ bền, enchant, NBT) và ô hotbar gốc vào `HieData` (persisted qua NBT). Bấm `[H]` lần nữa sẽ thu hồi kiếm và trả đúng item về đúng ô ban đầu (fallback vào kho đồ / thả dưới chân nếu ô cũ bị chiếm & túi đầy 100%); đồng thời tự động khôi phục khi nhấn `Q` hủy kiếm, chết, uống Xô Sữa hoặc đổi trái.
-   - **Gura Gura (`Murakumogiri`):** Nếu đã có sẵn `Murakumogiri` trong túi sẽ **đổi chỗ trực tiếp** 2 ô (không xóa vũ khí, giữ nguyên enchant, bấm `[H]` lần nữa đổi trả lại); nếu chưa có sẽ cất giữ an toàn item đang cầm vào `GuraData` NBT rồi triệu hồi và khôi phục lại y hệt khi tắt `[H]` hoặc chết/đổi trái.
+## Điểm nổi bật của Pika Pika no Mi (v7.0.0)
+- **Hệ tài nguyên `Photon Energy` (`0–1000`, số nguyên lưu NBT):** Hồi `+2.5/s` ngoài giao tranh, `+1.5/s` trong giao tranh; thưởng `M1 +8` (tối đa `+16/2s`), kỹ năng `+4`/mục tiêu duy nhất (tối đa `+20/cast`), `Logia Light Reflex +15` (CD `6s`), tiêu diệt mục tiêu có `Light Mark +12`; giữ `50%` khi chết (chỉnh trong `yonkofruits-pika-common.toml`).
+- **Bộ 10 kỹ năng & điều khiển linh hoạt:**
+  - Menu Liquid Glass `[TAB]` tự mở rộng lên **8 ô (`1–8` + Lăn chuột + `R`)** khi cầm Pika (giữ nguyên 7 ô cho Magu/Gura/Hie), kèm phím tắt trực tiếp **`[B]` (Tenrai)** và **`[Mouse 4]` (Manual Target Lock)** có thể đổi phím.
+  - **`M1`:** Đấm tia sáng gọn khi tay không / Combo 3 nhịp khi cầm `Ama no Murakumo` (tắt nội tại trái khi cầm vũ khí thường).
+  - **`[H]` `Ama no Murakumo`:** Kiếm Ánh Sáng 3D dùng cơ chế **NBT Stash/Restore an toàn** từ v6.2.3 (không mất item đang cầm, cấm vứt, tự tan khi chết); Chuột phải bắn thương ánh sáng (`35` Energy, CD `10s`).
+  - **`1` (`Z`) `Laser Finger`:** 5 cấp gồng (`0.00–3.20s`, tự hạ cấp nếu thiếu Energy, tự phóng ở `3.20s`), tia 4 lớp vàng hổ phách–trắng ngà chống cháy trắng.
+  - **`2` (`X`) `Light Speed Kick`:** Lướt đá an toàn qua `SafeTeleportService` + gắn `Light Mark`.
+  - **`3` (`C`) `Yata no Kagami` / `Photon Execution`:** Không có Mark → gương lục giác 3D dịch chuyển an toàn; có `1–3` Mark → chuỗi hành quyết tuần tự tới 3 mục tiêu + đá hất không + laser kết liễu.
+  - **`4` (`G`) `Solar Flash`:** Bùng chớp quang học 8 block (không phải Haki), gây mù ngắn + gắn tối đa 3 `Light Mark`.
+  - **`5` (`V`) `Yasakani no Magatama`:** Nhảy lơ lửng tại chỗ (0 `setNoGravity`, 0 lao vào địch) xả 16 làn đạn server / ~32 vệt tia client, ưu tiên mục tiêu có Mark, trần `1.2 × D_SINGLE`.
+  - **`6` (`R`) `Light Clones` (Ultimate A — `720` Energy, CD `70s`, `35s` Ultimate Lockout):** 4 Phân Thân Ánh Sáng client-rendered tấn công 8s + Recast `[R]` hội tụ kết liễu.
+  - **`7` (`F`) `Photon Glide`:** Chuỗi chớp ánh sáng có kiểm tra va chạm quét 0.25b (0 `setNoGravity`, miễn sát thương rơi khi tắt).
+  - **`8` (`B`) `Tenrai – Thousand Light Spears` (Ultimate B — đúng `1000` Energy, CD `120s`):** Thăng thiên an toàn, mở 30 cổng lục giác xoắn ốc Golden-Angle, gồng đúng `5.0s` (`100 ticks`), 3 đợt mưa tia xuyên địa hình sâu `24b` (tắt phá block mặc định), trần sát thương theo `Cast Hit Ledger`.
+- **Lệnh nhanh:** `/pika give`, `/pika energy 1000`, `/pika weapon`, `/pika cooldown reset`, `/pika vfx <low|medium|high>`, `/pika clear`, `/pika menu` (hoặc bấm `[K]` chọn nút **`PIKA`**).

@@ -12,6 +12,11 @@ import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.MaguClientVfxState;
 import com.magufruit.config.MaguConfig;
 import com.magufruit.skill.MaguSkillManager;
+import com.pikafruit.capability.IPikaData;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.client.PikaClientVfxState;
+import com.pikafruit.config.PikaConfig;
+import com.pikafruit.skill.PikaSkillManager;
 import com.yonkofruits.core.IYonkoCoreData;
 import com.yonkofruits.core.YonkoCombatCore;
 import com.yonkofruits.core.YonkoCoreProvider;
@@ -56,6 +61,11 @@ public final class YonkoModernHudOverlay {
             float f = HieClientVfxState.blizzardSkyTicks / (float) Math.max(1, HieClientVfxState.blizzardSkyMax);
             int a = (int) (f * 54.0F);
             gg.fill(0, 0, w, h, (a << 24) | 0x7CE6FF);
+        }
+        if (PikaClientVfxState.amberFlashTicks > 0) {
+            float f = PikaClientVfxState.amberFlashTicks / (float) Math.max(1, PikaClientVfxState.amberFlashMax);
+            int a = (int) (f * 68.0F);
+            gg.fill(0, 0, w, h, (a << 24) | 0xFFB703);
         }
     };
 
@@ -122,36 +132,41 @@ public final class YonkoModernHudOverlay {
         IMaguData magu = mc.player.getCapability(MaguDataProvider.MAGU_DATA).resolve().orElse(null);
         IGuraData gura = mc.player.getCapability(GuraDataProvider.GURA_DATA).resolve().orElse(null);
         IHieData  hie  = mc.player.getCapability(HieDataProvider.HIE_DATA).resolve().orElse(null);
+        IPikaData pika = mc.player.getCapability(PikaDataProvider.PIKA_DATA).resolve().orElse(null);
         IYonkoCoreData core = mc.player.getCapability(YonkoCoreProvider.CORE_DATA).resolve().orElse(null);
 
         int fruitId = 0;
         if (magu != null && magu.hasFruit()) fruitId = 1;
         else if (gura != null && gura.hasFruit()) fruitId = 2;
         else if (hie != null && hie.hasFruit()) fruitId = 3;
+        else if (pika != null && pika.hasFruit()) fruitId = 4;
         if (fruitId == 0) return;
 
         int accentColor = switch (fruitId) {
             case 1 -> 0xFFFF5A1F;
             case 2 -> 0xFFE6FAFF;
+            case 4 -> 0xFFFFB703;
             default -> 0xFF56EEE6;
         };
         int accentDeep = switch (fruitId) {
             case 1 -> 0xFF8C1C08;
             case 2 -> 0xFF287FA8;
+            case 4 -> 0xFF9C6200;
             default -> 0xFF1A4E8A;
         };
 
-        float energy = core != null ? core.getEnergy() : IYonkoCoreData.MAX_ENERGY;
+        int maxEnergyInt = (fruitId == 4) ? PikaConfig.MAX_ENERGY.get() : (int) IYonkoCoreData.MAX_ENERGY;
+        float energy = (fruitId == 4 && pika != null) ? pika.getPhotonEnergy() : (core != null ? core.getEnergy() : IYonkoCoreData.MAX_ENERGY);
         int gcd = core != null ? core.getGlobalCooldown() : 0;
 
         // =====================================================================
-        // 1. MANA NUMBER DIRECTLY ABOVE HUNGER BAR
+        // 1. MANA / PHOTON ENERGY NUMBER DIRECTLY ABOVE HUNGER BAR
         //    [NOTE FOR FUTURE CUSTOM UI: x = w/2 + 10, y = h - 50, width = 81px]
         // =====================================================================
         int manaX = w / 2 + 10;
         int manaY = h - 50;
         int manaCol = energy < 150.0F ? 0xFFFF5C5C : (energy < 350.0F ? 0xFFFFD166 : accentColor);
-        String manaTxt = String.format("%d / %d", Math.round(energy), (int) IYonkoCoreData.MAX_ENERGY);
+        String manaTxt = String.format("%d / %d", Math.round(energy), maxEnergyInt);
         int tw = mc.font.width(manaTxt);
         int pillX = manaX + (81 - tw) / 2 - 4;
         drawRoundedGlassBox(gg, pillX, manaY - 1, tw + 8, 11, 0xAA0A111A, 0x33FFFFFF, manaCol);
@@ -173,14 +188,16 @@ public final class YonkoModernHudOverlay {
             return;
         }
 
+        int slotCount = (fruitId == 4) ? 8 : 7;
         String[] names = getSkillNames(fruitId);
-        int[] cds = getCooldowns(fruitId, magu, gura, hie);
+        int[] cds = getCooldowns(fruitId, magu, gura, hie, pika);
         int[] maxCds = getMaxCooldowns(fruitId);
-        boolean[] recasts = getRecastFlags(fruitId, magu, gura, hie);
-        float ultPct = getUltimateGaugePercent(fruitId, magu, gura, hie);
+        boolean[] recasts = getRecastFlags(fruitId, magu, gura, hie, pika);
+        float[] costs = getSlotCosts(fruitId, pika);
+        float ultPct = getUltimateGaugePercent(fruitId, magu, gura, hie, pika);
         boolean ultFull = ultPct >= 0.999F;
 
-        int totalH = 7 * SLOT_SIZE + 6 * SLOT_GAP;
+        int totalH = slotCount * SLOT_SIZE + (slotCount - 1) * SLOT_GAP;
         int startY = (h - totalH) / 2;
         int dockWidth = SLOT_SIZE + 14;
         float slideOffset = (1.0F - anim) * (dockWidth + 24.0F);
@@ -205,7 +222,7 @@ public final class YonkoModernHudOverlay {
         int sel = MaguClientVfxState.selectedSlot;
         float costMult = MaguConfig.ENERGY_COST_MULTIPLIER.get().floatValue();
 
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < slotCount; i++) {
             float waveLag = Mth.clamp(anim * 1.18F - i * 0.032F, 0.0F, 1.25F);
             float scale = Math.max(0.05F, waveLag) * MaguClientVfxState.slotScale[i];
             int sz = Math.max(6, Math.round(SLOT_SIZE * Math.min(1.18F, scale)));
@@ -218,9 +235,11 @@ public final class YonkoModernHudOverlay {
             boolean isRecast = recasts[i];
             int cd = cds[i];
             int maxCd = Math.max(1, maxCds[i]);
-            float reqEnergy = Math.round(SLOT_COSTS[i] * costMult);
+            float reqEnergy = Math.round(costs[i] * costMult);
             boolean enoughMana = isRecast || energy >= reqEnergy;
-            boolean lockedUlt = (i == 5 && fruitId != 2 && !ultFull && !isRecast && cd <= 0);
+            boolean pikaUltLock = (fruitId == 4 && pika != null && (i == 5 || i == 7) && pika.getUltLockoutTicks() > 0 && !isRecast);
+            boolean lockedUlt = pikaUltLock || (i == 5 && (fruitId == 1 || fruitId == 3) && !ultFull && !isRecast && cd <= 0)
+                    || (fruitId == 4 && i == 7 && !ultFull && cd <= 0);
 
             int bgCol = isSel ? 0xDD142336 : 0xB409121E;
             int borderCol = isRecast ? 0xFFFFFFFF : (isSel ? accentColor : 0x44FFFFFF);
@@ -264,6 +283,16 @@ public final class YonkoModernHudOverlay {
             }
         }
 
+        // Pika Light Mark Counter Pill above dock
+        if (fruitId == 4 && pika != null && pika.getMarkCount() > 0) {
+            String mkTxt = "MARKS " + pika.getMarkCount() + "/" + PikaConfig.MARK_MAX_TARGETS.get();
+            int mw = mc.font.width(mkTxt) + 10;
+            int mx = leftSide ? Math.max(6, baseSlotX) : Math.min(w - mw - 6, baseSlotX + SLOT_SIZE - mw);
+            int my = startY - 18;
+            drawRoundedGlassBox(gg, mx, my, mw, 13, 0xCC120D04, 0x77FFD60A, 0xFFFFB703);
+            gg.drawString(mc.font, mkTxt, mx + 5, my + 3, 0xFFFFE45E, true);
+        }
+
         if (MaguClientVfxState.comboResetTicks > 0 && MaguClientVfxState.comboDamageTotal > 0.1F) {
             String dmgTxt = String.format("%.1f DMG (%d)", MaguClientVfxState.comboDamageTotal, MaguClientVfxState.comboHitCount);
             int dw = mc.font.width(dmgTxt) + 12;
@@ -295,14 +324,24 @@ public final class YonkoModernHudOverlay {
         return switch (fruitId) {
             case 1 -> new String[]{"Dai Funka", "Volcanic Eruption", "Inugami Guren", "Meigo (Haki)", "Ryusei Kazan", "Punk Hazard", "Magma Surge"};
             case 2 -> new String[]{"Kaishin", "Seismic Faultline", "Spatial Clamp", "Heaven Splitter", "Twin Tsunamis", "Shima Yurashi", "Sovereign's Leap"};
+            case 4 -> new String[]{"Laser Finger", "Light Speed Kick", "Yata / Execution", "Solar Flash", "Yasakani Magatama", "Light Clones", "Photon Glide", "TENRAI [B]"};
             default -> new String[]{"Ice Partisan", "Pheasant Beak", "Ice Time Capsule", "Ice Glove (Haki)", "Glacial Meteor", "ICE AGE", "Glacial Slipstream"};
         };
     }
 
-    private static int[] getCooldowns(int fruitId, IMaguData m, IGuraData g, IHieData h) {
+    private static float[] getSlotCosts(int fruitId, IPikaData p) {
+        if (fruitId == 4) {
+            float cCost = (p != null && p.getMarkCount() > 0) ? 240.0F : 50.0F;
+            return new float[]{30.0F, 90.0F, cCost, 110.0F, 160.0F, 720.0F, 25.0F, (float) PikaConfig.MAX_ENERGY.get()};
+        }
+        return SLOT_COSTS;
+    }
+
+    private static int[] getCooldowns(int fruitId, IMaguData m, IGuraData g, IHieData h, IPikaData p) {
         return switch (fruitId) {
             case 1 -> new int[]{m.getCdZ(), m.getCdX(), m.getCdC(), m.getCdG(), m.getCdV(), m.getCdR(), m.getCdF()};
             case 2 -> new int[]{g.getCdZ(), g.getCdX(), g.getCdC(), g.getCdG(), g.getCdV(), g.getCdR(), g.getCdF()};
+            case 4 -> new int[]{p.getCdZ(), p.getCdX(), p.getCdC(), p.getCdG(), p.getCdV(), p.getCdR(), p.getCdF(), p.getCdB()};
             default -> new int[]{h.getCdZ(), h.getCdX(), h.getCdC(), h.getCdG(), h.getCdV(), h.getCdR(), h.getCdF()};
         };
     }
@@ -311,12 +350,13 @@ public final class YonkoModernHudOverlay {
         return switch (fruitId) {
             case 1 -> new int[]{MaguSkillManager.CD_Z, MaguSkillManager.CD_X, MaguSkillManager.CD_C, MaguSkillManager.CD_G, MaguSkillManager.CD_V, MaguSkillManager.CD_R, MaguSkillManager.CD_F};
             case 2 -> new int[]{GuraSkillManager.CD_Z, GuraSkillManager.CD_X, GuraSkillManager.CD_C, GuraSkillManager.CD_G, GuraSkillManager.CD_V, GuraSkillManager.CD_R, GuraSkillManager.CD_F};
+            case 4 -> new int[]{PikaSkillManager.CD_Z, PikaSkillManager.CD_X, PikaSkillManager.CD_C_EXEC, PikaSkillManager.CD_G, PikaSkillManager.CD_V, PikaSkillManager.CD_R, PikaSkillManager.CD_F, PikaSkillManager.CD_B};
             default -> new int[]{HieSkillManager.CD_Z, HieSkillManager.CD_X, HieSkillManager.CD_C, HieSkillManager.CD_G, HieSkillManager.CD_V, HieSkillManager.CD_R, HieSkillManager.CD_F};
         };
     }
 
-    private static boolean[] getRecastFlags(int fruitId, IMaguData m, IGuraData g, IHieData h) {
-        boolean[] r = new boolean[7];
+    private static boolean[] getRecastFlags(int fruitId, IMaguData m, IGuraData g, IHieData h, IPikaData p) {
+        boolean[] r = new boolean[8];
         if (fruitId == 1 && m != null) {
             r[5] = m.getDomainTicks() > 0 && m.getDomainPullTicks() == 0;
             r[6] = m.isSurgeActive();
@@ -326,14 +366,18 @@ public final class YonkoModernHudOverlay {
             r[4] = h.getMeteorPhase() == 1 && h.getMeteorTicks() >= HieSkillManager.METEOR_MIN_THROW;
             r[5] = h.getIceAgeDomainTicks() > 0 && h.getIceAgeCollapseTicks() == 0;
             r[6] = h.isGlideActive();
+        } else if (fruitId == 4 && p != null) {
+            r[5] = p.getRTicks() > 0 && p.getRRecastTicks() == 0;
+            r[6] = p.isGlideActive();
         }
         return r;
     }
 
-    private static float getUltimateGaugePercent(int fruitId, IMaguData m, IGuraData g, IHieData h) {
+    private static float getUltimateGaugePercent(int fruitId, IMaguData m, IGuraData g, IHieData h, IPikaData p) {
         return switch (fruitId) {
             case 1 -> m != null ? (m.getCoreHeat() / 100.0F) : 0.0F;
             case 2 -> g != null ? (g.getActiveFractureCount() / 5.0F) : 0.0F;
+            case 4 -> p != null ? (p.getPhotonEnergy() / (float) Math.max(1, PikaConfig.MAX_ENERGY.get())) : 0.0F;
             default -> h != null ? (h.getAbsoluteZero() / 100.0F) : 0.0F;
         };
     }

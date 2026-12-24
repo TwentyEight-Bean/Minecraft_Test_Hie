@@ -59,6 +59,11 @@ public final class MaguCombatEvents {
                 com.magufruit.network.QuickFruitActionC2S.clearHie(player);
                 removedAny = true;
             }
+            var pikaOpt = player.getCapability(com.pikafruit.capability.PikaDataProvider.PIKA_DATA).resolve();
+            if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
+                com.magufruit.network.QuickFruitActionC2S.clearPika(player);
+                removedAny = true;
+            }
             if (removedAny) {
                 player.displayClientMessage(
                         Component.literal("Ban da uong sua va go bo hoan toan nang luc Trai Ac Quy.")

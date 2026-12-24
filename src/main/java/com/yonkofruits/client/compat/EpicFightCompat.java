@@ -8,6 +8,9 @@ import com.hiefruit.capability.IHieData;
 import com.hiefruit.registry.HieItems;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
+import com.pikafruit.capability.IPikaData;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.registry.PikaItems;
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -460,6 +463,15 @@ public final class EpicFightCompat {
 
             case "GURA_F_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
             case "GURA_F_DIVE"  -> playSkillAnimation(player, 0.05F, "METEOR_SLAM", "FIST_AIR_SLASH", "SPEAR_TWOHAND_AIR_SLASH");
+            // PIKA PIKA: Stationary casting for Z / V / B (ZERO lunging!), movement for X / C, Tachi for Ama no Murakumo!
+            case "PIKA_Z_CHARGE", "PIKA_V_BARRAGE", "PIKA_B_TENRAI" ->
+                    playSkillAnimation(player, 0.10F, "BIPED_CAST_SPELL", "BIPED_CHARGE", "BIPED_HOLD_TACHI");
+            case "PIKA_X_KICK", "PIKA_C_EXEC" ->
+                    playSkillAnimation(player, 0.04F, "FIST_DASH", "SWEEPING_EDGE", "FIST_AUTO3");
+            case "PIKA_SWORD_1" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO1", "UCHIGATANA_AUTO1", "LONGSWORD_AUTO1");
+            case "PIKA_SWORD_2" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO2", "UCHIGATANA_AUTO2", "LONGSWORD_AUTO2");
+            case "PIKA_SWORD_3" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO3", "UCHIGATANA_AUTO3", "SWEEPING_EDGE");
+            case "PIKA_F_GLIDE" -> playSkillAnimation(player, 0.10F, "BIPED_FLYING", "BIPED_RUN", "BIPED_FALL");
             case "MAGU_F_SURGE", "HIE_F_GLIDE" -> playSkillAnimation(player, 0.12F, "BIPED_FLYING", "BIPED_RUN", "BIPED_FALL");
             default -> {}
         }
@@ -527,6 +539,19 @@ public final class EpicFightCompat {
             if (h.getM1AnimTicks() >= 6) {
                 boolean sab = p.getMainHandItem().is(HieItems.ICE_SABER.get());
                 return (sab ? "SABER_M1_" : "HIE_M1_") + (1 + (h.getM1Combo() % 3));
+            }
+        }
+        IPikaData pk = p.getCapability(PikaDataProvider.PIKA_DATA).resolve().orElse(null);
+        if (pk != null && pk.hasFruit()) {
+            if (pk.getBPhase() > 0) return "PIKA_B_TENRAI";
+            if (pk.getCPhase() > 0) return "PIKA_C_EXEC";
+            if (pk.getXPhase() == 2) return "PIKA_X_KICK";
+            if (pk.getVTicks() > 0) return "PIKA_V_BARRAGE";
+            if (pk.getZState() == IPikaData.Z_CHARGING) return "PIKA_Z_CHARGE";
+            if (pk.isGlideActive()) return "PIKA_F_GLIDE";
+            if (pk.getM1AnimTicks() >= 6) {
+                boolean sw = p.getMainHandItem().is(PikaItems.AMA_NO_MURAKUMO.get());
+                return (sw ? "PIKA_SWORD_" : "HIE_M1_") + (1 + (pk.getM1Combo() % 3));
             }
         }
         return "IDLE";

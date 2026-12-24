@@ -44,6 +44,7 @@ public class MaguFruitItem extends Item {
         if (!level.isClientSide && entity instanceof ServerPlayer player) {
             com.magufruit.network.QuickFruitActionC2S.clearGura(player);
             com.magufruit.network.QuickFruitActionC2S.clearHie(player);
+            com.magufruit.network.QuickFruitActionC2S.clearPika(player);
             player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(data -> {
                 data.setHasFruit(true);
                 data.resetTransientStates();

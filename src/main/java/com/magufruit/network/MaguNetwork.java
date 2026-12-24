@@ -7,6 +7,9 @@ import com.hiefruit.network.HieEffectS2C;
 import com.hiefruit.network.HieInputC2S;
 import com.hiefruit.network.SyncHieDataS2C;
 import com.magufruit.MaguFruitMod;
+import com.pikafruit.network.PikaEffectS2C;
+import com.pikafruit.network.PikaInputC2S;
+import com.pikafruit.network.SyncPikaDataS2C;
 import com.yonkofruits.core.SyncYonkoCoreS2C;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +21,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MaguNetwork {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
     public static SimpleChannel CHANNEL;
     private static int id = 0;
 
@@ -49,6 +52,12 @@ public final class MaguNetwork {
                 .decoder(SyncHieDataS2C::decode).encoder(SyncHieDataS2C::encode).consumerMainThread(SyncHieDataS2C::handle).add();
         CHANNEL.messageBuilder(HieEffectS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(HieEffectS2C::decode).encoder(HieEffectS2C::encode).consumerMainThread(HieEffectS2C::handle).add();
+        CHANNEL.messageBuilder(PikaInputC2S.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(PikaInputC2S::decode).encoder(PikaInputC2S::encode).consumerMainThread(PikaInputC2S::handle).add();
+        CHANNEL.messageBuilder(SyncPikaDataS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(SyncPikaDataS2C::decode).encoder(SyncPikaDataS2C::encode).consumerMainThread(SyncPikaDataS2C::handle).add();
+        CHANNEL.messageBuilder(PikaEffectS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(PikaEffectS2C::decode).encoder(PikaEffectS2C::encode).consumerMainThread(PikaEffectS2C::handle).add();
         CHANNEL.messageBuilder(RequestOpenConfigC2S.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .decoder(RequestOpenConfigC2S::decode).encoder(RequestOpenConfigC2S::encode).consumerMainThread(RequestOpenConfigC2S::handle).add();
         CHANNEL.messageBuilder(OpenConfigGuiS2C.class, id++, NetworkDirection.PLAY_TO_CLIENT)

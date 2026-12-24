@@ -77,10 +77,12 @@ public class MaguConfigScreen extends Screen {
             b.setMessage(Component.literal("So Dame 3D: " + (showDmg ? "ON" : "OFF")));
         });
 
+        int tw4 = (pw - 39) / 4;
+        addQuick(lx, top + 146, tw4, "MAGU", QuickFruitActionC2S.ACT_GIVE_MAGU);
+        addQuick(lx + tw4 + 5, top + 146, tw4, "GURA", QuickFruitActionC2S.ACT_GIVE_GURA);
+        addQuick(lx + (tw4 + 5) * 2, top + 146, tw4, "HIE", QuickFruitActionC2S.ACT_GIVE_HIE);
+        addQuick(lx + (tw4 + 5) * 3, top + 146, tw4, "PIKA", QuickFruitActionC2S.ACT_GIVE_PIKA);
         int tw3 = (pw - 36) / 3;
-        addQuick(lx, top + 146, tw3, "Chon MAGU", QuickFruitActionC2S.ACT_GIVE_MAGU);
-        addQuick(lx + tw3 + 6, top + 146, tw3, "Chon GURA", QuickFruitActionC2S.ACT_GIVE_GURA);
-        addQuick(lx + (tw3 + 6) * 2, top + 146, tw3, "Chon HIE", QuickFruitActionC2S.ACT_GIVE_HIE);
 
         addQuick(lx, top + 168, tw3, "100% No + MP", QuickFruitActionC2S.ACT_FULL_GAUGE_ENERGY);
         addQuick(lx + tw3 + 6, top + 168, tw3, "Reset CD", QuickFruitActionC2S.ACT_RESET_ALL_CD);
@@ -116,7 +118,7 @@ public class MaguConfigScreen extends Screen {
         int pw = 340, ph = 256, left = (this.width - pw) / 2, top = (this.height - ph) / 2;
         gg.fill(left, top, left + pw, top + ph, 0xE608111C);
         gg.fill(left, top, left + pw, top + 2, 0xFF56EEE6);
-        gg.drawCenteredString(this.font, "YONKO DEVIL FRUITS v5.0 — CONTROL PANEL", this.width / 2, top + 9, 0xFFF2FAFF);
+        gg.drawCenteredString(this.font, "YONKO DEVIL FRUITS v7.0 (MAGU · GURA · HIE · PIKA)", this.width / 2, top + 9, 0xFFF2FAFF);
         gg.drawCenteredString(this.font, "[TAB] Mo Menu Skill | [1-7 / Scroll] Chon | [R] Dung Chieu | [H] Vu Khi",
                 this.width / 2, top + 198, 0xFF9AC5DC);
         super.render(gg, mx, my, pt);

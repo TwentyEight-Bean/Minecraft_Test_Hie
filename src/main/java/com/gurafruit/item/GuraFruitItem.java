@@ -63,6 +63,7 @@ public class GuraFruitItem extends Item {
         });
 
         com.magufruit.network.QuickFruitActionC2S.clearHie(player);
+        com.magufruit.network.QuickFruitActionC2S.clearPika(player);
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(data -> {
             data.setHasFruit(true);
             data.resetAllCooldowns();

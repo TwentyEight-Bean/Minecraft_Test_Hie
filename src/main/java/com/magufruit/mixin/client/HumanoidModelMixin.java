@@ -3,6 +3,9 @@ package com.magufruit.mixin.client;
 import com.gurafruit.capability.GuraDataProvider;
 import com.hiefruit.capability.HieDataProvider;
 import com.hiefruit.registry.HieItems;
+import com.pikafruit.capability.IPikaData;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.registry.PikaItems;
 import com.yonkofruits.client.anim.YonkoPosePresets;
 import com.yonkofruits.client.compat.EpicFightCompat;
 import com.gurafruit.registry.GuraItems;
@@ -465,6 +468,82 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             if (player.getMainHandItem().is(HieItems.ICE_SABER.get())) {
                 this.rightArm.xRot = -0.42F + Mth.sin(ageInTicks * 0.08F) * 0.03F;
                 this.rightArm.zRot = 0.12F;
+            }
+        });
+
+        // --- PIKA PIKA NO MI ANIMATIONS ---
+        player.getCapability(PikaDataProvider.PIKA_DATA).ifPresent(pk -> {
+            if (!pk.hasFruit()) return;
+            this.rightLeg.visible = true;
+            this.leftLeg.visible = true;
+
+            // [B] Tenrai: Celestial Ascension pose (arms spread wide, head tilted slightly downward toward target zone)
+            if (pk.getBPhase() > 0) {
+                float tr = Mth.sin(ageInTicks * 2.2F) * 0.06F;
+                this.rightArm.xRot = -2.05F + tr; this.leftArm.xRot = -2.05F - tr;
+                this.rightArm.zRot = 0.85F; this.leftArm.zRot = -0.85F;
+                this.head.xRot = 0.24F;
+                this.rightLeg.xRot = 0.25F; this.leftLeg.xRot = -0.18F;
+                return;
+            }
+            // [V] Yasakani no Magatama: Signature crossed wrists aiming downward!
+            if (pk.getVTicks() > 0) {
+                float tr = Mth.sin(ageInTicks * 3.0F) * 0.05F;
+                this.rightArm.xRot = -1.22F + tr; this.leftArm.xRot = -1.22F - tr;
+                this.rightArm.yRot = 0.58F; this.leftArm.yRot = -0.58F;
+                this.rightArm.zRot = -0.18F; this.leftArm.zRot = 0.18F;
+                this.head.xRot = 0.22F;
+                return;
+            }
+            // [Z] Laser Finger 5-Stage Charge: Iconic single-finger forward aim (tremor increases per stage!)
+            if (pk.getZState() == IPikaData.Z_CHARGING) {
+                int st = com.pikafruit.skill.PikaSkillManager.getLaserStageForTicks(pk.getZChargeTicks());
+                float vib = st >= 3 ? Mth.sin(ageInTicks * (2.0F + st * 0.6F)) * (0.025F * st) : 0.0F;
+                this.body.yRot = 0.28F;
+                this.rightArm.xRot = -1.56F + vib;
+                this.rightArm.yRot = -0.12F;
+                this.rightArm.zRot = 0.08F;
+                this.leftArm.xRot = st >= 4 ? -1.42F : 0.25F;
+                this.leftArm.yRot = st >= 4 ? 0.45F : 0.0F;
+                return;
+            }
+            // [X] Light Speed Kick: High-speed right-leg forward extension!
+            if (pk.getXPhase() == 1) {
+                this.body.xRot = -0.18F;
+                this.rightLeg.xRot = 0.85F;
+                this.rightArm.zRot = 0.55F; this.leftArm.zRot = -0.55F;
+                return;
+            } else if (pk.getXPhase() == 2) {
+                this.body.xRot = -0.25F;
+                this.rightLeg.xRot = -1.58F;
+                this.leftLeg.xRot = 0.45F;
+                this.rightArm.xRot = 0.65F; this.leftArm.xRot = -0.85F;
+                return;
+            }
+            // [C] Photon Execution
+            if (pk.getCPhase() > 0) {
+                this.body.xRot = 0.28F;
+                this.rightArm.xRot = -1.65F; this.leftArm.xRot = 0.45F;
+                return;
+            }
+            // [F] Photon Glide
+            if (pk.isGlideActive()) {
+                this.body.xRot = 0.36F;
+                this.rightArm.xRot = 0.72F; this.rightArm.zRot = 0.42F;
+                this.leftArm.xRot = 0.72F;  this.leftArm.zRot = -0.42F;
+                return;
+            }
+            // [M1] Light Combat / Ama no Murakumo
+            if (pk.getM1AnimTicks() > 0) {
+                float p = 1.0F - (pk.getM1AnimTicks() / 9.0F);
+                float sw = Mth.sin(p * (float) Math.PI);
+                this.rightArm.xRot = -1.58F * sw;
+                this.rightArm.yRot = (pk.getM1Combo() % 2 == 0 ? 0.78F : -0.78F) * sw;
+                return;
+            }
+            if (player.getMainHandItem().is(PikaItems.AMA_NO_MURAKUMO.get())) {
+                this.rightArm.xRot = -0.42F + Mth.sin(ageInTicks * 0.08F) * 0.03F;
+                this.rightArm.zRot = 0.10F;
             }
         });
     }

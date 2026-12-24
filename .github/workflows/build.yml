@@ -1,4 +1,4 @@
-name: Build Yonko Devil Fruits v6.2 FINAL (Magu + Gura + Hie) JAR
+name: Build Yonko Devil Fruits v7.0 FINAL (Magu + Gura + Hie + Pika) JAR
 
 on:
   push:
@@ -31,8 +31,10 @@ jobs:
           jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/ice_saber.json"
           jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/murakumogiri.json"
           jar tf "$JAR_FILE" | grep -q "data/yonkofruits/capabilities/weapons/ice_saber.json"
+          jar tf "$JAR_FILE" | grep -q "assets/yonkofruits/models/item/ama_no_murakumo.json"
+          jar tf "$JAR_FILE" | grep -q "data/yonkofruits/capabilities/weapons/ama_no_murakumo.json"
       - name: Upload Compiled Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: yonko-fruits-v6.2 FINAL-1.20.1-jar
+          name: yonko-fruits-v7.0 FINAL-1.20.1-jar
           path: build/libs/yonko-fruits-final-mod-*.jar

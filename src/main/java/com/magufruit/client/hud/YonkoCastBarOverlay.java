@@ -9,6 +9,10 @@ import com.hiefruit.skill.HieSkillManager;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.skill.MaguSkillManager;
+import com.pikafruit.capability.IPikaData;
+import com.pikafruit.capability.PikaDataProvider;
+import com.pikafruit.config.PikaConfig;
+import com.pikafruit.skill.PikaSkillManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
@@ -271,6 +275,22 @@ public final class YonkoCastBarOverlay {
                         0xFF6A68D6, 0xFF66F4EC);
             }
         }
+
+        var pikaOpt = mc.player.getCapability(PikaDataProvider.PIKA_DATA).resolve();
+        if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
+            IPikaData pk = pikaOpt.get();
+            if (pk.getZState() == IPikaData.Z_CHARGING) {
+                return new CastData(Math.min(PikaSkillManager.Z_MAX_CHARGE, pk.getZChargeTicks() + pt),
+                        PikaSkillManager.Z_MAX_CHARGE, PikaSkillManager.Z_STAGE5_TICK / (float) PikaSkillManager.Z_MAX_CHARGE,
+                        0xFFFFB703, 0xFFFFF8DB);
+            }
+            if (pk.getXPhase() == 1) {
+                return new CastData(pk.getXTicks() + pt, PikaSkillManager.X_WINDUP_TICKS, 0.0F, 0xFFFFB703, 0xFFFFE45E);
+            }
+            if (pk.getBPhase() == 1 && pk.getBTicks() <= PikaSkillManager.B_CHARGE_TICKS) {
+                return new CastData(pk.getBTicks() + pt, PikaSkillManager.B_CHARGE_TICKS, 0.80F, 0xFFE6A817, 0xFFFFF8DB);
+            }
+        }
         return null;
     }
 
@@ -316,6 +336,23 @@ public final class YonkoCastBarOverlay {
             if (h.isGlideActive()) {
                 return new DurationData(HieSkillManager.GLIDE_MAX_TICKS - (h.getGlideTicks() + pt),
                         HieSkillManager.GLIDE_MAX_TICKS, 0xFF5CE1FF);
+            }
+        }
+
+        var pikaOpt = mc.player.getCapability(PikaDataProvider.PIKA_DATA).resolve();
+        if (pikaOpt.isPresent() && pikaOpt.get().hasFruit()) {
+            IPikaData pk = pikaOpt.get();
+            if (pk.getRTicks() > 0 && pk.getRRecastTicks() == 0) {
+                return new DurationData(PikaSkillManager.R_DURATION_TICKS - (pk.getRTicks() + pt),
+                        PikaSkillManager.R_DURATION_TICKS, 0xFFFFD60A);
+            }
+            if (pk.isGlideActive()) {
+                int maxG = PikaConfig.GLIDE_MAX_DURATION_TICKS.get();
+                return new DurationData(maxG - (pk.getGlideTicks() + pt), maxG, 0xFFFFB703);
+            }
+            if (pk.getVTicks() > 0) {
+                return new DurationData(PikaSkillManager.V_END_TICKS - (pk.getVTicks() + pt),
+                        PikaSkillManager.V_END_TICKS, 0xFFFFE45E);
             }
         }
         return null;
