@@ -22,6 +22,11 @@ public interface IGuraData {
     int getActiveFractureCount();
     void setActiveFractureCount(int count);
 
+    float getSeismicResonance();
+    void setSeismicResonance(float v);
+    int getCombatIdleTicks();
+    void setCombatIdleTicks(int t);
+
     // [F] Sovereign's Leap
     int getFState(); void setFState(int state);
     int getFStateTicks(); void setFStateTicks(int ticks);

@@ -463,8 +463,12 @@ public final class EpicFightCompat {
 
             case "GURA_F_STOMP" -> playSkillAnimation(player, 0.05F, "DEMOLITION_LEAP", "BIPED_LANDING", "METEOR_SLAM");
             case "GURA_F_DIVE"  -> playSkillAnimation(player, 0.05F, "METEOR_SLAM", "FIST_AIR_SLASH", "SPEAR_TWOHAND_AIR_SLASH");
-            case "PIKA_Z_CHARGE", "PIKA_Z_SWEEP", "PIKA_G_FLASH", "PIKA_V_BARRAGE", "PIKA_B_TENRAI" ->
-                    playSkillAnimation(player, 0.09F, "BIPED_CAST_SPELL", "BIPED_CHARGE", "BIPED_HOLD_TACHI");
+            case "PIKA_Z_CHARGE", "PIKA_Z_SWEEP" ->
+                    playSkillAnimation(player, 0.06F, "BIPED_CROSSBOW_AIM", "BIPED_BOW_AIM", "BIPED_TRIDENT_AIM", "BIPED_HOLD_SPEAR");
+            case "PIKA_G_FLASH", "PIKA_V_BARRAGE", "PIKA_B_TENRAI" ->
+                    playSkillAnimation(player, 0.09F, "BIPED_TRIDENT_AIM", "BIPED_HOLD_SPEAR", "BIPED_HOLD_TACHI");
+            case "PIKA_F_HOVER" ->
+                    playSkillAnimation(player, 0.06F, "BIPED_IDLE", "BIPED_HOLD_SPEAR");
             case "PIKA_X_KICK", "PIKA_C_ZIP" ->
                     playSkillAnimation(player, 0.04F, "FIST_DASH", "SWEEPING_EDGE", "FIST_AUTO3");
             case "PIKA_SWORD_1" -> playSkillAnimation(player, 0.05F, "TACHI_AUTO1", "UCHIGATANA_AUTO1", "LONGSWORD_AUTO1");
@@ -548,6 +552,7 @@ public final class EpicFightCompat {
             if (pk.getGPhase() > 0) return "PIKA_G_FLASH";
             if (pk.getVTicks() > 0) return "PIKA_V_BARRAGE";
             if (pk.isChargingZ()) return "PIKA_Z_CHARGE";
+            if (pk.getFAirHoverTicks() > 0) return "PIKA_F_HOVER";
             if (pk.getM1AnimTicks() >= 6) {
                 boolean sw = p.getMainHandItem().is(PikaItems.AMA_NO_MURAKUMO.get());
                 return (sw ? "PIKA_SWORD_" : "HIE_M1_") + (1 + (pk.getM1Combo() % 3));

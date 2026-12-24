@@ -88,11 +88,13 @@ public class MaguFruitMod {
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(MaguItems.MAGU_MAGU_NO_MI);
+            event.accept(MaguItems.MAGU_MAGU_NO_MI_CLASSIC);
             event.accept(GuraItems.GURA_GURA_NO_MI); event.accept(GuraItems.MURAKUMOGIRI);
             event.accept(HieItems.HIE_HIE_NO_MI);
             event.accept(PikaItems.PIKA_PIKA_NO_MI);
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(MaguItems.MAGU_MAGU_NO_MI);
+            event.accept(MaguItems.MAGU_MAGU_NO_MI_CLASSIC);
             event.accept(GuraItems.GURA_GURA_NO_MI);
             event.accept(HieItems.HIE_HIE_NO_MI);
             event.accept(PikaItems.PIKA_PIKA_NO_MI);

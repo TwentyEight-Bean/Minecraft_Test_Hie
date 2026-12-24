@@ -118,7 +118,7 @@ public class MaguConfigScreen extends Screen {
         int pw = 340, ph = 256, left = (this.width - pw) / 2, top = (this.height - ph) / 2;
         gg.fill(left, top, left + pw, top + ph, 0xE608111C);
         gg.fill(left, top, left + pw, top + 2, 0xFF56EEE6);
-        gg.drawCenteredString(this.font, "YONKO DEVIL FRUITS v7.3 (MAGU · GURA · HIE · PIKA)", this.width / 2, top + 9, 0xFFF2FAFF);
+        gg.drawCenteredString(this.font, "YONKO DEVIL FRUITS v7.4 (MAGU · GURA · HIE · PIKA)", this.width / 2, top + 9, 0xFFF2FAFF);
         gg.drawCenteredString(this.font, "[TAB] Mo Menu Skill | [1-7 / Scroll] Chon | [R] Dung Chieu | [H] Vu Khi",
                 this.width / 2, top + 198, 0xFF9AC5DC);
         super.render(gg, mx, my, pt);

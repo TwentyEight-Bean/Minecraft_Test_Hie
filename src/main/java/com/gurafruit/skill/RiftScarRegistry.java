@@ -27,9 +27,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *    kich no toan bo vet seo den de tang cuong chan dong.
  */
 public final class RiftScarRegistry {
-    public static final int SCAR_LIFETIME_TICKS = 900; // 45 seconds
-    public static final int MAX_SCARS_PER_OWNER = 12;
-    public static final int ULTIMATE_REQUIRED_SCARS = 3;
+    public static final int SCAR_LIFETIME_TICKS = 600; // 30 seconds
+    public static final int MAX_SCARS_PER_OWNER = 10;
+    public static final int ULTIMATE_REQUIRED_SCARS = 6;
 
     public static final class RiftScar {
         public final int id;

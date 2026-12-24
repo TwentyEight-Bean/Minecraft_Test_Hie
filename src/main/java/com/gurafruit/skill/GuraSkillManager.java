@@ -61,6 +61,7 @@ public final class GuraSkillManager {
     public static final int CD_G = 240;
     public static final int CD_V = 300;
     public static final int CD_R = 440;
+    public static final float COST_GURA_ULT = 520.0F; // Increased Ultimate Mana cost!
     public static final int CD_F = 220;
     public static final int CD_BISENTO = 200; // 10.0s hoi chieu Chuot Phai Murakumogiri!
 
@@ -229,6 +230,15 @@ public final class GuraSkillManager {
             target.invulnerableTime = 0;
             YonkoCombatCore.dealSkillPlayerDamage(sl, caster, target, total);
         }
+    }
+
+    public static void addSeismicResonance(ServerPlayer player, float amount) {
+        player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
+            if (!d.hasFruit() || d.getShimaPhase() > 0) return;
+            float mult = MaguConfig.HEAT_GAIN_MULTIPLIER.get().floatValue();
+            d.setSeismicResonance(d.getSeismicResonance() + amount * mult);
+            d.setCombatIdleTicks(0);
+        });
     }
 
     // =========================================================================
@@ -1165,17 +1175,25 @@ public final class GuraSkillManager {
     // =========================================================================
     private static void startShimaYurashi(ServerPlayer player, IGuraData data) {
         if (data.getCdR() > 0) return;
+        if (data.getSeismicResonance() < 100.0F) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    String.format("[Shima Yurashi] Can 100%% Thanh No Chan Dong! (Hien co: %.0f%%)", data.getSeismicResonance()))
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            return;
+        }
         ServerLevel slCheck = player.serverLevel();
         int nearbyScars = RiftScarRegistry.countScarsNear(slCheck, player.getUUID(), player.position(), 48.0);
         int activeAnchors = getActiveAnchors(slCheck, player, 48.0).size();
-        if (nearbyScars + activeAnchors < RiftScarRegistry.ULTIMATE_REQUIRED_SCARS) {
+        int totalRifts = nearbyScars + activeAnchors;
+        if (totalRifts < RiftScarRegistry.ULTIMATE_REQUIRED_SCARS) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    String.format("[Shima Yurashi] Can tich >= %d Vet Seo / Neo Khong Gian trong 48b! (Hien co: %d seo + %d neo)",
+                    String.format("[Shima Yurashi] Can tich %d-10 Vet Nut / Seo trong 48b! (Hien co: %d seo + %d neo)",
                             RiftScarRegistry.ULTIMATE_REQUIRED_SCARS, nearbyScars, activeAnchors))
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
             return;
         }
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, COST_GURA_ULT)) return;
+        data.setSeismicResonance(0.0F);
 
         ServerLevel sl = player.serverLevel();
         BlockPos g = MaguSkillManager.findGround(sl, player.blockPosition());
@@ -1195,7 +1213,9 @@ public final class GuraSkillManager {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
         }
-        int consumedScars = RiftScarRegistry.detonateScarsNear(sl, player, center, 48.0, 16.0F, true);
+        int scarTotal = Math.min(10, RiftScarRegistry.countScarsNear(sl, player.getUUID(), center, 48.0));
+        float dmgPerScar = 12.0F + Math.max(0, scarTotal - RiftScarRegistry.ULTIMATE_REQUIRED_SCARS) * 3.0F;
+        int consumedScars = RiftScarRegistry.detonateScarsNear(sl, player, center, 48.0, dmgPerScar, true);
         if (consumedScars > 0) {
             player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                     "[Shima Yurashi] Kich no cong huong " + consumedScars + " Vet Seo Khong Gian!").withStyle(net.minecraft.ChatFormatting.GOLD), true);
@@ -1623,6 +1643,12 @@ public final class GuraSkillManager {
                 if (data.getRuptureAnimTicks() == 0) data.setRuptureAnimMode(0);
                 dirty = true;
             }
+            data.setCombatIdleTicks(data.getCombatIdleTicks() + 1);
+            if (data.getCombatIdleTicks() > 160 && data.getSeismicResonance() > 0.0F && data.getShimaPhase() == 0) {
+                data.setSeismicResonance(data.getSeismicResonance() - 0.12F);
+                dirty = true;
+            }
+
             if (data.getM1ResetTicks() > 0) {
                 data.setM1ResetTicks(data.getM1ResetTicks() - 1);
                 if (data.getM1ResetTicks() == 0) { data.setM1Combo(0); dirty = true; }

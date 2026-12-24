@@ -7,6 +7,8 @@ import net.minecraft.world.item.ItemStack;
 public class GuraData implements IGuraData {
     private boolean hasFruit = false;
     private int activeFractureCount = 0;
+    private float seismicResonance = 0.0F;
+    private int combatIdleTicks = 0;
 
     private int fState = F_IDLE;
     private int fStateTicks = 0;
@@ -49,6 +51,10 @@ public class GuraData implements IGuraData {
 
     @Override public int getActiveFractureCount() { return activeFractureCount; }
     @Override public void setActiveFractureCount(int count) { this.activeFractureCount = Math.max(0, Math.min(5, count)); }
+    @Override public float getSeismicResonance() { return seismicResonance; }
+    @Override public void setSeismicResonance(float v) { this.seismicResonance = Math.max(0.0F, Math.min(100.0F, v)); }
+    @Override public int getCombatIdleTicks() { return combatIdleTicks; }
+    @Override public void setCombatIdleTicks(int t) { this.combatIdleTicks = Math.max(0, t); }
 
     @Override public int getFState() { return fState; }
     @Override public void setFState(int state) { this.fState = state; }
@@ -222,6 +228,8 @@ public class GuraData implements IGuraData {
     public void copyFrom(IGuraData o) {
         this.hasFruit = o.hasFruit();
         this.activeFractureCount = o.getActiveFractureCount();
+        this.seismicResonance = o.getSeismicResonance();
+        this.combatIdleTicks = o.getCombatIdleTicks();
         this.fState = o.getFState();
         this.fStateTicks = o.getFStateTicks();
         this.fTargetX = o.getFTargetX(); this.fTargetY = o.getFTargetY(); this.fTargetZ = o.getFTargetZ();

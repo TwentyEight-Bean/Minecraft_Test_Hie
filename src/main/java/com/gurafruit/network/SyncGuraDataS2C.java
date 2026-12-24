@@ -13,6 +13,7 @@ public class SyncGuraDataS2C {
     public final int entityId;
     public final boolean hasFruit;
     public final int activeFractureCount;
+    public final float seismicResonance;
     public final int fState, fStateTicks;
     public final double fTargetX, fTargetY, fTargetZ;
     public final int cdM1, cdZ, cdX, cdC, cdG, cdV, cdR, cdF, cdBisento;
@@ -30,6 +31,7 @@ public class SyncGuraDataS2C {
         this.entityId = entityId;
         this.hasFruit = d.hasFruit();
         this.activeFractureCount = d.getActiveFractureCount();
+        this.seismicResonance = d.getSeismicResonance();
         this.fState = d.getFState();
         this.fStateTicks = d.getFStateTicks();
         this.fTargetX = d.getFTargetX();
@@ -64,6 +66,7 @@ public class SyncGuraDataS2C {
         this.entityId = buf.readVarInt();
         this.hasFruit = buf.readBoolean();
         this.activeFractureCount = buf.readVarInt();
+        this.seismicResonance = buf.readFloat();
         this.fState = buf.readVarInt();
         this.fStateTicks = buf.readVarInt();
         this.fTargetX = buf.readDouble();
@@ -98,6 +101,7 @@ public class SyncGuraDataS2C {
         buf.writeVarInt(m.entityId);
         buf.writeBoolean(m.hasFruit);
         buf.writeVarInt(m.activeFractureCount);
+        buf.writeFloat(m.seismicResonance);
         buf.writeVarInt(m.fState);
         buf.writeVarInt(m.fStateTicks);
         buf.writeDouble(m.fTargetX);

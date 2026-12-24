@@ -17,6 +17,7 @@ public final class GuraClientPacketHandler {
         e.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
             d.setHasFruit(m.hasFruit);
             d.setActiveFractureCount(m.activeFractureCount);
+            d.setSeismicResonance(m.seismicResonance);
             d.setFState(m.fState);
             d.setFStateTicks(m.fStateTicks);
             d.setFTarget(m.fTargetX, m.fTargetY, m.fTargetZ);

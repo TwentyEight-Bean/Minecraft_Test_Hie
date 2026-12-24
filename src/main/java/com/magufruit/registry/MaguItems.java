@@ -16,5 +16,10 @@ public final class MaguItems {
             MaguFruitItem::new
     );
 
+    public static final RegistryObject<Item> MAGU_MAGU_NO_MI_CLASSIC = ITEMS.register(
+            "magu_magu_no_mi_classic",
+            MaguFruitItem::new
+    );
+
     private MaguItems() {}
 }

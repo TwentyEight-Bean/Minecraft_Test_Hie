@@ -11,6 +11,7 @@ import com.gurafruit.registry.GuraItems;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -505,18 +506,18 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.head.xRot = 0.22F;
                 return;
             }
-            // [Z] 5-Stage Overcharge Laser Finger: luon gio thang tay phai ra truoc mat de tu luc (ke ca 0.35s dau!)
+            // [Z] 5-Stage Overcharge Laser Finger: KHOA CUNG tay phai gio thang ra truoc mat theo huong nhin!
             if (pk.isChargingZ() || pk.getZRecoilTicks() > 0) {
                 int st = pk.isChargingZ() ? com.pikafruit.skill.PikaSkillManager.getLaserStageForTicks(pk.getZChargeTicks()) : 2;
-                float vib = (pk.isChargingZ() && st > 0) ? Mth.sin(ageInTicks * (1.8F + st * 0.9F)) * (0.016F * st) : 0.0F;
-                this.body.yRot = 0.14F + st * 0.04F;
-                this.body.xRot = st >= 4 ? -0.08F : 0.0F;
-                this.rightArm.xRot = -1.57F + this.head.xRot * 0.85F + vib;
-                this.rightArm.yRot = -0.06F;
-                this.rightArm.zRot = 0.04F;
-                this.leftArm.xRot = st >= 4 ? (-1.45F + this.head.xRot * 0.65F) : 0.18F;
-                this.leftArm.yRot = st >= 4 ? 0.48F : 0.0F;
-                this.leftArm.zRot = st >= 4 ? 0.0F : -0.12F;
+                float vib = (pk.isChargingZ() && st > 0) ? Mth.sin(ageInTicks * (2.0F + st * 0.8F)) * (0.012F * st) : 0.0F;
+                this.body.yRot = 0.12F;
+                this.body.xRot = 0.0F;
+                this.rightArm.xRot = -1.5708F + this.head.xRot + vib;
+                this.rightArm.yRot = this.head.yRot - 0.05F;
+                this.rightArm.zRot = 0.0F;
+                this.leftArm.xRot = st >= 4 ? (-1.46F + this.head.xRot * 0.85F) : 0.16F;
+                this.leftArm.yRot = st >= 4 ? (this.head.yRot + 0.45F) : 0.0F;
+                this.leftArm.zRot = st >= 4 ? 0.0F : -0.10F;
                 this.rightLeg.xRot = 0.0F; this.leftLeg.xRot = 0.0F;
                 return;
             }
@@ -579,5 +580,14 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.rightArm.zRot = 0.10F;
             }
         });
+
+        // Dong bo lop ao ngoai (Sleeve/Jacket/Pants) cua PlayerModel de tay ao luon di theo khung xuong!
+        if ((Object) this instanceof PlayerModel<?> pm) {
+            pm.rightSleeve.copyFrom(this.rightArm);
+            pm.leftSleeve.copyFrom(this.leftArm);
+            pm.jacket.copyFrom(this.body);
+            pm.rightPants.copyFrom(this.rightLeg);
+            pm.leftPants.copyFrom(this.leftLeg);
+        }
     }
 }

@@ -7,6 +7,7 @@ import com.hiefruit.capability.HieDataProvider;
 import com.hiefruit.capability.IHieData;
 import com.hiefruit.client.HieClientVfxState;
 import com.hiefruit.skill.HieSkillManager;
+import com.magufruit.MaguFruitMod;
 import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.MaguClientVfxState;
@@ -30,6 +31,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
@@ -47,6 +49,31 @@ public final class YonkoModernHudOverlay {
             YonkoCombatCore.COST_SLOT_1_Z, YonkoCombatCore.COST_SLOT_2_X, YonkoCombatCore.COST_SLOT_3_C,
             YonkoCombatCore.COST_SLOT_4_G, YonkoCombatCore.COST_SLOT_5_V, YonkoCombatCore.COST_SLOT_6_R,
             YonkoCombatCore.COST_SLOT_7_F
+    };
+
+    private static ResourceLocation skillTex(String name) {
+        return new ResourceLocation(MaguFruitMod.MOD_ID, "textures/gui/skills/" + name + ".png");
+    }
+
+    private static final ResourceLocation[] MAGU_ICONS = {
+            skillTex("magu_z_dai_funka"), skillTex("magu_x_volcanic_eruption"), skillTex("magu_c_inugami_guren"),
+            skillTex("magu_g_meigo"), skillTex("magu_v_ryusei_kazan"), skillTex("magu_r_punk_hazard"),
+            skillTex("magu_f_surge")
+    };
+    private static final ResourceLocation[] GURA_ICONS = {
+            skillTex("gura_z_kaishin"), skillTex("gura_x_resonance_rupture"), skillTex("gura_c_spatial_clamp"),
+            skillTex("gura_g_heaven_splitter"), skillTex("gura_v_twin_tsunamis"), skillTex("gura_r_shima_yurashi"),
+            skillTex("gura_f_leap")
+    };
+    private static final ResourceLocation[] HIE_ICONS = {
+            skillTex("hie_z_ice_partisan"), skillTex("hie_x_pheasant_beak"), skillTex("hie_c_ice_time_capsule"),
+            skillTex("hie_g_ice_glove"), skillTex("hie_v_glacial_meteor"), skillTex("hie_r_ice_age"),
+            skillTex("hie_f_glide")
+    };
+    private static final ResourceLocation[] PIKA_ICONS = {
+            skillTex("pika_z_laser_finger"), skillTex("pika_x_light_kick"), skillTex("pika_c_yata_no_kagami"),
+            skillTex("pika_g_solar_flash"), skillTex("pika_v_yasakani"), skillTex("pika_r_light_clones"),
+            skillTex("pika_f_step"), skillTex("pika_b_tenrai")
     };
 
     private YonkoModernHudOverlay() {}
@@ -232,11 +259,11 @@ public final class YonkoModernHudOverlay {
             boolean isRecast = recasts[i];
             int cd = cds[i];
             int maxCd = Math.max(1, maxCds[i]);
-            float baseCost = (fruitId == 4 && i == 7) ? YonkoCombatCore.COST_SLOT_6_R : (i < SLOT_COSTS.length ? SLOT_COSTS[i] : YonkoCombatCore.COST_SLOT_6_R);
+            float baseCost = (fruitId == 4 && i == 7) ? YonkoCombatCore.COST_SLOT_6_R : ((fruitId == 2 && i == 5) ? GuraSkillManager.COST_GURA_ULT : (i < SLOT_COSTS.length ? SLOT_COSTS[i] : YonkoCombatCore.COST_SLOT_6_R));
             if (fruitId == 4 && i == 6) baseCost = 35.0F;
             float reqEnergy = Math.round(baseCost * costMult);
             boolean enoughMana = isRecast || energy >= reqEnergy;
-            boolean lockedUlt = (i == 5 && (fruitId == 1 || fruitId == 3) && !ultFull && !isRecast && cd <= 0)
+            boolean lockedUlt = (i == 5 && (fruitId == 1 || fruitId == 2 || fruitId == 3) && !ultFull && !isRecast && cd <= 0)
                     || (fruitId == 4 && i == 7 && !ultFull && cd <= 0);
 
             boolean pikaMarkedReady = (fruitId == 4 && (i == 1 || i == 2) && pika != null && pika.getMarkCount() > 0 && cd <= 0);
@@ -244,6 +271,17 @@ public final class YonkoModernHudOverlay {
             int bgCol = isSel ? 0xDD142336 : 0xB409121E;
             int borderCol = (isRecast || pikaMarkedReady || pikaHoverReady) ? 0xFFFFFFFF : (isSel ? accentColor : 0x44FFFFFF);
             drawRoundedGlassBox(gg, sx, sy, sz, sz, bgCol, borderCol, isSel ? accentColor : 0x00000000);
+
+            // Ve icon ky nang rieng ben trong o vuong Liquid Glass!
+            ResourceLocation[] icons = getSkillIcons(fruitId);
+            if (i < icons.length && sz >= 10) {
+                int iconSz = sz - 4;
+                boolean dim = !isRecast && (!enoughMana || lockedUlt || cd > 0);
+                RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(dim ? 0.45F : 1.0F, dim ? 0.45F : 1.0F, dim ? 0.48F : 1.0F, 1.0F);
+                gg.blit(icons[i], sx + 2, sy + 2, iconSz, iconSz, 0.0F, 0.0F, 64, 64, 64, 64);
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
 
             if (cd > 0 && !isRecast) {
                 int cdH = Math.round((sz - 2) * Mth.clamp(cd / (float) maxCd, 0.0F, 1.0F));
@@ -253,12 +291,19 @@ public final class YonkoModernHudOverlay {
                 gg.fill(sx + 1, sy + sz - 1 - gcdH, sx + sz - 1, sy + sz - 1, 0x66000000);
             }
 
-            String num = String.valueOf(i + 1);
-            int numCol = isRecast ? 0xFFFFFFFF : (!enoughMana || lockedUlt ? 0xFF7B8FA3 : (isSel ? 0xFFFFFFFF : 0xFFD5E6F5));
-            gg.drawCenteredString(mc.font, num, cx, cy - 4, numCol);
+            // So phim nho gon goc tren-trai (khong che hinh icon!)
+            if (sz >= 16) {
+                String num = String.valueOf(i + 1);
+                int numCol = isRecast ? 0xFFFFFFFF : (!enoughMana || lockedUlt ? 0xFF90A4B8 : (isSel ? 0xFFFFFFFF : 0xFFEAF4FF));
+                gg.pose().pushPose();
+                gg.pose().translate(sx + 2.5F, sy + 2.0F, 0.0F);
+                gg.pose().scale(0.65F, 0.65F, 1.0F);
+                gg.drawString(mc.font, num, 0, 0, numCol, true);
+                gg.pose().popPose();
+            }
 
             if (cd > 0 && !isRecast) {
-                gg.drawCenteredString(mc.font, String.format("%.0f", Math.ceil(cd / 20.0)), cx, sy + sz - 8, 0xFFFF9B88);
+                gg.drawCenteredString(mc.font, String.format("%.0f", Math.ceil(cd / 20.0)), cx, cy - 4, 0xFFFF9B88);
             }
 
             if (isSel && anim > 0.65F) {
@@ -324,6 +369,15 @@ public final class YonkoModernHudOverlay {
         }
     }
 
+    private static ResourceLocation[] getSkillIcons(int fruitId) {
+        return switch (fruitId) {
+            case 1 -> MAGU_ICONS;
+            case 2 -> GURA_ICONS;
+            case 4 -> PIKA_ICONS;
+            default -> HIE_ICONS;
+        };
+    }
+
     private static String[] getSkillNames(int fruitId) {
         return switch (fruitId) {
             case 1 -> new String[]{"Dai Funka", "Volcanic Eruption", "Inugami Guren", "Meigo (Haki)", "Ryusei Kazan", "Punk Hazard", "Magma Surge"};
@@ -371,7 +425,7 @@ public final class YonkoModernHudOverlay {
     private static float getUltimateGaugePercent(int fruitId, IMaguData m, IGuraData g, IHieData h, IPikaData p) {
         return switch (fruitId) {
             case 1 -> m != null ? (m.getCoreHeat() / 100.0F) : 0.0F;
-            case 2 -> g != null ? (g.getActiveFractureCount() / 5.0F) : 0.0F;
+            case 2 -> g != null ? (g.getSeismicResonance() / 100.0F) : 0.0F;
             case 4 -> p != null ? (p.getSolarRadiance() / 100.0F) : 0.0F;
             default -> h != null ? (h.getAbsoluteZero() / 100.0F) : 0.0F;
         };
