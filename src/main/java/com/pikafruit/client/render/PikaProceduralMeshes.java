@@ -522,105 +522,102 @@ public final class PikaProceduralMeshes {
     }
 
     /**
-     * PHAN THAN CHIEN BINH ANH SANG 3D CO KHOP + KIEM AMA NO MURAKUMO (Rework v7.4.4 — Egghead Style!):
-     *  - Thay the hoan toan khoi tru + qua cau kieu cu bang hinh bong chien binh anh sang 3D co dau, than,
-     *    ao choang Do Doc bay phap phoi, 2 chan the thu/luot, tay trai giu thang bang & tay phai cam kiem Ama no Murakumo!
+     * HU ANH PHAN THAN ANH SANG MO AO (v7.5.1 — Ethereal Blinking Mirage Rework):
+     *  - Bo hoan toan khoi dac (coreVc) gay tho cung -> dung 100% lop plasma cong sang mo ao (glow)
+     *    voi do trong suot dao dong (phase-flicker) & bong ma nho nhe nhu anh sang khong on dinh!
      */
     private static void renderLightWarriorClone(PoseStack ps, MultiBufferSource buffers,
                                                 Vec3 feetPos, float yawDeg, float scale,
                                                 float intensity, float timeTicks, boolean withSword, float slashSwing) {
-        if (intensity <= 0.03F) return;
-        VertexConsumer coreVc = coreUnlit(buffers, TEX_LASER_CORE);
+        if (intensity <= 0.025F) return;
         VertexConsumer auraVc = glow(buffers, TEX_LASER_SHEATH);
         VertexConsumer starVc = glow(buffers, TEX_SPARKLE_STAR);
         VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);
 
-        float scroll = -(timeTicks * 0.28F) % 1.0F;
-        float rA = 1.0F * intensity, gA = 0.93F * intensity, bA = 0.36F * intensity;
-        float rC = 1.0F * intensity, gC = 0.98F * intensity, bC = 0.72F * intensity;
+        // Phase-flicker shimmer so the clone feels like a weightless light mirage, never a solid mannequin!
+        float flicker = 0.78F + 0.22F * Mth.sin(timeTicks * 1.35F + (float) (feetPos.x * 1.7 + feetPos.z * 1.3));
+        float a = intensity * flicker * 0.56F;
+        if (a <= 0.02F) return;
+
+        float scroll = -(timeTicks * 0.36F) % 1.0F;
+        float rA = 1.0F * a, gA = 0.90F * a, bA = 0.28F * a;
+        float rS = 1.0F * a * 1.18F, gS = 0.97F * a * 1.18F, bS = 0.62F * a * 1.18F;
 
         ps.pushPose();
         ps.translate(feetPos.x, feetPos.y, feetPos.z);
         ps.scale(scale, scale, scale);
         ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
 
-        // Ground / Air golden sun-ring halo beneath feet
+        // Faint dissolving photon ring under feet
         ps.pushPose();
         ps.translate(0, 0.06F, 0);
         ps.mulPose(Axis.XP.rotationDegrees(90.0F));
-        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 8.0F));
-        emitCenteredQuadBoth(ringVc, ps, 0.85F, rA * 0.78F, gA * 0.78F, bA * 0.78F, 1.0F);
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 10.0F));
+        emitCenteredQuadBoth(ringVc, ps, 0.68F, rA * 0.52F, gA * 0.52F, bA * 0.52F, 1.0F);
         ps.popPose();
 
-        // Slight forward dash lean
-        ps.mulPose(Axis.XP.rotationDegrees(slashSwing > 0.01F ? 18.0F : 8.0F));
+        // Dynamic forward dash lean
+        ps.mulPose(Axis.XP.rotationDegrees(slashSwing > 0.01F ? 22.0F : 13.0F));
 
-        // 1) TWO DYNAMIC LEGS (combat stride)
+        // 1) Ethereal legs in dash stride
         for (int side = -1; side <= 1; side += 2) {
             ps.pushPose();
-            ps.translate(side * 0.14F, 0.76F, 0.0F);
-            ps.mulPose(Axis.XP.rotationDegrees(90.0F + (side == 1 ? -16.0F : 18.0F)));
-            renderRoundTubeZ(ps, auraVc, 0.0F, 0.72F, 0.105F, 0.075F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+            ps.translate(side * 0.13F, 0.74F, 0.0F);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F + (side == 1 ? -20.0F : 22.0F)));
+            renderRoundTubeZ(ps, auraVc, 0.0F, 0.68F, 0.085F, 0.055F, 8, rA * 0.78F, gA * 0.78F, bA * 0.78F, 1.0F, scroll, 1.0F);
             ps.popPose();
         }
 
-        // 2) SCULPTED LUMINOUS TORSO (core + outer plasma sheath)
+        // 2) Airy translucent torso (NO opaque coreVc!)
         ps.pushPose();
-        ps.translate(0, 0.72F, 0);
+        ps.translate(0, 0.70F, 0);
         ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
-        renderRoundTubeZ(ps, coreVc, 0.04F, 0.68F, 0.14F, 0.17F, 10, 1.0F, 0.99F, 0.92F, 1.0F, scroll, 1.0F);
-        renderRoundTubeZ(ps, auraVc, 0.0F, 0.74F, 0.21F, 0.25F, 10, rA, gA, bA, 1.0F, scroll, 1.0F);
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.72F, 0.17F, 0.21F, 10, rA, gA, bA, 1.0F, scroll, 1.0F);
         ps.popPose();
 
-        // 3) FLOWING ADMIRAL COAT-TAIL RIBBONS fluttering behind shoulders
-        float flutter = Mth.sin(timeTicks * 0.45F) * 8.0F;
+        // 3) Wispy fluttering coat-tail ribbons
+        float flutter = Mth.sin(timeTicks * 0.65F) * 11.0F;
         for (int side = -1; side <= 1; side += 2) {
             ps.pushPose();
-            ps.translate(side * 0.20F, 1.38F, -0.14F);
-            ps.mulPose(Axis.XP.rotationDegrees(108.0F + flutter * side * 0.4F));
-            ps.mulPose(Axis.YP.rotationDegrees(side * 12.0F));
+            ps.translate(side * 0.18F, 1.34F, -0.14F);
+            ps.mulPose(Axis.XP.rotationDegrees(112.0F + flutter * side * 0.45F));
+            ps.mulPose(Axis.YP.rotationDegrees(side * 14.0F));
             emitQuadBoth(auraVc, ps.last().pose(), ps.last().normal(),
-                    -0.11F, 0.0F, 0.0F, 0.11F, 0.0F, 0.0F,
-                    0.18F, 0.0F, 0.96F, -0.18F, 0.0F, 0.96F,
-                    0, 0, 1, 1, rA * 0.65F, gA * 0.60F, bA * 0.35F, 1.0F, LightTexture.FULL_BRIGHT);
+                    -0.09F, 0.0F, 0.0F, 0.09F, 0.0F, 0.0F,
+                    0.16F, 0.0F, 0.92F, -0.16F, 0.0F, 0.92F,
+                    0, 0, 1, 1, rA * 0.50F, gA * 0.46F, bA * 0.24F, 1.0F, LightTexture.FULL_BRIGHT);
             ps.popPose();
         }
 
-        // 4) RADIANT HEAD + VISOR GLEAM
+        // 4) Soft luminous head silhouette + crisp '+' visor glint
         ps.pushPose();
-        ps.translate(0, 1.66F, 0.02F);
-        renderSmoothUnlitSphere(ps, coreVc, 0.16F, 8, 10, 1.0F, 0.99F, 0.92F, 1.0F);
-        renderSmoothUnlitSphere(ps, auraVc, 0.22F, 8, 10, rC, gC, bC, 1.0F);
-        render3DCrossFlare(ps, starVc, 0.0F, 0.03F, 0.18F, 0.34F, 0.18F, intensity * 0.85F);
+        ps.translate(0, 1.62F, 0.02F);
+        renderSmoothUnlitSphere(ps, auraVc, 0.19F, 8, 10, rA * 0.92F, gA * 0.92F, bA * 0.92F, 1.0F);
+        render3DCrossFlare(ps, starVc, 0.0F, 0.03F, 0.16F, 0.28F, 0.14F, intensity * 0.65F);
         ps.popPose();
 
-        // 5) LEFT BALANCE ARM
+        // 5) Left balance arm
         ps.pushPose();
-        ps.translate(-0.28F, 1.34F, 0.0F);
-        ps.mulPose(Axis.XP.rotationDegrees(52.0F));
-        ps.mulPose(Axis.ZP.rotationDegrees(-24.0F));
-        renderRoundTubeZ(ps, auraVc, 0.0F, 0.58F, 0.085F, 0.065F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+        ps.translate(-0.25F, 1.32F, 0.0F);
+        ps.mulPose(Axis.XP.rotationDegrees(54.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(-26.0F));
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.54F, 0.070F, 0.050F, 8, rA * 0.80F, gA * 0.80F, bA * 0.80F, 1.0F, scroll, 1.0F);
         ps.popPose();
 
-        // 6) RIGHT SWORD ARM + BLAZING 3D AMA NO MURAKUMO LIGHT-BLADE!
+        // 6) Right sword arm + sleek ethereal Ama no Murakumo light-blade
         ps.pushPose();
-        ps.translate(0.28F, 1.34F, 0.04F);
-        float armPitch = withSword ? (-28.0F + slashSwing * 115.0F) : 35.0F;
-        float armYaw   = withSword ? (22.0F - slashSwing * 92.0F) : 12.0F;
+        ps.translate(0.25F, 1.32F, 0.04F);
+        float armPitch = withSword ? (-26.0F + slashSwing * 112.0F) : 35.0F;
+        float armYaw   = withSword ? (24.0F - slashSwing * 92.0F) : 12.0F;
         ps.mulPose(Axis.YP.rotationDegrees(armYaw));
         ps.mulPose(Axis.XP.rotationDegrees(armPitch));
-        renderRoundTubeZ(ps, auraVc, 0.0F, 0.60F, 0.085F, 0.065F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.56F, 0.070F, 0.050F, 8, rA * 0.85F, gA * 0.85F, bA * 0.85F, 1.0F, scroll, 1.0F);
 
         if (withSword) {
-            // Move to hand grip & project 2.15-block radiant Ama no Murakumo light-sword!
-            ps.translate(0.0F, 0.0F, 0.58F);
+            ps.translate(0.0F, 0.0F, 0.54F);
             ps.mulPose(Axis.XP.rotationDegrees(-14.0F));
-            // Hilt '+' crossguard star
-            render3DCrossFlare(ps, starVc, 0.0F, 0.0F, 0.04F, 0.48F, 0.48F, intensity * 0.92F);
-            // White incandescent sword core tapering to razor tip
-            renderRoundTubeZ(ps, coreVc, 0.02F, 2.15F, 0.042F, 0.008F, 8, 1.0F, 0.99F, 0.94F, 1.0F, scroll * 1.6F, 2.0F);
-            // Golden plasma blade sheath
-            renderRoundTubeZ(ps, auraVc, 0.0F, 2.25F, 0.095F, 0.018F, 8, rA, gA, bA, 1.0F, scroll * 1.4F, 2.0F);
+            render3DCrossFlare(ps, starVc, 0.0F, 0.0F, 0.04F, 0.36F, 0.36F, intensity * 0.72F);
+            renderRoundTubeZ(ps, auraVc, 0.0F, 1.95F, 0.068F, 0.012F, 8, rS, gS, bS, 1.0F, scroll * 1.5F, 2.0F);
         }
         ps.popPose();
 
@@ -629,40 +626,55 @@ public final class PikaProceduralMeshes {
 
     public static void renderGoldenAfterimage(PoseStack ps, MultiBufferSource buffers,
                                               Vec3 feetPos, float yawDeg, float starScale, float progress, float timeTicks) {
-        float fade = (1.0F - progress) * 0.78F;
+        float fade = (1.0F - progress) * 0.76F;
         if (fade <= 0.03F) return;
-        renderLightWarriorClone(ps, buffers, feetPos, yawDeg, 1.0F, fade, timeTicks, false, 0.0F);
+        renderLightWarriorClone(ps, buffers, feetPos, yawDeg, 0.98F, fade, timeTicks, false, 0.0F);
         if (progress < 0.45F) {
             render3DCrossFlare(ps, glow(buffers, TEX_SPARKLE_STAR), (float) feetPos.x, (float) feetPos.y + 1.05F, (float) feetPos.z,
-                    starScale * (1.0F - progress * 1.7F), starScale * (1.0F - progress * 1.7F), fade);
+                    starScale * (1.0F - progress * 1.7F), starScale * (1.0F - progress * 1.7F), fade * 0.85F);
         }
     }
 
+    /** Deterministic pseudo-random blink anchor around Kizaru so clones continuously teleport & weave! */
+    private static Vec3 computeCloneBlinkPos(Vec3 center, double fwdX, double fwdZ, double rightX, double rightZ, int cloneIdx, int epoch) {
+        int h1 = (cloneIdx * 73856093) ^ (epoch * 19349663);
+        int h2 = (cloneIdx * 83492791) ^ (epoch * 297121507);
+        double ang = ((h1 & 0xFFFF) / 65535.0) * Math.PI * 2.0 + cloneIdx * (Math.PI / 3.0);
+        double rad = 3.2 + ((h2 & 0xFF) / 255.0) * 3.8;
+        double alt = 0.20 + (((h2 >>> 8) & 0xFF) / 255.0) * 3.4;
+        double lx = Math.cos(ang) * rad;
+        double fz = Math.sin(ang) * rad - 0.8;
+        return new Vec3(
+                center.x + rightX * lx + fwdX * fz,
+                center.y + alt,
+                center.z + rightZ * lx + fwdZ * fz
+        );
+    }
+
     /**
-     * 6 PHAN THAN KIEM ANH SANG (Rework v7.4.4):
-     *  - Pha binh thuong: Doi hinh 3D V-Wing (3 phan than canh trung tam + 3 phan than tren khong phia sau),
-     *    nhin theo huong nguoi choi, cam Ama no Murakumo ruc sang & loe sang khi tach than!
-     *  - Pha Recast (Thien Quang Loan Tram): 6 phan than lap tuc bao vay muc tieu thanh luc giac 6 dinh,
-     *    chia kiem vao tam + an Guong Mat Troi xoay duoi chan muc tieu truoc khi lao xuyen tam!
+     * 6 PHAN THAN HU ANH DICH CHUYEN LIEN TUC (v7.5.1):
+     *  - Moi phan than lien tuc DICH CHUYEN (blink) qua lai quanh nguoi choi moi 0.45s - 0.65s (lech nhip nhau!),
+     *    de lai tia photon vang noi giua 2 diem + 3 lop hu anh mo dan (afterimage smear) + chop '+' moi lan tele!
+     *  - Pha Recast (Omnislash): Bao vay luc giac 6 dinh + de lai 2 lop hu anh lao xuyen tam!
      */
     public static void renderLightClones(PoseStack ps, MultiBufferSource buffers,
                                          Vec3 center, float ownerYawDeg, int rTicks, int recastTicks, float timeTicks) {
-        VertexConsumer mirVc = glow(buffers, TEX_MIRROR_OCT);
+        VertexConsumer mirVc  = glow(buffers, TEX_MIRROR_OCT);
         VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);
+        VertexConsumer auraVc = glow(buffers, TEX_LASER_SHEATH);
+        VertexConsumer starVc = glow(buffers, TEX_SPARKLE_STAR);
 
         if (recastTicks > 0) {
-            // RECAST HEXAGONAL ENCIRCLEMENT -> CONVERGENCE OMNI-SLASH!
             float fadeOut = recastTicks > 20 ? Mth.clamp(1.0F - (recastTicks - 20) / 6.0F, 0.0F, 1.0F) : 1.0F;
             if (fadeOut <= 0.02F) return;
 
-            // Rotating 12-petal Sun-Mirror seal on the ground beneath convergence target!
-            float sealI = 0.78F * fadeOut;
+            float sealI = 0.72F * fadeOut;
             ps.pushPose();
             ps.translate(center.x, center.y + 0.12, center.z);
             ps.mulPose(Axis.XP.rotationDegrees(90.0F));
             ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 8.0F));
             emitCenteredQuadBoth(mirVc, ps, 7.6F, 1.0F * sealI, 0.95F * sealI, 0.46F * sealI, 1.0F);
-            emitCenteredQuadBoth(ringVc, ps, 8.6F, 1.0F * sealI * 0.75F, 0.92F * sealI * 0.75F, 0.35F * sealI * 0.75F, 1.0F);
+            emitCenteredQuadBoth(ringVc, ps, 8.6F, 1.0F * sealI * 0.70F, 0.92F * sealI * 0.70F, 0.35F * sealI * 0.70F, 1.0F);
             ps.popPose();
 
             float rush = recastTicks >= 11 ? Mth.clamp((recastTicks - 11) / 9.0F, 0.0F, 1.0F) : 0.0F;
@@ -670,19 +682,24 @@ public final class PikaProceduralMeshes {
             float swing = recastTicks >= 11 ? Mth.clamp((recastTicks - 11) / 6.0F, 0.0F, 1.0F) : 0.0F;
 
             for (int i = 0; i < 6; i++) {
-                double ang = (Math.PI / 3.0) * i + timeTicks * 0.025;
+                double ang = (Math.PI / 3.0) * i + timeTicks * 0.03;
                 double yOff = (i % 2 == 0) ? 0.15 : Mth.lerp(rush, 3.2, 0.35);
                 Vec3 cPos = center.add(Math.cos(ang) * hexR, yOff, Math.sin(ang) * hexR);
-                // Face inward toward the center target
                 float inwardYaw = (float) Math.toDegrees(Math.atan2(center.x - cPos.x, center.z - cPos.z));
-                renderLightWarriorClone(ps, buffers, cPos, -inwardYaw, 1.06F, 0.92F * fadeOut, timeTicks + i * 7.0F, true, swing);
+                // Main ethereal clone + 2 trailing rush afterimages
+                renderLightWarriorClone(ps, buffers, cPos, -inwardYaw, 1.02F, 0.95F * fadeOut, timeTicks + i * 7.0F, true, swing);
+                if (rush > 0.05F) {
+                    for (int g = 1; g <= 2; g++) {
+                        float gr = Math.min(7.5F, hexR + g * 1.4F);
+                        Vec3 gPos = center.add(Math.cos(ang) * gr, yOff + g * 0.18, Math.sin(ang) * gr);
+                        renderLightWarriorClone(ps, buffers, gPos, -inwardYaw, 0.96F, (0.48F / g) * fadeOut, timeTicks + i * 7.0F, true, swing * 0.7F);
+                    }
+                }
             }
             return;
         }
 
-        // ACTIVE FORMATION: 6 Light-Sword Clones expanding from Kizaru into staggered 3D V-wing guard!
-        float spawnP = Mth.clamp(rTicks / 10.0F, 0.0F, 1.0F);
-        float ease = 1.0F - (1.0F - spawnP) * (1.0F - spawnP);
+        // ACTIVE PHASE: 6 Ethereal Clones continuously blinking & leaving phantom light afterimages!
         float endFade = rTicks > (PikaSkillManager.R_DURATION_TICKS - 16)
                 ? Mth.clamp((PikaSkillManager.R_DURATION_TICKS - rTicks) / 16.0F, 0.0F, 1.0F) : 1.0F;
         if (endFade <= 0.02F) return;
@@ -691,23 +708,55 @@ public final class PikaProceduralMeshes {
         double fwdX = -Math.sin(yawRad), fwdZ = Math.cos(yawRad);
         double rightX = Math.cos(yawRad), rightZ = Math.sin(yawRad);
 
-        // 6 staggered formation offsets (lateral, forward/back, vertical)
-        double[] latOff = { -3.4,  3.4, -5.8,  5.8, -2.6,  2.6 };
-        double[] fwdOff = { -1.2, -1.2, -3.0, -3.0, -4.4, -4.4 };
-        double[] altOff = {  0.15, 0.15, 1.85, 1.85, 3.35, 3.35 };
-
         for (int i = 0; i < 6; i++) {
-            float bob = Mth.sin(timeTicks * 0.14F + i * 1.15F) * 0.22F;
-            double lx = latOff[i] * ease;
-            double fz = fwdOff[i] * ease;
-            double hy = altOff[i] * ease + bob;
-            Vec3 cPos = new Vec3(
-                    center.x + rightX * lx + fwdX * fz,
-                    center.y + hy,
-                    center.z + rightZ * lx + fwdZ * fz
-            );
-            float pulse = (0.76F + 0.14F * Mth.sin(timeTicks * 0.22F + i * 1.4F)) * endFade;
-            renderLightWarriorClone(ps, buffers, cPos, ownerYawDeg, 0.96F, pulse, timeTicks + i * 5.0F, true, 0.0F);
+            float period = 9.0F + (i % 3) * 2.5F; // Staggered blink cycle: 9t, 11.5t, 14t!
+            float shifted = timeTicks + i * 3.7F;
+            int epoch = (int) Math.floor(shifted / period);
+            float phase = (shifted % period) / period; // 0.0 -> 1.0 within current blink
+
+            Vec3 prevPos = computeCloneBlinkPos(center, fwdX, fwdZ, rightX, rightZ, i, epoch - 1);
+            Vec3 curPos  = computeCloneBlinkPos(center, fwdX, fwdZ, rightX, rightZ, i, epoch);
+
+            // Fast zip transition during first 28% of cycle, then micro-drift hover
+            float zipP = Mth.clamp(phase / 0.28F, 0.0F, 1.0F);
+            float zipEase = 1.0F - (1.0F - zipP) * (1.0F - zipP);
+            float bob = Mth.sin(timeTicks * 0.24F + i * 1.3F) * 0.16F;
+            Vec3 livePos = prevPos.lerp(curPos, zipEase).add(0, bob, 0);
+
+            Vec3 moveDir = curPos.subtract(prevPos);
+            float faceYaw = moveDir.lengthSqr() > 0.25 && zipP < 0.65F
+                    ? (float) Math.toDegrees(Math.atan2(-moveDir.x, moveDir.z))
+                    : ownerYawDeg;
+
+            // 1) Golden photon-thread connecting previous blink spot -> new spot!
+            if (phase < 0.45F) {
+                float threadA = (1.0F - phase / 0.45F) * 0.58F * endFade;
+                MaguProceduralMeshes.renderTaperedLightningSegment(ps, auraVc,
+                        prevPos.add(0, 1.0, 0), curPos.add(0, 1.0, 0),
+                        0.055F, 0.025F, 1.0F * threadA, 0.94F * threadA, 0.36F * threadA, 1.0F);
+            }
+
+            // 2) Crisp '+' flash at departure & arrival!
+            if (phase < 0.22F) {
+                float fl = (1.0F - phase / 0.22F) * 0.85F * endFade;
+                render3DCrossFlare(ps, starVc, (float) prevPos.x, (float) prevPos.y + 1.0F, (float) prevPos.z, 1.15F * fl, 1.15F * fl, fl);
+                render3DCrossFlare(ps, starVc, (float) curPos.x, (float) curPos.y + 1.0F, (float) curPos.z, 1.35F * fl, 1.35F * fl, fl);
+            }
+
+            // 3) 3 Fading Phantom Afterimages smeared along the blink path!
+            if (phase < 0.52F) {
+                float trailDecay = 1.0F - (phase / 0.52F);
+                for (int g = 0; g < 3; g++) {
+                    float frac = g * 0.32F;
+                    Vec3 ghostPos = prevPos.lerp(curPos, frac);
+                    float gInt = (0.42F - g * 0.11F) * trailDecay * endFade;
+                    renderLightWarriorClone(ps, buffers, ghostPos, faceYaw, 0.92F, gInt, timeTicks - g * 2.0F, true, 0.15F);
+                }
+            }
+
+            // 4) Main shimmering ethereal clone (fades in smoothly after blink, fades out right before next blink!)
+            float visEnv = phase < 0.15F ? (phase / 0.15F) : (phase > 0.85F ? (1.0F - phase) / 0.15F : 1.0F);
+            renderLightWarriorClone(ps, buffers, livePos, faceYaw, 0.95F, 0.86F * visEnv * endFade, timeTicks + i * 5.0F, true, zipP < 0.35F ? 0.45F : 0.0F);
         }
     }
 

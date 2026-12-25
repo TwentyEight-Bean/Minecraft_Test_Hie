@@ -1376,7 +1376,7 @@ public final class PikaSkillManager {
                 }
                 AABB slashBox = new AABB(converge, converge).inflate(8.2, 4.5, 8.2);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, slashBox, en -> MaguSkillManager.isEnemyTarget(player, en))) {
-                    applyPikaDamage(sl, player, e, 10.0F, true);
+                    applyPikaDamage(sl, player, e, 5.5F, true);
                     PikaLightMarkManager.applyMark(sl, player, e, data);
                     e.setDeltaMovement(0.0, 0.22, 0.0);
                     e.hurtMarked = true;
@@ -1388,7 +1388,7 @@ public final class PikaSkillManager {
             // Beat 3 (recT = 20): All 6 clones converge -> Solar Cross Implosion + 350ms Sakuga!
             if (recT == 20) {
                 MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SAKUGA_SHORT, converge.x, converge.y + 0.8, converge.z, 1.0F, 7), sl, converge, 128.0);
-                queueSequentialDetonation(player, converge.add(0, 0.8, 0), 11.5F, 26.0F, 6.5, 2.6, 18, true, true, 0);
+                queueSequentialDetonation(player, converge.add(0, 0.8, 0), 10.5F, 16.0F, 5.5, 2.4, 16, true, true, 0);
                 addSolarRadiance(player, 22.0F);
                 sl.playSound(null, converge.x, converge.y, converge.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.4F, 1.08F);
             }
@@ -1407,13 +1407,13 @@ public final class PikaSkillManager {
         data.setRCenter(player.getX(), player.getY(), player.getZ());
 
         // Moi 12 ticks (0.60s): 3 phan than luot BLITZ-DASH tu doi hinh xuyen qua ke dich trong 26b + chem kiem Ama no Murakumo!
-        if (rt >= 12 && rt % 12 == 0) {
+        if (rt >= 16 && rt % 16 == 0) {
             Vec3 center = player.position();
             AABB area = new AABB(center, center).inflate(26.0, 12.0, 26.0);
             List<LivingEntity> foes = sl.getEntitiesOfClass(LivingEntity.class, area, en -> MaguSkillManager.isEnemyTarget(player, en));
             if (!foes.isEmpty()) {
                 foes.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
-                float perSlashDmg = (foes.size() == 1) ? 8.5F : 13.5F;
+                float perSlashDmg = (foes.size() == 1) ? 4.5F : 6.5F;
                 double yawRad = Math.toRadians(player.getYRot());
                 double fwdX = -Math.sin(yawRad), fwdZ = Math.cos(yawRad);
                 double rightX = Math.cos(yawRad), rightZ = Math.sin(yawRad);
@@ -1421,9 +1421,9 @@ public final class PikaSkillManager {
                 double[] fwdOff = { -1.2, -1.2, -3.0, -3.0, -4.4, -4.4 };
                 double[] altOff = {  0.8,  0.8,  2.2,  2.2,  3.6,  3.6 };
 
-                int waveShift = (rt / 12) % 2;
-                for (int k = 0; k < 3; k++) {
-                    int cIdx = (waveShift * 3 + k) % 6;
+                int waveShift = (rt / 16) % 3;
+                for (int k = 0; k < 2; k++) {
+                    int cIdx = (waveShift * 2 + k) % 6;
                     LivingEntity tgt = foes.get(k % foes.size());
                     Vec3 clonePos = new Vec3(
                             center.x + rightX * latOff[cIdx] + fwdX * fwdOff[cIdx],

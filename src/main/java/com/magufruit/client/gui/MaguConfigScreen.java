@@ -123,7 +123,7 @@ public class MaguConfigScreen extends Screen {
 
         SkillBalanceConfig.deserialize(s.skillOverrides);
         for (int i = 0; i < SkillBalanceConfig.TOTAL_SKILLS; i++) {
-            editDmg[i] = SkillBalanceConfig.getDamageMultByIndex(i);
+            editDmg[i] = SkillBalanceConfig.getBaseDamageByIndex(i);
             editCdTicks[i] = SkillBalanceConfig.getCooldownTicksByIndex(i);
             editMana[i] = SkillBalanceConfig.getManaCostByIndex(i);
         }
@@ -131,6 +131,7 @@ public class MaguConfigScreen extends Screen {
 
     private String serializeWorkingSkills() {
         StringBuilder sb = new StringBuilder(384);
+        sb.append("v2|");
         for (int i = 0; i < SkillBalanceConfig.TOTAL_SKILLS; i++) {
             if (i > 0) sb.append(';');
             sb.append(editDmg[i]).append(',').append(editCdTicks[i]).append(',').append(Math.round(editMana[i]));
@@ -195,7 +196,7 @@ public class MaguConfigScreen extends Screen {
                     int off = SkillBalanceConfig.getFruitOffset(selectedFruit);
                     int cnt = SkillBalanceConfig.getFruitSkillCount(selectedFruit);
                     for (int k = off; k < off + cnt; k++) {
-                        editDmg[k] = 1.0F;
+                        editDmg[k] = SkillBalanceConfig.DEFAULT_BASE_DMG[k];
                         editCdTicks[k] = SkillBalanceConfig.DEFAULT_CD_TICKS[k];
                         editMana[k] = SkillBalanceConfig.DEFAULT_MANA_COST[k];
                     }
@@ -241,9 +242,8 @@ public class MaguConfigScreen extends Screen {
         listX = left + 86;
         listY = top + 60;
         listW = pw - 106;
-        int infoBoxH = 38;
-        int availH = (top + ph - 34 - infoBoxH) - listY;
-        visibleRows = Math.max(2, Math.min(5, availH / rowH));
+        int availH = (top + ph - 32) - listY;
+        visibleRows = Math.max(4, Math.min(7, availH / rowH));
         listH = visibleRows * rowH;
 
         int off = SkillBalanceConfig.getFruitOffset(selectedFruit);
@@ -261,12 +261,16 @@ public class MaguConfigScreen extends Screen {
             final int gIdx = off + slotIdx;
             int ry = listY + r * rowH + 4;
 
-            // Damage multiplier EditBox
-            EditBox dBox = createNumBox(dmgColX, ry, 36, 16, String.format(Locale.ROOT, "%.2f", editDmg[gIdx]));
+            // Flat Base Damage EditBox (e.g. 22, 18, 32)
+            float dv = editDmg[gIdx];
+            String dStr = (Math.abs(dv - Math.round(dv)) < 0.05F)
+                    ? String.valueOf(Math.round(dv))
+                    : String.format(Locale.ROOT, "%.1f", dv);
+            EditBox dBox = createNumBox(dmgColX, ry, 36, 16, dStr);
             dBox.setResponder(s -> {
                 try {
                     float v = Float.parseFloat(s.trim().replace(',', '.'));
-                    if (Float.isFinite(v)) editDmg[gIdx] = Math.round(Mth.clamp(v, 0.10F, 10.0F) * 100.0F) / 100.0F;
+                    if (Float.isFinite(v)) editDmg[gIdx] = Math.round(Mth.clamp(v, 0.0F, 500.0F) * 10.0F) / 10.0F;
                 } catch (NumberFormatException ignored) {}
             });
             dmgBoxes.add(dBox);
@@ -540,7 +544,7 @@ public class MaguConfigScreen extends Screen {
         int dmgColX  = cdColX - 44;
 
         gg.drawString(this.font, "Ability", listX + 4, top + 48, 0xFFB8B0C8, true);
-        gg.drawString(this.font, "Dmg(x)", dmgColX, top + 48, 0xFFE2D8F0, true);
+        gg.drawString(this.font, "Damage", dmgColX, top + 48, 0xFFE2D8F0, true);
         gg.drawString(this.font, "CD (s)", cdColX, top + 48, 0xFFE2D8F0, true);
         gg.drawString(this.font, "Mana", manaColX + 4, top + 48, 0xFFE2D8F0, true);
         gg.fill(listX, listY - 2, listX + listW, listY - 1, 0xFF2D2638);
@@ -593,27 +597,38 @@ public class MaguConfigScreen extends Screen {
             gg.fill(sbX, thumbY, sbX + 3, thumbY + thumbH, accent);
         }
 
-        // Bottom Hover Info Card (with large Fruit Icon!)
-        int infoY = listY + listH + 4;
-        int infoH = 34;
-        gg.fill(listX, infoY, listX + listW, infoY + infoH, 0xFF1A1522);
-        gg.fill(listX, infoY, listX + 2, infoY + infoH, accent);
-        gg.blit(FRUIT_ITEM_TEX[selectedFruit - 1], listX + 6, infoY + 4, 26, 26, 0, 0, 32, 32, 32, 32);
+        // Compact Hover Info Box tucked neatly in the BOTTOM-LEFT corner (frees full height for Ability Table!)
+        int boxX = left + 10;
+        int boxY = top + 132;
+        int boxW = 72;
+        int boxH = Math.max(46, (top + ph - 32) - boxY);
+        gg.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xFF1A1522);
+        gg.fill(boxX, boxY, boxX + 2, boxY + boxH, accent);
 
-        int textX = listX + 38;
-        int maxInfoW = listW - 44;
+        gg.pose().pushPose();
+        gg.pose().translate(boxX + 4.0F, boxY + 4.0F, 0.0F);
+        gg.pose().scale(0.68F, 0.68F, 1.0F);
+        int wrapW = Math.round((boxW - 8) / 0.68F);
         if (hoveredSkillGlobalIdx >= 0) {
             int g = hoveredSkillGlobalIdx;
-            String statLine = String.format(Locale.ROOT, "%s %s  |  Dmg: %.2fx  |  CD: %.1fs (%dt)  |  Mana: %d",
-                    SkillBalanceConfig.SKILL_KEYS[g], SkillBalanceConfig.SKILL_NAMES[g],
-                    editDmg[g], editCdTicks[g] / 20.0F, editCdTicks[g], Math.round(editMana[g]));
-            String desc = SkillBalanceConfig.SKILL_DESCS[g];
-            gg.drawString(this.font, this.font.plainSubstrByWidth(statLine, maxInfoW), textX, infoY + 6, accent, true);
-            gg.drawString(this.font, this.font.plainSubstrByWidth(desc, maxInfoW), textX, infoY + 19, 0xFFD0C8DF, false);
+            String title = SkillBalanceConfig.SKILL_KEYS[g] + " " + SkillBalanceConfig.SKILL_NAMES[g];
+            String stats = String.format(Locale.ROOT, "Dmg:%.0f CD:%.1fs MP:%d",
+                    editDmg[g], editCdTicks[g] / 20.0F, Math.round(editMana[g]));
+            gg.drawString(this.font, this.font.plainSubstrByWidth(title, wrapW), 0, 0, accent, true);
+            gg.drawString(this.font, this.font.plainSubstrByWidth(stats, wrapW), 0, 11, 0xFFFFFFFF, false);
+            var lines = this.font.split(Component.literal(SkillBalanceConfig.SKILL_DESCS[g]), wrapW);
+            int maxL = Math.min(lines.size(), Math.max(2, (int) ((boxH - 22) / 7.2F)));
+            for (int li = 0; li < maxL; li++) {
+                gg.drawString(this.font, lines.get(li), 0, 23 + li * 10, 0xFFD0C8DF, false);
+            }
         } else {
-            gg.drawString(this.font, "Di chuot len tung ky nang de xem chi tiet. CD tinh bang giay (s).", textX, infoY + 7, 0xFFD0C8DF, false);
-            gg.drawString(this.font, "Cuon chuot de xem het danh sach  ·  Bam Save de ap dung ngay!", textX, infoY + 19, 0xFF948CA8, false);
+            var hint = this.font.split(Component.literal("Di chuot len tung ky nang de xem chi tiet. CD tinh bang giay (s). Cuon chuot de xem them."), wrapW);
+            int maxL = Math.min(hint.size(), Math.max(3, (int) ((boxH - 8) / 7.2F)));
+            for (int li = 0; li < maxL; li++) {
+                gg.drawString(this.font, hint.get(li), 0, li * 10, 0xFFA49BB8, false);
+            }
         }
+        gg.pose().popPose();
     }
 
     private void renderPlayersTabDecor(GuiGraphics gg) {
