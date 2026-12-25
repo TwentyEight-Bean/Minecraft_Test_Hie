@@ -23,6 +23,7 @@ public class PikaEffectS2C {
     public static final int FX_SAKUGA_SHORT     = 11;  // Chop Sakuga ngan (350ms) cho Stage 5 Laser / Continental Sweep!
     public static final int FX_DASHED_GUIDE     = 12;  // Duong net dut dinh huong Yata no Kagami Frame 1 (image_38109e.jpg!)
     public static final int FX_SKY_STAR_FLASH   = 13;  // Chop loa dau '+' tren bau troi khi Tenrai ban 1 tia laser!
+    public static final int FX_CLONE_SLASH      = 14;  // Phan Than Kiếm Ánh Sáng chém lướt + vệt trăng khuyết 3D!
 
     public final int effectType;
     public final double x, y, z;

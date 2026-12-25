@@ -309,7 +309,7 @@ public final class YonkoModernHudOverlay {
             if (isSel && anim > 0.65F) {
                 String statusTxt;
                 int stCol;
-                if (isRecast) { statusTxt = "[R] RECAST"; stCol = 0xFFFFFFFF; }
+                if (isRecast) { statusTxt = (fruitId == 4 && i == 5) ? "[R] OMNISLASH!" : "[R] RECAST"; stCol = 0xFFFFFFFF; }
                 else if (lockedUlt) { statusTxt = String.format("NO %.0f%%", ultPct * 100F); stCol = 0xFFFFD166; }
                 else if (fruitId == 4 && i == 6 && pika != null && pika.getFStacks() <= 0) { statusTxt = String.format("STEP 0/5 (%.1fs)", pika.getFRechargeTicks() / 20.0F); stCol = 0xFFFF8F7A; }
                 else if (cd > 0) { statusTxt = String.format("%.1fs", cd / 20.0F); stCol = 0xFFFF8F7A; }

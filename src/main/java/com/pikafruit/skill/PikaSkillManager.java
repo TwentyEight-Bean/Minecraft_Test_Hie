@@ -66,7 +66,7 @@ public final class PikaSkillManager {
     public static final int CD_C = 220;
     public static final int CD_G = 240;
     public static final int CD_V = 280;
-    public static final int CD_R = 720;            // 36.0s (Light Clones — Mana + CD)
+    public static final int CD_R = 680;            // 34.0s (Light Clones: Egghead Legion — Mana + CD)
     public static final int CD_F_STEP = 5;
     public static final int F_STACK_RECHARGE = 70; // 3.5s / stack (max 5)
     public static final int F_AIR_HOVER_DURATION = 55;
@@ -93,8 +93,8 @@ public final class PikaSkillManager {
     public static final double G_RADIUS = 20.0;         // 20-block circular Solar Flash!
     public static final int V_CHARGE_TICKS = 20;        // 1.00s hover wait after teleporting into sky!
     public static final int V_END_TICKS = 52;           // 16 bursts x 2 = 32 sleek back-fan beams (t=21..51)!
-    public static final int R_DURATION_TICKS = 160; // 8.0s
-    public static final int R_RECAST_DURATION = 16;
+    public static final int R_DURATION_TICKS = 200; // 10.0s
+    public static final int R_RECAST_DURATION = 26; // 1.30s Hexagonal Omnislash Convergence!
 
     // [B] TENRAI Exact 5.0-Second Charge + Chaotic Sky Star-Flash Meteor Laser Rain!
     public static final int B_CHARGE_TICKS = 100;  // 5.00s
@@ -1262,13 +1262,45 @@ public final class PikaSkillManager {
     }
 
     // =========================================================================
-    // 6. [R] LIGHT CLONES: ACCELERATION — BUFFED REAL COMBAT UTILITY (0.45s BLITZ + AUTO-MARK + SPEED II & -25% CD!)
+    // 6. [R] LIGHT CLONES REWORK (v7.4.4 — EGGHEAD 6-CLONE AMA NO MURAKUMO LEGION!)
+    //    - Cast 1: Tach 6 Phan Than Kiem Anh Sang theo doi hinh V-Wing 3D (10s, +Speed II, -25% CD)
+    //              Moi 0.6s, 2-3 phan than luot BLITZ xuyen dich chem Ama no Murakumo + tu dong gan Light Mark!
+    //    - Cast 2 (Recast): Bao vay luc giac 6 dinh quanh muc tieu -> 6 duong chem cheo Omnislash -> No Mat Troi!
     // =========================================================================
     private static void triggerOrRecastLightClones(ServerPlayer player, IPikaData data) {
         ServerLevel sl = player.serverLevel();
         if (data.getRTicks() > 0 && data.getRRecastTicks() == 0) {
+            // LOCK TARGET FOR HEXAGONAL OMNISLASH CONVERGENCE!
+            LivingEntity marked = PikaLightMarkManager.getLatestMarkedTarget(sl, player, data);
+            Vec3 lockPos;
+            if (marked != null && marked.distanceTo(player) <= 40.0) {
+                lockPos = marked.position();
+            } else {
+                Vec3 aim = MaguSkillManager.raycastPoint(sl, player, 32.0);
+                BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(aim.x, aim.y + 4.0, aim.z));
+                lockPos = new Vec3(aim.x, g.getY() + 1.0, aim.z);
+            }
+            data.setRCenter(lockPos.x, lockPos.y, lockPos.z);
             data.setRRecastTicks(1);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.55F);
+
+            // Spawn 6 dashed hexagonal targeting lines + Sun-Mirror flash + slow enemies inside the hexagon!
+            for (int i = 0; i < 6; i++) {
+                double ang = (Math.PI / 3.0) * i;
+                double yOff = (i % 2 == 0) ? 1.1 : 4.0;
+                Vec3 vtx = lockPos.add(Math.cos(ang) * 7.5, yOff, Math.sin(ang) * 7.5);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_DASHED_GUIDE, vtx.x, vtx.y, vtx.z,
+                        lockPos.x, lockPos.y + 1.0, lockPos.z, 0.14F, 12, 0, i == 0 ? 1 : 0), sl, lockPos, 160.0);
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SKY_STAR_FLASH, vtx.x, vtx.y, vtx.z, 2.4F, 10), sl, vtx, 144.0);
+            }
+            AABB trap = new AABB(lockPos, lockPos).inflate(8.5, 5.0, 8.5);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, trap, en -> MaguSkillManager.isEnemyTarget(player, en))) {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 22, 5, false, false));
+                PikaLightMarkManager.applyMark(sl, player, e, data);
+            }
+
+            sl.playSound(null, lockPos.x, lockPos.y, lockPos.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.2F, 1.55F);
+            sl.playSound(null, lockPos.x, lockPos.y, lockPos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2.0F, 1.70F);
+            player.displayClientMessage(Component.literal("[Thien Quang Loan Tram] 6 Phan Than bao vay luc giac — OMNISLASH!").withStyle(ChatFormatting.GOLD), true);
             return;
         }
         if (data.getCdR() > 0 || data.getRTicks() > 0 || data.getRRecastTicks() > 0) return;
@@ -1280,9 +1312,30 @@ public final class PikaSkillManager {
         data.setRCenter(player.getX(), player.getY(), player.getZ());
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, R_DURATION_TICKS, 1, false, false));
 
-        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, player.getX(), player.getY() + 0.2, player.getZ(), 10.0F, 18), sl, player.position(), 112.0);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.45F);
-        player.displayClientMessage(Component.literal("[Light Clones] 4 Phan Than Anh Sang (+Speed II, -25% CD, tu danh dau dich 8s) — bam [R] lan 2 de hoi tu no!").withStyle(ChatFormatting.GOLD), true);
+        // LIGHT-SPLIT REFRACTION VFX: Sun-Mirror flash behind Kizaru + 6 golden split beams bursting into V-wing!
+        Vec3 origin = player.position().add(0, 1.1, 0);
+        double yawRad = Math.toRadians(player.getYRot());
+        double fwdX = -Math.sin(yawRad), fwdZ = Math.cos(yawRad);
+        double rightX = Math.cos(yawRad), rightZ = Math.sin(yawRad);
+        double[] latOff = { -3.4,  3.4, -5.8,  5.8, -2.6,  2.6 };
+        double[] fwdOff = { -1.2, -1.2, -3.0, -3.0, -4.4, -4.4 };
+        double[] altOff = {  0.8,  0.8,  2.5,  2.5,  4.0,  4.0 };
+
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_OCT_MIRROR,
+                origin.x - fwdX * 1.4, origin.y + 0.3, origin.z - fwdZ * 1.4,
+                origin.x, origin.y, origin.z, 3.8F, 22, player.getYRot(), 0), sl, origin, 144.0);
+        MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SHOCKWAVE_RING, player.getX(), player.getY() + 0.18, player.getZ(), 9.5F, 18), sl, origin, 128.0);
+        for (int i = 0; i < 6; i++) {
+            Vec3 dst = new Vec3(player.getX() + rightX * latOff[i] + fwdX * fwdOff[i],
+                    player.getY() + altOff[i],
+                    player.getZ() + rightZ * latOff[i] + fwdZ * fwdOff[i]);
+            MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, origin.x, origin.y, origin.z,
+                    dst.x, dst.y, dst.z, 0.24F, 12, player.getYRot(), 1), sl, origin, 144.0);
+        }
+
+        sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.7F, 1.65F);
+        sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2.0F, 1.45F);
+        player.displayClientMessage(Component.literal("[Light Clones] 6 Phan Than Kiem Anh Sang (+Speed II, -25% CD, 10s) — bam [R] lan 2 de Omnislash!").withStyle(ChatFormatting.GOLD), true);
     }
 
     private static void tickLightClones(ServerPlayer player, IPikaData data) {
@@ -1291,23 +1344,48 @@ public final class PikaSkillManager {
         int recT = data.getRRecastTicks();
         if (rt <= 0 && recT <= 0) return;
 
+        // --- RECAST: 3-BEAT HEXAGONAL OMNISLASH CONVERGENCE ---
         if (recT > 0) {
             recT++;
             data.setRRecastTicks(recT);
-            if (recT == 7) {
-                Vec3 center = new Vec3(data.getRCenterX(), data.getRCenterY(), data.getRCenterZ());
-                LivingEntity marked = PikaLightMarkManager.getLatestMarkedTarget(sl, player, data);
-                Vec3 converge = (marked != null && marked.distanceTo(player) <= 32.0)
-                        ? marked.position().add(0, 0.8, 0) : center.add(0, 0.8, 0);
-                for (int i = 0; i < 4; i++) {
-                    double a = (Math.PI * 0.5 * i) + 0.4;
-                    Vec3 cStart = converge.add(Math.cos(a) * 10.5, 3.0, Math.sin(a) * 10.5);
-                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, cStart.x, cStart.y, cStart.z,
-                            converge.x, converge.y, converge.z, 0.54F, 16, 0, 2), sl, converge, 144.0);
+            Vec3 converge = new Vec3(data.getRCenterX(), data.getRCenterY(), data.getRCenterZ());
+
+            // Beat 2 (recT = 11, 13, 15): 3 pairs of opposing clones crisscross-slash straight through the center!
+            if (recT == 11 || recT == 13 || recT == 15) {
+                int pairIdx = (recT - 11) / 2; // 0, 1, 2
+                for (int k = 0; k < 2; k++) {
+                    int vIdx = pairIdx + k * 3;
+                    double ang = (Math.PI / 3.0) * vIdx;
+                    double yStart = (vIdx % 2 == 0) ? 1.0 : 3.6;
+                    Vec3 pStart = converge.add(Math.cos(ang) * 7.8, yStart, Math.sin(ang) * 7.8);
+                    Vec3 pEnd   = converge.add(-Math.cos(ang) * 7.8, 0.8 + (1 - k) * 1.4, -Math.sin(ang) * 7.8);
+                    float slashYaw = (float) Math.toDegrees(Math.atan2(-(pEnd.x - pStart.x), pEnd.z - pStart.z));
+
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER,
+                            pStart.x, pStart.y, pStart.z, pEnd.x, pEnd.y, pEnd.z, 0.34F, 12, slashYaw, 1), sl, converge, 160.0);
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_CLONE_SLASH,
+                            converge.x + Math.cos(ang) * 1.4, converge.y + 0.9, converge.z + Math.sin(ang) * 1.4,
+                            converge.x, converge.y, converge.z, 3.4F, 11, slashYaw, pairIdx + k), sl, converge, 160.0);
                 }
-                queueSequentialDetonation(player, converge, 11.5F, 30.0F, 8.5, 3.4, 24, true, true, 0);
-                addSolarRadiance(player, 20.0F);
+                AABB slashBox = new AABB(converge, converge).inflate(8.2, 4.5, 8.2);
+                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, slashBox, en -> MaguSkillManager.isEnemyTarget(player, en))) {
+                    applyPikaDamage(sl, player, e, 10.0F, true);
+                    PikaLightMarkManager.applyMark(sl, player, e, data);
+                    e.setDeltaMovement(0.0, 0.22, 0.0);
+                    e.hurtMarked = true;
+                }
+                sl.playSound(null, converge.x, converge.y, converge.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 2.0F, 1.35F + pairIdx * 0.14F);
+                sl.playSound(null, converge.x, converge.y, converge.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.8F, 1.65F + pairIdx * 0.12F);
             }
+
+            // Beat 3 (recT = 20): All 6 clones converge -> Solar Cross Implosion + 350ms Sakuga!
+            if (recT == 20) {
+                MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_SAKUGA_SHORT, converge.x, converge.y + 0.8, converge.z, 1.0F, 7), sl, converge, 128.0);
+                queueSequentialDetonation(player, converge.add(0, 0.8, 0), 11.5F, 26.0F, 6.5, 2.6, 18, true, true, 0);
+                addSolarRadiance(player, 22.0F);
+                sl.playSound(null, converge.x, converge.y, converge.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2.4F, 1.08F);
+            }
+
             if (recT >= R_RECAST_DURATION) {
                 data.setRTicks(0); data.setRRecastTicks(0);
                 YonkoCombatCore.applyPostCastGcd(player);
@@ -1316,31 +1394,53 @@ public final class PikaSkillManager {
             return;
         }
 
+        // --- ACTIVE AUTONOMOUS BLITZ-SLASH FORMATION (10s) ---
         rt++;
         data.setRTicks(rt);
         data.setRCenter(player.getX(), player.getY(), player.getZ());
 
-        // Tan cong don dap moi 9 ticks (0.45s) trong pham vi 22b, xuyen giap 45% + tu dong Mark!
-        if (rt % 9 == 0) {
+        // Moi 12 ticks (0.60s): 3 phan than luot BLITZ-DASH tu doi hinh xuyen qua ke dich trong 26b + chem kiem Ama no Murakumo!
+        if (rt >= 12 && rt % 12 == 0) {
             Vec3 center = player.position();
-            AABB area = new AABB(center, center).inflate(22.0, 10.0, 22.0);
+            AABB area = new AABB(center, center).inflate(26.0, 12.0, 26.0);
             List<LivingEntity> foes = sl.getEntitiesOfClass(LivingEntity.class, area, en -> MaguSkillManager.isEnemyTarget(player, en));
             if (!foes.isEmpty()) {
-                float perBeamDmg = (foes.size() == 1) ? 7.5F : 12.5F;
-                for (int c = 0; c < 4; c++) {
-                    LivingEntity tgt = foes.get(c % foes.size());
-                    double ang = (Math.PI * 0.5 * c) + rt * 0.08;
-                    Vec3 clonePos = center.add(Math.cos(ang) * 5.2, 1.2, Math.sin(ang) * 5.2);
-                    Vec3 tPos = tgt.position().add(0, tgt.getBbHeight() * 0.5, 0);
-                    applyPikaDamage(sl, player, tgt, perBeamDmg, true);
+                foes.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+                float perSlashDmg = (foes.size() == 1) ? 8.5F : 13.5F;
+                double yawRad = Math.toRadians(player.getYRot());
+                double fwdX = -Math.sin(yawRad), fwdZ = Math.cos(yawRad);
+                double rightX = Math.cos(yawRad), rightZ = Math.sin(yawRad);
+                double[] latOff = { -3.4,  3.4, -5.8,  5.8, -2.6,  2.6 };
+                double[] fwdOff = { -1.2, -1.2, -3.0, -3.0, -4.4, -4.4 };
+                double[] altOff = {  0.8,  0.8,  2.2,  2.2,  3.6,  3.6 };
+
+                int waveShift = (rt / 12) % 2;
+                for (int k = 0; k < 3; k++) {
+                    int cIdx = (waveShift * 3 + k) % 6;
+                    LivingEntity tgt = foes.get(k % foes.size());
+                    Vec3 clonePos = new Vec3(
+                            center.x + rightX * latOff[cIdx] + fwdX * fwdOff[cIdx],
+                            center.y + altOff[cIdx],
+                            center.z + rightZ * latOff[cIdx] + fwdZ * fwdOff[cIdx]
+                    );
+                    Vec3 tPos = tgt.position().add(0, tgt.getBbHeight() * 0.55, 0);
+                    Vec3 dVec = tPos.subtract(clonePos);
+                    Vec3 dir = dVec.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : dVec.normalize();
+                    Vec3 overshoot = tPos.add(dir.scale(3.6));
+                    float slashYaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+
+                    applyPikaDamage(sl, player, tgt, perSlashDmg, true);
                     PikaLightMarkManager.applyMark(sl, player, tgt, data);
-                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER, clonePos.x, clonePos.y, clonePos.z,
-                            tPos.x, tPos.y, tPos.z, 0.22F, 9, 0, 0), sl, tPos, 128.0);
-                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_STAR_DOME_BLAST, tPos.x, tPos.y, tPos.z,
-                            tPos.x, tPos.y, tPos.z, 2.8F, 12, 0.0F, 1), sl, tPos, 112.0);
+
+                    // Golden light-speed dash beam through target + mid-slash 3D clone & crescent arc!
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_VOLUMETRIC_LASER,
+                            clonePos.x, clonePos.y, clonePos.z, overshoot.x, overshoot.y, overshoot.z, 0.24F, 10, slashYaw, 1), sl, tPos, 144.0);
+                    MaguNetwork.sendNear(new PikaEffectS2C(PikaEffectS2C.FX_CLONE_SLASH,
+                            tPos.x, tPos.y, tPos.z, overshoot.x, overshoot.y, overshoot.z, 2.7F, 11, slashYaw, cIdx), sl, tPos, 144.0);
                 }
-                addSolarRadiance(player, 6.0F);
-                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.75F);
+                addSolarRadiance(player, 5.5F);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 1.55F);
+                sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4F, 1.80F);
             }
         }
 

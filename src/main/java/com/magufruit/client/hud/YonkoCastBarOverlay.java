@@ -337,6 +337,9 @@ public final class YonkoCastBarOverlay {
             if (pk.getVTicks() > 0 && pk.getVTicks() <= PikaSkillManager.V_CHARGE_TICKS) {
                 return new CastData(pk.getVTicks() + pt, PikaSkillManager.V_CHARGE_TICKS, 0.0F, 0xFFFFE033, 0xFFFFFFFF);
             }
+            if (pk.getRRecastTicks() > 0 && pk.getRRecastTicks() <= 20) {
+                return new CastData(pk.getRRecastTicks() + pt, 20.0F, 0.55F, 0xFFFFD833, 0xFFFFFFFF);
+            }
             if (pk.getBPhase() == 1 && pk.getBTicks() <= PikaSkillManager.B_CHARGE_TICKS) {
                 return new CastData(pk.getBTicks() + pt, PikaSkillManager.B_CHARGE_TICKS, 0.80F, 0xFFFFAA00, 0xFFFFFFFF);
             }

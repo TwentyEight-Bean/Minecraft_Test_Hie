@@ -521,42 +521,224 @@ public final class PikaProceduralMeshes {
         }
     }
 
-    public static void renderGoldenAfterimage(PoseStack ps, MultiBufferSource buffers,
-                                              Vec3 feetPos, float yawDeg, float starScale, float progress, float timeTicks) {
-        float fade = (1.0F - progress) * 0.72F;
-        if (fade <= 0.03F) return;
+    /**
+     * PHAN THAN CHIEN BINH ANH SANG 3D CO KHOP + KIEM AMA NO MURAKUMO (Rework v7.4.4 — Egghead Style!):
+     *  - Thay the hoan toan khoi tru + qua cau kieu cu bang hinh bong chien binh anh sang 3D co dau, than,
+     *    ao choang Do Doc bay phap phoi, 2 chan the thu/luot, tay trai giu thang bang & tay phai cam kiem Ama no Murakumo!
+     */
+    private static void renderLightWarriorClone(PoseStack ps, MultiBufferSource buffers,
+                                                Vec3 feetPos, float yawDeg, float scale,
+                                                float intensity, float timeTicks, boolean withSword, float slashSwing) {
+        if (intensity <= 0.03F) return;
+        VertexConsumer coreVc = coreUnlit(buffers, TEX_LASER_CORE);
         VertexConsumer auraVc = glow(buffers, TEX_LASER_SHEATH);
         VertexConsumer starVc = glow(buffers, TEX_SPARKLE_STAR);
+        VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);
+
+        float scroll = -(timeTicks * 0.28F) % 1.0F;
+        float rA = 1.0F * intensity, gA = 0.93F * intensity, bA = 0.36F * intensity;
+        float rC = 1.0F * intensity, gC = 0.98F * intensity, bC = 0.72F * intensity;
 
         ps.pushPose();
         ps.translate(feetPos.x, feetPos.y, feetPos.z);
+        ps.scale(scale, scale, scale);
         ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
+
+        // Ground / Air golden sun-ring halo beneath feet
         ps.pushPose();
-        ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
-        renderRoundTubeZ(ps, auraVc, 0.05F, 1.38F, 0.32F, 0.26F, 12,
-                1.0F * fade, 0.94F * fade, 0.42F * fade, 1.0F, -(timeTicks * 0.2F) % 1.0F, 1.0F);
-        ps.popPose();
-        ps.translate(0, 1.56F, 0);
-        renderSmoothUnlitSphere(ps, auraVc, 0.26F, 8, 12, 1.0F * fade, 0.98F * fade, 0.75F * fade, 1.0F);
+        ps.translate(0, 0.06F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 8.0F));
+        emitCenteredQuadBoth(ringVc, ps, 0.85F, rA * 0.78F, gA * 0.78F, bA * 0.78F, 1.0F);
         ps.popPose();
 
-        if (progress < 0.48F) {
-            render3DCrossFlare(ps, starVc, (float) feetPos.x, (float) feetPos.y + 1.0F, (float) feetPos.z,
+        // Slight forward dash lean
+        ps.mulPose(Axis.XP.rotationDegrees(slashSwing > 0.01F ? 18.0F : 8.0F));
+
+        // 1) TWO DYNAMIC LEGS (combat stride)
+        for (int side = -1; side <= 1; side += 2) {
+            ps.pushPose();
+            ps.translate(side * 0.14F, 0.76F, 0.0F);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F + (side == 1 ? -16.0F : 18.0F)));
+            renderRoundTubeZ(ps, auraVc, 0.0F, 0.72F, 0.105F, 0.075F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+            ps.popPose();
+        }
+
+        // 2) SCULPTED LUMINOUS TORSO (core + outer plasma sheath)
+        ps.pushPose();
+        ps.translate(0, 0.72F, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        renderRoundTubeZ(ps, coreVc, 0.04F, 0.68F, 0.14F, 0.17F, 10, 1.0F, 0.99F, 0.92F, 1.0F, scroll, 1.0F);
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.74F, 0.21F, 0.25F, 10, rA, gA, bA, 1.0F, scroll, 1.0F);
+        ps.popPose();
+
+        // 3) FLOWING ADMIRAL COAT-TAIL RIBBONS fluttering behind shoulders
+        float flutter = Mth.sin(timeTicks * 0.45F) * 8.0F;
+        for (int side = -1; side <= 1; side += 2) {
+            ps.pushPose();
+            ps.translate(side * 0.20F, 1.38F, -0.14F);
+            ps.mulPose(Axis.XP.rotationDegrees(108.0F + flutter * side * 0.4F));
+            ps.mulPose(Axis.YP.rotationDegrees(side * 12.0F));
+            emitQuadBoth(auraVc, ps.last().pose(), ps.last().normal(),
+                    -0.11F, 0.0F, 0.0F, 0.11F, 0.0F, 0.0F,
+                    0.18F, 0.0F, 0.96F, -0.18F, 0.0F, 0.96F,
+                    0, 0, 1, 1, rA * 0.65F, gA * 0.60F, bA * 0.35F, 1.0F, LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
+
+        // 4) RADIANT HEAD + VISOR GLEAM
+        ps.pushPose();
+        ps.translate(0, 1.66F, 0.02F);
+        renderSmoothUnlitSphere(ps, coreVc, 0.16F, 8, 10, 1.0F, 0.99F, 0.92F, 1.0F);
+        renderSmoothUnlitSphere(ps, auraVc, 0.22F, 8, 10, rC, gC, bC, 1.0F);
+        render3DCrossFlare(ps, starVc, 0.0F, 0.03F, 0.18F, 0.34F, 0.18F, intensity * 0.85F);
+        ps.popPose();
+
+        // 5) LEFT BALANCE ARM
+        ps.pushPose();
+        ps.translate(-0.28F, 1.34F, 0.0F);
+        ps.mulPose(Axis.XP.rotationDegrees(52.0F));
+        ps.mulPose(Axis.ZP.rotationDegrees(-24.0F));
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.58F, 0.085F, 0.065F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+        ps.popPose();
+
+        // 6) RIGHT SWORD ARM + BLAZING 3D AMA NO MURAKUMO LIGHT-BLADE!
+        ps.pushPose();
+        ps.translate(0.28F, 1.34F, 0.04F);
+        float armPitch = withSword ? (-28.0F + slashSwing * 115.0F) : 35.0F;
+        float armYaw   = withSword ? (22.0F - slashSwing * 92.0F) : 12.0F;
+        ps.mulPose(Axis.YP.rotationDegrees(armYaw));
+        ps.mulPose(Axis.XP.rotationDegrees(armPitch));
+        renderRoundTubeZ(ps, auraVc, 0.0F, 0.60F, 0.085F, 0.065F, 8, rA, gA, bA, 1.0F, scroll, 1.0F);
+
+        if (withSword) {
+            // Move to hand grip & project 2.15-block radiant Ama no Murakumo light-sword!
+            ps.translate(0.0F, 0.0F, 0.58F);
+            ps.mulPose(Axis.XP.rotationDegrees(-14.0F));
+            // Hilt '+' crossguard star
+            render3DCrossFlare(ps, starVc, 0.0F, 0.0F, 0.04F, 0.48F, 0.48F, intensity * 0.92F);
+            // White incandescent sword core tapering to razor tip
+            renderRoundTubeZ(ps, coreVc, 0.02F, 2.15F, 0.042F, 0.008F, 8, 1.0F, 0.99F, 0.94F, 1.0F, scroll * 1.6F, 2.0F);
+            // Golden plasma blade sheath
+            renderRoundTubeZ(ps, auraVc, 0.0F, 2.25F, 0.095F, 0.018F, 8, rA, gA, bA, 1.0F, scroll * 1.4F, 2.0F);
+        }
+        ps.popPose();
+
+        ps.popPose();
+    }
+
+    public static void renderGoldenAfterimage(PoseStack ps, MultiBufferSource buffers,
+                                              Vec3 feetPos, float yawDeg, float starScale, float progress, float timeTicks) {
+        float fade = (1.0F - progress) * 0.78F;
+        if (fade <= 0.03F) return;
+        renderLightWarriorClone(ps, buffers, feetPos, yawDeg, 1.0F, fade, timeTicks, false, 0.0F);
+        if (progress < 0.45F) {
+            render3DCrossFlare(ps, glow(buffers, TEX_SPARKLE_STAR), (float) feetPos.x, (float) feetPos.y + 1.05F, (float) feetPos.z,
                     starScale * (1.0F - progress * 1.7F), starScale * (1.0F - progress * 1.7F), fade);
         }
     }
 
+    /**
+     * 6 PHAN THAN KIEM ANH SANG (Rework v7.4.4):
+     *  - Pha binh thuong: Doi hinh 3D V-Wing (3 phan than canh trung tam + 3 phan than tren khong phia sau),
+     *    nhin theo huong nguoi choi, cam Ama no Murakumo ruc sang & loe sang khi tach than!
+     *  - Pha Recast (Thien Quang Loan Tram): 6 phan than lap tuc bao vay muc tieu thanh luc giac 6 dinh,
+     *    chia kiem vao tam + an Guong Mat Troi xoay duoi chan muc tieu truoc khi lao xuyen tam!
+     */
     public static void renderLightClones(PoseStack ps, MultiBufferSource buffers,
-                                         Vec3 center, int rTicks, int recastTicks, float timeTicks) {
-        float conv = recastTicks > 0 ? Mth.clamp(recastTicks / 7.0F, 0.0F, 1.0F) : 0.0F;
-        float orbitR = Mth.lerp(conv, 5.2F, 0.85F);
-        float prog = recastTicks > 7 ? Mth.clamp((recastTicks - 7) / 9.0F, 0.0F, 1.0F) : 0.15F;
-        for (int i = 0; i < 4; i++) {
-            double ang = (Math.PI * 0.5 * i) + timeTicks * 0.08;
-            Vec3 cPos = center.add(Math.cos(ang) * orbitR, 0.05, Math.sin(ang) * orbitR);
-            float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(ang), -Math.sin(ang)));
-            renderGoldenAfterimage(ps, buffers, cPos, yaw, 1.8F, prog, timeTicks);
+                                         Vec3 center, float ownerYawDeg, int rTicks, int recastTicks, float timeTicks) {
+        VertexConsumer mirVc = glow(buffers, TEX_MIRROR_OCT);
+        VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);
+
+        if (recastTicks > 0) {
+            // RECAST HEXAGONAL ENCIRCLEMENT -> CONVERGENCE OMNI-SLASH!
+            float fadeOut = recastTicks > 20 ? Mth.clamp(1.0F - (recastTicks - 20) / 6.0F, 0.0F, 1.0F) : 1.0F;
+            if (fadeOut <= 0.02F) return;
+
+            // Rotating 12-petal Sun-Mirror seal on the ground beneath convergence target!
+            float sealI = 0.78F * fadeOut;
+            ps.pushPose();
+            ps.translate(center.x, center.y + 0.12, center.z);
+            ps.mulPose(Axis.XP.rotationDegrees(90.0F));
+            ps.mulPose(Axis.ZP.rotationDegrees(timeTicks * 8.0F));
+            emitCenteredQuadBoth(mirVc, ps, 7.6F, 1.0F * sealI, 0.95F * sealI, 0.46F * sealI, 1.0F);
+            emitCenteredQuadBoth(ringVc, ps, 8.6F, 1.0F * sealI * 0.75F, 0.92F * sealI * 0.75F, 0.35F * sealI * 0.75F, 1.0F);
+            ps.popPose();
+
+            float rush = recastTicks >= 11 ? Mth.clamp((recastTicks - 11) / 9.0F, 0.0F, 1.0F) : 0.0F;
+            float hexR = Mth.lerp(rush, 7.5F, 0.65F);
+            float swing = recastTicks >= 11 ? Mth.clamp((recastTicks - 11) / 6.0F, 0.0F, 1.0F) : 0.0F;
+
+            for (int i = 0; i < 6; i++) {
+                double ang = (Math.PI / 3.0) * i + timeTicks * 0.025;
+                double yOff = (i % 2 == 0) ? 0.15 : Mth.lerp(rush, 3.2, 0.35);
+                Vec3 cPos = center.add(Math.cos(ang) * hexR, yOff, Math.sin(ang) * hexR);
+                // Face inward toward the center target
+                float inwardYaw = (float) Math.toDegrees(Math.atan2(center.x - cPos.x, center.z - cPos.z));
+                renderLightWarriorClone(ps, buffers, cPos, -inwardYaw, 1.06F, 0.92F * fadeOut, timeTicks + i * 7.0F, true, swing);
+            }
+            return;
         }
+
+        // ACTIVE FORMATION: 6 Light-Sword Clones expanding from Kizaru into staggered 3D V-wing guard!
+        float spawnP = Mth.clamp(rTicks / 10.0F, 0.0F, 1.0F);
+        float ease = 1.0F - (1.0F - spawnP) * (1.0F - spawnP);
+        float endFade = rTicks > (PikaSkillManager.R_DURATION_TICKS - 16)
+                ? Mth.clamp((PikaSkillManager.R_DURATION_TICKS - rTicks) / 16.0F, 0.0F, 1.0F) : 1.0F;
+        if (endFade <= 0.02F) return;
+
+        double yawRad = Math.toRadians(ownerYawDeg);
+        double fwdX = -Math.sin(yawRad), fwdZ = Math.cos(yawRad);
+        double rightX = Math.cos(yawRad), rightZ = Math.sin(yawRad);
+
+        // 6 staggered formation offsets (lateral, forward/back, vertical)
+        double[] latOff = { -3.4,  3.4, -5.8,  5.8, -2.6,  2.6 };
+        double[] fwdOff = { -1.2, -1.2, -3.0, -3.0, -4.4, -4.4 };
+        double[] altOff = {  0.15, 0.15, 1.85, 1.85, 3.35, 3.35 };
+
+        for (int i = 0; i < 6; i++) {
+            float bob = Mth.sin(timeTicks * 0.14F + i * 1.15F) * 0.22F;
+            double lx = latOff[i] * ease;
+            double fz = fwdOff[i] * ease;
+            double hy = altOff[i] * ease + bob;
+            Vec3 cPos = new Vec3(
+                    center.x + rightX * lx + fwdX * fz,
+                    center.y + hy,
+                    center.z + rightZ * lx + fwdZ * fz
+            );
+            float pulse = (0.76F + 0.14F * Mth.sin(timeTicks * 0.22F + i * 1.4F)) * endFade;
+            renderLightWarriorClone(ps, buffers, cPos, ownerYawDeg, 0.96F, pulse, timeTicks + i * 5.0F, true, 0.0F);
+        }
+    }
+
+    /** Mid-slash Light-Sword Clone silhouette + wide 3D glowing Ama no Murakumo crescent arc + '+' impact! */
+    public static void renderCloneSlashBurst(PoseStack ps, MultiBufferSource buffers,
+                                             Vec3 pos, float scale, float progress, float yawDeg, float timeTicks, int tiltIdx) {
+        float fade = (1.0F - progress);
+        if (fade <= 0.03F) return;
+
+        // 1) Articulated clone mid-slash right at the strike point
+        renderLightWarriorClone(ps, buffers, pos.add(0, -0.75, 0), yawDeg, 1.02F, fade * 0.88F, timeTicks, true, Math.min(1.0F, progress * 2.2F));
+
+        // 2) Wide tilted 3D golden crescent sword slash arc!
+        VertexConsumer ringVc = glow(buffers, TEX_SOLAR_RING);
+        VertexConsumer starVc = glow(buffers, TEX_SPARKLE_STAR);
+        float arcR = scale * (0.68F + 0.55F * progress);
+        float tilt = (tiltIdx % 3 == 0) ? 28.0F : ((tiltIdx % 3 == 1) ? -32.0F : 8.0F);
+        float g = fade * 0.88F;
+
+        ps.pushPose();
+        ps.translate(pos.x, pos.y + 0.25, pos.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-yawDeg));
+        ps.mulPose(Axis.ZP.rotationDegrees(tilt));
+        ps.mulPose(Axis.XP.rotationDegrees(82.0F));
+        emitCenteredQuadBoth(ringVc, ps, arcR, 1.0F * g, 0.95F * g, 0.42F * g, 1.0F);
+        emitCenteredQuadBoth(ringVc, ps, arcR * 0.72F, 1.0F * g, 0.99F * g, 0.78F * g, 1.0F);
+        ps.popPose();
+
+        // 3) Crisp '+' star flash at slash intersection
+        render3DCrossFlare(ps, starVc, (float) pos.x, (float) pos.y + 0.25F, (float) pos.z,
+                scale * 0.85F * fade, scale * 0.85F * fade, fade * 0.92F);
     }
 
     public static void renderYasakaniHalo(PoseStack ps, MultiBufferSource buffers, Vec3 playerPos, float timeTicks) {

@@ -595,7 +595,7 @@ public final class MaguClientEvents {
                 }
                 if (pk.getRTicks() > 0 || pk.getRRecastTicks() > 0) {
                     Vec3 rc = new Vec3(pk.getRCenterX(), pk.getRCenterY(), pk.getRCenterZ());
-                    PikaProceduralMeshes.renderLightClones(ps, buffers, rc, pk.getRTicks(), pk.getRRecastTicks(), time);
+                    PikaProceduralMeshes.renderLightClones(ps, buffers, rc, p.getYRot(), pk.getRTicks(), pk.getRRecastTicks(), time);
                 }
                 if (pk.getBPhase() > 0) {
                     Vec3 bc = new Vec3(pk.getBCenterX(), pk.getBCenterY(), pk.getBCenterZ());
@@ -639,7 +639,7 @@ public final class MaguClientEvents {
             com.mojang.blaze3d.vertex.VertexConsumer scarVc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(com.gurafruit.client.render.GuraProceduralMeshes.TEX_QUAKE_CRACK));
             ps.pushPose();
             ps.translate(rs.pos.x, rs.pos.y, rs.pos.z);
-            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rs.id * 37.0F + (rs.age + pt) * 0.4F));
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rs.id * 37.0F + time * 0.4F));
             com.magufruit.client.render.MaguProceduralMeshes.renderSphere(ps, scarVc, rs.size * 0.55F, 8, 10, 0.04F, 0.03F, 0.07F, 0.88F * fade, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
             ps.popPose();
         }
@@ -723,6 +723,8 @@ public final class MaguClientEvents {
                         PikaProceduralMeshes.renderStunIcon(ps, buffers, headTop, b.scale, pProg, b.age + pt);
                     }
                 }
+                case PikaEffectS2C.FX_CLONE_SLASH ->
+                        PikaProceduralMeshes.renderCloneSlashBurst(ps, buffers, b.start, b.scale, pProg, b.yaw, b.age + pt, b.extra);
                 case PikaEffectS2C.FX_TENRAI_FINAL ->
                         PikaProceduralMeshes.renderTenraiFinalCrossBeam(ps, buffers, b.start, b.end, b.scale, pProg, b.age + pt);
                 default -> {}

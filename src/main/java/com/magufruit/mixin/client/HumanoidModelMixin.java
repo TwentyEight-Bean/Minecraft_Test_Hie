@@ -521,6 +521,22 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.rightLeg.xRot = 0.0F; this.leftLeg.xRot = 0.0F;
                 return;
             }
+            // [R] Light Clones: Light-Split crossed-arm flash (1..10t) & Omnislash Recast command pose!
+            if (pk.getRRecastTicks() > 0 && pk.getRRecastTicks() <= 20) {
+                this.body.yRot = 0.22F;
+                this.rightArm.xRot = -1.65F; this.rightArm.yRot = -0.10F; this.rightArm.zRot = 0.08F;
+                this.leftArm.xRot = 0.25F;   this.leftArm.zRot = -0.22F;
+                return;
+            }
+            if (pk.getRTicks() > 0 && pk.getRTicks() <= 10) {
+                float sp = Mth.clamp(pk.getRTicks() / 10.0F, 0.0F, 1.0F);
+                this.rightArm.xRot = -1.35F; this.leftArm.xRot = -1.35F;
+                this.rightArm.yRot = Mth.lerp(sp, 0.65F, -0.45F);
+                this.leftArm.yRot  = Mth.lerp(sp, -0.65F, 0.45F);
+                this.rightArm.zRot = Mth.lerp(sp, 0.0F, 0.65F);
+                this.leftArm.zRot  = Mth.lerp(sp, 0.0F, -0.65F);
+                return;
+            }
             // [G] Solar Flash
             if (pk.getGPhase() == 1) {
                 this.rightArm.xRot = -1.35F; this.leftArm.xRot = -1.35F;
