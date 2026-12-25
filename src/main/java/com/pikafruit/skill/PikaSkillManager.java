@@ -1,6 +1,7 @@
 package com.pikafruit.skill;
 
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.MaguNetwork;
 import com.magufruit.skill.MaguSkillManager;
@@ -234,7 +235,7 @@ public final class PikaSkillManager {
     }
 
     public static float getDamageMultiplier(ServerPlayer player) {
-        return MaguConfig.DAMAGE_MULTIPLIER.get().floatValue();
+        return MaguConfig.DAMAGE_MULTIPLIER.get().floatValue() * SkillBalanceConfig.getActiveDamageMult(player);
     }
 
     public static void addSolarRadiance(ServerPlayer player, float amount) {
@@ -510,7 +511,8 @@ public final class PikaSkillManager {
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IPikaData data) {
         if (data.getCdZ() > 0 || data.isChargingZ() || data.getSweepTicks() > 0) return;
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_1_Z)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 0))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 0);
 
         data.setChargingZ(true);
         data.setZChargeTicks(1);
@@ -537,7 +539,7 @@ public final class PikaSkillManager {
 
         int stage = Math.max(1, getLaserStageForTicks(held));
         data.setZRecoilTicks(8 + stage);
-        data.setCdZ(scaledCooldown(CD_Z + (stage - 1) * 16, data.getRTicks() > 0));
+        data.setCdZ(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 0) + (stage - 1) * 16, data.getRTicks() > 0));
         YonkoCombatCore.applyPostCastGcd(player);
 
         Vec3 look = player.getLookAngle().normalize();
@@ -662,14 +664,15 @@ public final class PikaSkillManager {
     // 2. [X] LIGHT-SPEED KICK (UNLIMITED-DISTANCE TELEPORT TO MARKED TARGET!)
     // =========================================================================
     private static void startLightSpeedKick(ServerPlayer player, IPikaData data) {
-        if (data.getCdX() > 0 || data.getXPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
+        if (data.getCdX() > 0 || data.getXPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 1))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 1);
 
         Vec3 look = player.getLookAngle();
         Vec3 horiz = new Vec3(look.x, 0, look.z);
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        data.setCdX(scaledCooldown(CD_X, data.getRTicks() > 0));
+        data.setCdX(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 1), data.getRTicks() > 0));
         data.setXPhase(1);
         data.setXTicks(1);
         data.setXDir(horiz.x, horiz.z);
@@ -771,7 +774,8 @@ public final class PikaSkillManager {
     // =========================================================================
     private static void startHoldC(ServerPlayer player, IPikaData data) {
         if (data.getCdC() > 0 || data.getCPhase() > 0 || data.isHoldingC()) return;
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 2))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 2);
         data.setHoldingC(true);
         data.setCHoldTicks(1);
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.2, player.getZ(),
@@ -798,7 +802,7 @@ public final class PikaSkillManager {
             launchYataHoldModeA(player, data);
             return;
         }
-        data.setCdC(scaledCooldown(CD_C, data.getRTicks() > 0));
+        data.setCdC(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 2), data.getRTicks() > 0));
         data.setFallImmuneTicks(180);
         data.setCMode(2);
         data.setCPhase(1);
@@ -816,7 +820,7 @@ public final class PikaSkillManager {
     /** HOLD (>= 0.35s): 5 Guong Mat Troi 12 canh hon loan — neu co dich dinh An trong pham vi 68b thi tia tu be trung dich! */
     private static void launchYataHoldModeA(ServerPlayer player, IPikaData data) {
         ServerLevel sl = player.serverLevel();
-        data.setCdC(scaledCooldown(CD_C, data.getRTicks() > 0));
+        data.setCdC(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 2), data.getRTicks() > 0));
         data.setFallImmuneTicks(160);
         data.setCMode(1);
         data.setCPhase(1);
@@ -1102,8 +1106,9 @@ public final class PikaSkillManager {
     // 4. [G] SOLAR FLASH — BAN KINH 20B, TOI DA 3 MUC TIEU: CHOANG THAT 2.5s + ICON 3D + TICH AN!
     // =========================================================================
     private static void startSolarFlash(ServerPlayer player, IPikaData data) {
-        if (data.getCdG() > 0 || data.getGPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
-        data.setCdG(scaledCooldown(CD_G, data.getRTicks() > 0));
+        if (data.getCdG() > 0 || data.getGPhase() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 3))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 3);
+        data.setCdG(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 3), data.getRTicks() > 0));
         data.setGPhase(1);
         data.setGTicks(1);
         player.serverLevel().playSound(null, player.getX(), player.getY() + 1.2, player.getZ(),
@@ -1173,9 +1178,10 @@ public final class PikaSkillManager {
             player.displayClientMessage(Component.literal("[Yasakani] Khong du khoang troi phia tren de dich chuyen!").withStyle(ChatFormatting.RED), true);
             return;
         }
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 4))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 4);
 
-        data.setCdV(scaledCooldown(CD_V, data.getRTicks() > 0));
+        data.setCdV(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 4), data.getRTicks() > 0));
         data.setVTicks(1);
         data.setFallImmuneTicks(160);
 
@@ -1304,9 +1310,10 @@ public final class PikaSkillManager {
             return;
         }
         if (data.getCdR() > 0 || data.getRTicks() > 0 || data.getRRecastTicks() > 0) return;
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 5))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 5);
 
-        data.setCdR(scaledCooldown(CD_R, false));
+        data.setCdR(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 5), false));
         data.setRTicks(1);
         data.setRRecastTicks(0);
         data.setRCenter(player.getX(), player.getY(), player.getZ());
@@ -1472,7 +1479,7 @@ public final class PikaSkillManager {
 
         var coreOpt = player.getCapability(com.yonkofruits.core.YonkoCoreProvider.CORE_DATA).resolve();
         if (coreOpt.isPresent()) {
-            float cost = Math.round(35.0F * MaguConfig.ENERGY_COST_MULTIPLIER.get().floatValue());
+            float cost = Math.round(SkillBalanceConfig.getManaCost(4, 6) * MaguConfig.ENERGY_COST_MULTIPLIER.get().floatValue());
             if (coreOpt.get().getEnergy() < cost) {
                 player.displayClientMessage(Component.literal("Khong du Mana cho Light-Step!").withStyle(ChatFormatting.RED), true);
                 return;
@@ -1485,7 +1492,7 @@ public final class PikaSkillManager {
         int newStacks = data.getFStacks() - 1;
         data.setFStacks(newStacks);
         if (data.getFRechargeTicks() <= 0 && newStacks < IPikaData.MAX_F_STACKS) {
-            data.setFRechargeTicks(F_STACK_RECHARGE);
+            data.setFRechargeTicks(SkillBalanceConfig.getCooldownTicks(4, 6));
         }
         data.setCdF(CD_F_STEP);
         data.setFallImmuneTicks(120);
@@ -1529,10 +1536,11 @@ public final class PikaSkillManager {
             player.displayClientMessage(Component.literal("[TENRAI] Khong du khoang troi phia tren de thang thien!").withStyle(ChatFormatting.RED), true);
             return;
         }
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(4, 7))) return;
+        SkillBalanceConfig.setActiveSkill(player, 4, 7);
 
         data.setSolarRadiance(0.0F);
-        data.setCdB(scaledCooldown(CD_B, false));
+        data.setCdB(scaledCooldown(SkillBalanceConfig.getCooldownTicks(4, 7), false));
         data.setBPhase(1);
         data.setBTicks(0);
         data.setBSeed(sl.random.nextInt(1000000));
@@ -1729,7 +1737,7 @@ public final class PikaSkillManager {
                 int r = data.getFRechargeTicks();
                 if (r <= 1) {
                     data.setFStacks(data.getFStacks() + 1);
-                    data.setFRechargeTicks(data.getFStacks() < IPikaData.MAX_F_STACKS ? F_STACK_RECHARGE : 0);
+                    data.setFRechargeTicks(data.getFStacks() < IPikaData.MAX_F_STACKS ? SkillBalanceConfig.getCooldownTicks(4, 6) : 0);
                 } else {
                     data.setFRechargeTicks(r - 1);
                 }

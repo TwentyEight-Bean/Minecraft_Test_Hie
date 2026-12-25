@@ -2,6 +2,7 @@ package com.magufruit.client;
 
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.gui.MaguConfigScreen;
+import com.magufruit.config.SkillBalanceConfig;
 import com.magufruit.network.MaguDamageNumberS2C;
 import com.magufruit.network.MaguEffectS2C;
 import com.magufruit.network.OpenConfigGuiS2C;
@@ -74,6 +75,7 @@ public final class MaguClientPacketHandler {
     }
 
     public static void openConfigGui(OpenConfigGuiS2C m) {
+        SkillBalanceConfig.deserialize(m.skillOverrides);
         Minecraft.getInstance().setScreen(new MaguConfigScreen(m));
     }
 }

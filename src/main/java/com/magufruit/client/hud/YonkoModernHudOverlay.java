@@ -12,6 +12,7 @@ import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.client.MaguClientVfxState;
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.magufruit.skill.MaguSkillManager;
 import com.pikafruit.capability.IPikaData;
 import com.pikafruit.capability.PikaDataProvider;
@@ -259,8 +260,7 @@ public final class YonkoModernHudOverlay {
             boolean isRecast = recasts[i];
             int cd = cds[i];
             int maxCd = Math.max(1, maxCds[i]);
-            float baseCost = (fruitId == 4 && i == 7) ? YonkoCombatCore.COST_SLOT_6_R : ((fruitId == 2 && i == 5) ? GuraSkillManager.COST_GURA_ULT : (i < SLOT_COSTS.length ? SLOT_COSTS[i] : YonkoCombatCore.COST_SLOT_6_R));
-            if (fruitId == 4 && i == 6) baseCost = 35.0F;
+            float baseCost = SkillBalanceConfig.getManaCost(fruitId, i);
             float reqEnergy = Math.round(baseCost * costMult);
             boolean enoughMana = isRecast || energy >= reqEnergy;
             boolean lockedUlt = (i == 5 && (fruitId == 1 || fruitId == 2 || fruitId == 3) && !ultFull && !isRecast && cd <= 0)
@@ -397,12 +397,10 @@ public final class YonkoModernHudOverlay {
     }
 
     private static int[] getMaxCooldowns(int fruitId) {
-        return switch (fruitId) {
-            case 1 -> new int[]{MaguSkillManager.CD_Z, MaguSkillManager.CD_X, MaguSkillManager.CD_C, MaguSkillManager.CD_G, MaguSkillManager.CD_V, MaguSkillManager.CD_R, MaguSkillManager.CD_F};
-            case 2 -> new int[]{GuraSkillManager.CD_Z, GuraSkillManager.CD_X, GuraSkillManager.CD_C, GuraSkillManager.CD_G, GuraSkillManager.CD_V, GuraSkillManager.CD_R, GuraSkillManager.CD_F};
-            case 4 -> new int[]{PikaSkillManager.CD_Z, PikaSkillManager.CD_X, PikaSkillManager.CD_C, PikaSkillManager.CD_G, PikaSkillManager.CD_V, PikaSkillManager.CD_R, PikaSkillManager.F_STACK_RECHARGE, PikaSkillManager.CD_B};
-            default -> new int[]{HieSkillManager.CD_Z, HieSkillManager.CD_X, HieSkillManager.CD_C, HieSkillManager.CD_G, HieSkillManager.CD_V, HieSkillManager.CD_R, HieSkillManager.CD_F};
-        };
+        int cnt = SkillBalanceConfig.getFruitSkillCount(fruitId);
+        int[] out = new int[cnt];
+        for (int k = 0; k < cnt; k++) out[k] = Math.max(1, SkillBalanceConfig.getCooldownTicks(fruitId, k));
+        return out;
     }
 
     private static boolean[] getRecastFlags(int fruitId, IMaguData m, IGuraData g, IHieData h, IPikaData p) {

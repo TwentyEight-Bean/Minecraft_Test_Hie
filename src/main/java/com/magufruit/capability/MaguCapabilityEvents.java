@@ -2,6 +2,7 @@ package com.magufruit.capability;
 
 import com.magufruit.MaguFruitMod;
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.magufruit.network.MaguNetwork;
 import com.magufruit.network.SyncClientConfigS2C;
 import com.magufruit.network.SyncMaguDataS2C;
@@ -50,7 +51,8 @@ public final class MaguCapabilityEvents {
     @SubscribeEvent
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            MaguNetwork.sendToPlayer(new SyncClientConfigS2C(MaguConfig.CAMERA_SHAKE_PERCENT.get(), MaguConfig.HUD_LEFT_SIDE.get(), MaguConfig.EPIC_FIGHT_YIELD_M1.get()), sp);
+            SkillBalanceConfig.loadFromConfig();
+            MaguNetwork.sendToPlayer(new SyncClientConfigS2C(MaguConfig.CAMERA_SHAKE_PERCENT.get(), MaguConfig.HUD_LEFT_SIDE.get(), MaguConfig.EPIC_FIGHT_YIELD_M1.get(), SkillBalanceConfig.serialize()), sp);
             syncToAll(sp);
         }
     }

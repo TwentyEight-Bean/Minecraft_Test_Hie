@@ -21,6 +21,7 @@ public final class MaguConfig {
     public static final ForgeConfigSpec.BooleanValue SHOW_DAMAGE_NUMBERS;
     public static final ForgeConfigSpec.BooleanValue HUD_LEFT_SIDE;
     public static final ForgeConfigSpec.BooleanValue EPIC_FIGHT_YIELD_M1;
+    public static final ForgeConfigSpec.ConfigValue<String> SKILL_OVERRIDES;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -37,6 +38,7 @@ public final class MaguConfig {
         SHOW_DAMAGE_NUMBERS = b.define("showDamageNumbers", true);
         HUD_LEFT_SIDE = b.define("hudLeftSide", false);
         EPIC_FIGHT_YIELD_M1 = b.define("epicFightYieldM1", true);
+        SKILL_OVERRIDES = b.define("skillOverrides", "");
         b.pop();
         COMMON_SPEC = b.build();
     }

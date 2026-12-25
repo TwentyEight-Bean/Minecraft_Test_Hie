@@ -21,10 +21,12 @@ import com.pikafruit.skill.PikaCombatEvents;
 import com.pikafruit.skill.PikaLightMarkManager;
 import com.pikafruit.skill.PikaSkillManager;
 import com.yonkofruits.core.YonkoCombatCore;
+import com.yonkofruits.core.YonkoCoreProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -38,20 +40,46 @@ public class QuickFruitActionC2S {
     public static final int ACT_RESET_ALL_CD = 4;
     public static final int ACT_CLEAR_ALL = 5;
     public static final int ACT_GIVE_PIKA = 6;
+    public static final int ACT_SET_ENERGY = 7;
 
     private final int action;
-    public QuickFruitActionC2S(int action) { this.action = action; }
-    public static void encode(QuickFruitActionC2S m, FriendlyByteBuf buf) { buf.writeVarInt(m.action); }
-    public static QuickFruitActionC2S decode(FriendlyByteBuf buf) { return new QuickFruitActionC2S(buf.readVarInt()); }
+    private final String targetName;
+    private final int param;
+
+    public QuickFruitActionC2S(int action) {
+        this(action, "", 0);
+    }
+
+    public QuickFruitActionC2S(int action, String targetName, int param) {
+        this.action = action;
+        this.targetName = targetName != null ? targetName : "";
+        this.param = param;
+    }
+
+    public static void encode(QuickFruitActionC2S m, FriendlyByteBuf buf) {
+        buf.writeVarInt(m.action);
+        buf.writeUtf(m.targetName, 64);
+        buf.writeVarInt(m.param);
+    }
+
+    public static QuickFruitActionC2S decode(FriendlyByteBuf buf) {
+        return new QuickFruitActionC2S(buf.readVarInt(), buf.readUtf(64), buf.readVarInt());
+    }
 
     public static void handle(QuickFruitActionC2S m, Supplier<NetworkEvent.Context> ctx) {
-        ServerPlayer player = ctx.get().getSender();
-        if (player != null) {
-            boolean canEdit = player.hasPermissions(2)
-                    || (player.getServer() != null && player.getServer().isSingleplayerOwner(player.getGameProfile()));
+        ServerPlayer sender = ctx.get().getSender();
+        if (sender != null) {
+            boolean canEdit = sender.hasPermissions(2)
+                    || (sender.getServer() != null && sender.getServer().isSingleplayerOwner(sender.getGameProfile()));
             if (!canEdit) {
-                player.displayClientMessage(Component.literal("[Yonko Control] Can quyen OP de dung nut test nhanh!").withStyle(ChatFormatting.RED), false);
+                sender.displayClientMessage(Component.literal("[Yonko Control] Can quyen OP de dung nut test nhanh!").withStyle(ChatFormatting.RED), false);
             } else {
+                ServerPlayer target = sender;
+                if (!m.targetName.isBlank() && sender.getServer() != null) {
+                    ServerPlayer found = sender.getServer().getPlayerList().getPlayerByName(m.targetName);
+                    if (found != null) target = found;
+                }
+                final ServerPlayer player = target;
                 switch (m.action) {
                     case ACT_GIVE_MAGU -> {
                         clearGura(player); clearHie(player); clearPika(player);
@@ -90,6 +118,9 @@ public class QuickFruitActionC2S {
                         player.getCapability(MaguDataProvider.MAGU_DATA).ifPresent(d -> {
                             if (d.hasFruit()) { d.setCoreHeat(100.0F); d.setCombatIdleTicks(0); MaguCapabilityEvents.syncToAll(player); }
                         });
+                        player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
+                            if (d.hasFruit()) { d.setSeismicResonance(100.0F); d.setCombatIdleTicks(0); GuraCapabilityEvents.syncToAll(player); }
+                        });
                         player.getCapability(HieDataProvider.HIE_DATA).ifPresent(d -> {
                             if (d.hasFruit()) { d.setAbsoluteZero(100.0F); d.setCombatIdleTicks(0); HieCapabilityEvents.syncToAll(player); }
                         });
@@ -116,8 +147,15 @@ public class QuickFruitActionC2S {
                         player.displayClientMessage(Component.literal("[Yonko] Da reset toan bo hoi chieu + day Mana!").withStyle(ChatFormatting.GREEN), false);
                     }
                     case ACT_CLEAR_ALL -> {
-                        clearMagu(player); clearGura(player); clearPika(player); clearHie(player); clearPika(player);
+                        clearMagu(player); clearGura(player); clearHie(player); clearPika(player);
                         player.displayClientMessage(Component.literal("[Yonko Fruits] Da go bo toan bo nang luc Trai Ac Quy.").withStyle(ChatFormatting.YELLOW), false);
+                    }
+                    case ACT_SET_ENERGY -> {
+                        float en = Mth.clamp(m.param, 0, 1000);
+                        player.getCapability(YonkoCoreProvider.CORE_DATA).ifPresent(c -> {
+                            c.setEnergy(en);
+                            YonkoCombatCore.syncToSelf(player);
+                        });
                     }
                     default -> {}
                 }
@@ -139,7 +177,7 @@ public class QuickFruitActionC2S {
         player.getCapability(GuraDataProvider.GURA_DATA).ifPresent(d -> {
             com.gurafruit.skill.GuraSkillManager.purgePlainSummonedMura(player);
             com.gurafruit.skill.GuraSkillManager.restoreStashedMainHand(player);
-            d.setHasFruit(false); d.resetAllCooldowns(); d.resetTransientStates();
+            d.setHasFruit(false); d.setSeismicResonance(0.0F); d.resetAllCooldowns(); d.resetTransientStates();
             GuraCapabilityEvents.syncToAll(player);
         });
     }

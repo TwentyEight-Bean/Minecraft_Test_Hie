@@ -4,6 +4,7 @@ import com.magufruit.capability.IMaguData;
 import com.magufruit.capability.MaguCapabilityEvents;
 import com.magufruit.capability.MaguDataProvider;
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.yonkofruits.core.YonkoCombatCore;
 import com.magufruit.entity.MaguFakeDebrisEntity;
 import com.magufruit.entity.MaguProjectileEntity;
@@ -136,7 +137,7 @@ public final class MaguSkillManager {
         float domainMult = player.getCapability(MaguDataProvider.MAGU_DATA)
                 .map(d -> isInsideOwnDomain(player, d) ? 1.25F : 1.0F)
                 .orElse(1.0F);
-        return cfgMult * domainMult;
+        return cfgMult * domainMult * SkillBalanceConfig.getActiveDamageMult(player);
     }
 
     private static int scaledCooldown(ServerPlayer player, IMaguData data, int baseTicks) {
@@ -222,7 +223,8 @@ public final class MaguSkillManager {
     // 2. [Z] DAI FUNKA — GREAT ERUPTION (Tap: Magma Clap / Hold: Dai Phun Hoa)
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IMaguData data) {
-        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_1_Z)) return;
+        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 0))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 0);
         data.setChargingSkill(IMaguData.CHARGE_Z);
         data.setChargeTicks(1);
     }
@@ -232,7 +234,7 @@ public final class MaguSkillManager {
         int held = data.getChargeTicks();
         data.setChargingSkill(IMaguData.CHARGE_NONE);
         data.setChargeTicks(0);
-        data.setCdZ(scaledCooldown(player, data, CD_Z));
+        data.setCdZ(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 0)));
         YonkoCombatCore.applyPostCastGcd(player);
 
         ServerLevel sl = player.serverLevel();
@@ -286,7 +288,8 @@ public final class MaguSkillManager {
     public static final int ERUPTION_STOMP_TICK = 10; // 0.50s do chan phai len -> dap manh xuong dat!
 
     private static void triggerVolcanicEruption(ServerPlayer player, IMaguData data) {
-        if (data.getCdX() > 0 || data.getEruptionTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
+        if (data.getCdX() > 0 || data.getEruptionTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 1))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 1);
         if (data.isSurgeActive()) stopMagmaSurge(player, data, true);
 
         ServerLevel sl = player.serverLevel();
@@ -295,7 +298,7 @@ public final class MaguSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        data.setCdX(scaledCooldown(player, data, CD_X));
+        data.setCdX(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 1)));
         data.setEruptionOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
         data.setEruptionTicks(1);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
@@ -395,7 +398,8 @@ public final class MaguSkillManager {
     // 4. [C] INUGAMI GUREN (Tap: Phong Dau Cho / Hold: Lao Ngoam Keo Le & No)
     // =========================================================================
     private static void startChargeC(ServerPlayer player, IMaguData data) {
-        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 2))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 2);
         data.setChargingSkill(IMaguData.CHARGE_C);
         data.setChargeTicks(1);
     }
@@ -405,7 +409,7 @@ public final class MaguSkillManager {
         int held = data.getChargeTicks();
         data.setChargingSkill(IMaguData.CHARGE_NONE);
         data.setChargeTicks(0);
-        data.setCdC(scaledCooldown(player, data, CD_C));
+        data.setCdC(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 2)));
         YonkoCombatCore.applyPostCastGcd(player);
 
         ServerLevel sl = player.serverLevel();
@@ -577,10 +581,11 @@ public final class MaguSkillManager {
     // 5. [G] MEIGO: HELL HOUND — CONQUEROR'S INFUSION (HAKI BA VUONG)
     // =========================================================================
     private static void startMeigo(ServerPlayer player, IMaguData data) {
-        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
+        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 3))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 3);
         if (data.isSurgeActive()) stopMagmaSurge(player, data, true);
 
-        data.setCdG(scaledCooldown(player, data, CD_G));
+        data.setCdG(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 3)));
         data.setMeigoPhase(1);
         data.setMeigoTicks(0);
         data.setMeigoTargetId(-1);
@@ -709,13 +714,14 @@ public final class MaguSkillManager {
     // 6. [V] RYUSEI KAZAN — VOLCANIC STORM (Mua 20 Nam Dam Dung Nham)
     // =========================================================================
     private static void startRyuseiKazan(ServerPlayer player, IMaguData data) {
-        if (data.getCdV() > 0 || data.getStormTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+        if (data.getCdV() > 0 || data.getStormTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 4))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 4);
 
         ServerLevel sl = player.serverLevel();
         Vec3 aim = raycastPoint(sl, player, 28.0);
         BlockPos g = findGround(sl, BlockPos.containing(aim.x, aim.y, aim.z));
 
-        data.setCdV(scaledCooldown(player, data, CD_V));
+        data.setCdV(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 4)));
         data.setStormTicks(1);
         data.setStormDrops(0);
         data.setStormCenter(aim.x, g.getY() + 1.0, aim.z);
@@ -809,7 +815,8 @@ public final class MaguSkillManager {
             return;
         }
         if (data.getCdR() > 0 || data.getCoreHeat() < 100.0F || data.getDomainTicks() > 0) return;
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 5))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 5);
         if (data.isSurgeActive()) stopMagmaSurge(player, data, true);
 
         ServerLevel sl = player.serverLevel();
@@ -1139,7 +1146,8 @@ public final class MaguSkillManager {
             stopMagmaSurge(player, data, true);
             return;
         }
-        if (data.getCdF() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_7_F)) return;
+        if (data.getCdF() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(1, 6))) return;
+        SkillBalanceConfig.setActiveSkill(player, 1, 6);
         data.setSurgeActive(true);
         data.setSurgeTicks(0);
         setSkimStepHeight(player, true);
@@ -1156,7 +1164,7 @@ public final class MaguSkillManager {
         data.setFallImmuneTicks(120); // 6.0s mien sat thuong roi sau khi tat Magma Surge!
         setSkimStepHeight(player, false);
         if (applyCooldown) {
-            data.setCdF(scaledCooldown(player, data, CD_F));
+            data.setCdF(scaledCooldown(player, data, SkillBalanceConfig.getCooldownTicks(1, 6)));
         }
     }
 

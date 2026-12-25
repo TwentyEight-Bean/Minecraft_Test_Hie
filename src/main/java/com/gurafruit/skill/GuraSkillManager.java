@@ -11,6 +11,7 @@ import com.gurafruit.network.GuraEffectS2C;
 import com.gurafruit.network.GuraInputC2S;
 import com.gurafruit.registry.GuraItems;
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.yonkofruits.core.YonkoCombatCore;
 import com.magufruit.entity.MaguFakeDebrisEntity;
 import com.magufruit.network.MaguNetwork;
@@ -212,7 +213,7 @@ public final class GuraSkillManager {
 
     public static void applyGuraDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target,
                                        float rawDamage, boolean armorPierce) {
-        float total = rawDamage * getDamageMultiplier();
+        float total = rawDamage * getDamageMultiplier() * SkillBalanceConfig.getActiveDamageMult(caster);
         if (caster != null && isHoldingMurakumogiri(caster)) {
             boolean nearFracture = !sl.getEntitiesOfClass(SpatialFractureEntity.class, target.getBoundingBox().inflate(7.5)).isEmpty();
             if (nearFracture) total *= 1.20F; // Noi tai Murakumogiri: +20% sat thuong cong huong gan Vet Nut!
@@ -533,7 +534,8 @@ public final class GuraSkillManager {
     // 2. [Z] KAISHIN — DAP KINH (XUNG KICH 1) -> LAN RONG 1.4-1.7s -> VO KINH -> SONG CANH QUAT!
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IGuraData data) {
-        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_1_Z)) return;
+        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 0))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 0);
         data.setChargingZ(true);
         data.setZChargeTicks(1);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 2, false, false));
@@ -547,7 +549,7 @@ public final class GuraSkillManager {
         int stage = getKaishinStageForTicks(held);
         data.setChargingZ(false);
         data.setZChargeTicks(0);
-        data.setCdZ(scaledCooldown(CD_Z + (stage - 1) * 14));
+        data.setCdZ(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 0) + (stage - 1) * 14));
         data.setKaishinTicks(stage >= 2 ? (100 + stage) : 1);
     }
 
@@ -673,7 +675,8 @@ public final class GuraSkillManager {
     //      + no Vom Ap Suat 3D + hat tung Block dia hinh bay len troi + sat thuong xuyen giap!
     // =========================================================================
     private static void triggerResonanceRupture(ServerPlayer player, IGuraData data) {
-        if (data.getCdX() > 0 || data.getFaultlineTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
+        if (data.getCdX() > 0 || data.getFaultlineTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 1))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 1);
 
         ServerLevel sl = player.serverLevel();
         Vec3 look = player.getLookAngle();
@@ -681,7 +684,7 @@ public final class GuraSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        data.setCdX(scaledCooldown(CD_X));
+        data.setCdX(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 1)));
         data.setFaultlineTicks(1);
         data.setFaultlineOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
         data.setRuptureAnimMode(2);
@@ -794,7 +797,8 @@ public final class GuraSkillManager {
     // 4. [C] SPATIAL CLAMP — 3-STAGE STEPPED CRUSH (5b -> +1.0s Jolt 3b Bigger -> +0.5s Final Slam & Shatter Outro!)
     // =========================================================================
     private static void startSpatialClamp(ServerPlayer player, IGuraData data) {
-        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        if (data.getCdC() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 2))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 2);
 
         ServerLevel sl = player.serverLevel();
         Vec3 aim = MaguSkillManager.raycastPoint(sl, player, 20.0);
@@ -808,7 +812,7 @@ public final class GuraSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         Vec3 right = horiz.normalize().cross(new Vec3(0, 1, 0)).normalize();
 
-        data.setCdC(scaledCooldown(CD_C));
+        data.setCdC(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 2)));
         data.setClampPhase(1);
         data.setClampTicks(0);
         data.setClampCenter(clampPos.x, clampPos.y, clampPos.z, right.x, right.z);
@@ -946,7 +950,8 @@ public final class GuraSkillManager {
     // 5. [G] HEAVEN SPLITTER — DAM KINH TRUOC -> LAN RONG 0.9s -> VO KINH -> BUNG HAKI 180° + CHE TROI!
     // =========================================================================
     private static void startHeavenSplitter(ServerPlayer player, IGuraData data) {
-        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
+        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 3))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 3);
 
         ServerLevel sl = player.serverLevel();
         Vec3 look = player.getLookAngle();
@@ -954,7 +959,7 @@ public final class GuraSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        data.setCdG(scaledCooldown(CD_G));
+        data.setCdG(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 3)));
         data.setMeidoPhase(1);
         data.setMeidoTicks(0);
         data.setMeidoOrigin(player.getX(), player.getY(), player.getZ(), horiz.x, horiz.z);
@@ -1054,7 +1059,8 @@ public final class GuraSkillManager {
     //    1.0s Gong -> Dam 2 ben -> 0.75s Kinh 2 ben lan rong & VO DUNG -> SONG THAN TRAN -> VA CHAM NO!
     // =========================================================================
     private static void startTwinTsunamis(ServerPlayer player, IGuraData data) {
-        if (data.getCdV() > 0 || data.getTsunamiTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+        if (data.getCdV() > 0 || data.getTsunamiTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 4))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 4);
 
         ServerLevel sl = player.serverLevel();
         Vec3 look = player.getLookAngle();
@@ -1066,7 +1072,7 @@ public final class GuraSkillManager {
         Vec3 targetAhead = player.position().add(horiz.scale(10.0));
         BlockPos g = MaguSkillManager.findGround(sl, BlockPos.containing(targetAhead.x, targetAhead.y + 4.0, targetAhead.z));
 
-        data.setCdV(scaledCooldown(CD_V));
+        data.setCdV(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 4)));
         data.setTsunamiTicks(1);
         data.setTsunamiOrigin(targetAhead.x, g.getY() + 1.0, targetAhead.z, right.x, right.z);
 
@@ -1192,7 +1198,8 @@ public final class GuraSkillManager {
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
             return;
         }
-        if (!YonkoCombatCore.tryStartSkill(player, COST_GURA_ULT)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 5))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 5);
         data.setSeismicResonance(0.0F);
 
         ServerLevel sl = player.serverLevel();
@@ -1203,7 +1210,7 @@ public final class GuraSkillManager {
         if (horiz.lengthSqr() < 1e-4) horiz = new Vec3(0, 0, 1);
         horiz = horiz.normalize();
 
-        data.setCdR(scaledCooldown(CD_R));
+        data.setCdR(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 5)));
         data.setShimaPhase(1);
         data.setShimaTicks(0);
         data.setFallImmuneTicks(260);
@@ -1397,7 +1404,8 @@ public final class GuraSkillManager {
     // =========================================================================
     private static void startSovereignLeap(ServerPlayer player, IGuraData data) {
         if (data.getFState() != IGuraData.F_IDLE || data.getCdF() > 0 || !player.onGround()) return;
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_7_F)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(2, 6))) return;
+        SkillBalanceConfig.setActiveSkill(player, 2, 6);
         data.setFState(IGuraData.F_STOMP_WINDUP);
         data.setFStateTicks(0);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, F_STOMP_TICKS + 2, 4, false, false));
@@ -1569,7 +1577,7 @@ public final class GuraSkillManager {
 
         data.setFState(IGuraData.F_IDLE);
         data.setFStateTicks(0);
-        data.setCdF(scaledCooldown(CD_F));
+        data.setCdF(scaledCooldown(SkillBalanceConfig.getCooldownTicks(2, 6)));
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
 

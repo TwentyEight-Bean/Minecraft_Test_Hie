@@ -4,6 +4,7 @@ import com.hiefruit.capability.HieCapabilityEvents;
 import com.hiefruit.capability.HieDataProvider;
 import com.hiefruit.capability.IHieData;
 import com.magufruit.config.MaguConfig;
+import com.magufruit.config.SkillBalanceConfig;
 import com.yonkofruits.core.YonkoCombatCore;
 import com.hiefruit.entity.HieIceDebrisEntity;
 import com.hiefruit.entity.HiePrisonEntity;
@@ -166,7 +167,7 @@ public final class HieSkillManager {
 
     public static void applyHieDamage(ServerLevel sl, ServerPlayer caster, LivingEntity target,
                                       float rawDamage, boolean armorPierce, boolean isShatterCrit) {
-        float total = rawDamage * MaguConfig.DAMAGE_MULTIPLIER.get().floatValue();
+        float total = rawDamage * MaguConfig.DAMAGE_MULTIPLIER.get().floatValue() * SkillBalanceConfig.getActiveDamageMult(caster);
         HieCombatEvents.markNextHitShatter(target.getUUID(), isShatterCrit);
         if (armorPierce) {
             float pierce = total * 0.50F;
@@ -419,7 +420,8 @@ public final class HieSkillManager {
     //    Tap (<0.4s): 16 thuong trong 3.2s | Hold (0.4..1.2s): 28 thuong trong 4.0s + 4 Dai Thuong ket lieu!
     // =========================================================================
     private static void startChargeZ(ServerPlayer player, IHieData data) {
-        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_1_Z)) return;
+        if (data.getCdZ() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 0))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 0);
         data.setChargingZ(true);
         data.setZChargeTicks(1);
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.18F);
@@ -430,7 +432,7 @@ public final class HieSkillManager {
         int held = data.getZChargeTicks();
         data.setChargingZ(false);
         data.setZChargeTicks(0);
-        data.setCdZ(scaledCooldown(CD_Z, isInsideOwnDomain(player, data)));
+        data.setCdZ(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 0), isInsideOwnDomain(player, data)));
 
         boolean over = held >= Z_HOLD_THRESHOLD;
         int total = over ? 28 : 16; // 28 thuong (4.0s!) hoac 16 thuong (3.2s!)
@@ -499,8 +501,9 @@ public final class HieSkillManager {
     // 3. [X] ICE BLOCK: PHEASANT BEAK — COLOSSAL 3.8F 3D ICE BIRD (45 BLOCKS!)
     // =========================================================================
     private static void startPheasantBeak(ServerPlayer player, IHieData data) {
-        if (data.getCdX() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_2_X)) return;
-        data.setCdX(scaledCooldown(CD_X, isInsideOwnDomain(player, data)));
+        if (data.getCdX() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 1))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 1);
+        data.setCdX(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 1), isInsideOwnDomain(player, data)));
         data.setPheasantTicks(1);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PHEASANT_WINDUP + 2, 3, false, false));
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.8F, 0.62F);
@@ -539,9 +542,10 @@ public final class HieSkillManager {
     // 4. [C] ICE TIME CAPSULE — WIDE 10B FROST WAVE -> 5-LAYER GLACIAL TOMBS (4.5s)!
     // =========================================================================
     private static void triggerIceTimeCapsule(ServerPlayer player, IHieData data) {
-        if (data.getCdC() > 0 || data.getCapsuleAnimTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_3_C)) return;
+        if (data.getCdC() > 0 || data.getCapsuleAnimTicks() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 2))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 2);
         ServerLevel sl = player.serverLevel();
-        data.setCdC(scaledCooldown(CD_C, isInsideOwnDomain(player, data)));
+        data.setCdC(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 2), isInsideOwnDomain(player, data)));
         data.setCapsuleAnimTicks(1); // Bat dau 0.50s (10 ticks) do chan phai len -> dap manh xuong dat!
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
         sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.15F);
@@ -595,8 +599,9 @@ public final class HieSkillManager {
     // 5. [G] ICE GLOVE: CONQUEROR'S FROST (Haki 2-Pass 18b + Glacier Pillar + Chain Shatter!)
     // =========================================================================
     private static void startIceGlove(ServerPlayer player, IHieData data) {
-        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_4_G)) return;
-        data.setCdG(scaledCooldown(CD_G, isInsideOwnDomain(player, data)));
+        if (data.getCdG() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 3))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 3);
+        data.setCdG(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 3), isInsideOwnDomain(player, data)));
         data.setGlovePhase(1);
         data.setGloveTicks(0);
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2.3F, 0.56F);
@@ -671,7 +676,8 @@ public final class HieSkillManager {
     // =========================================================================
     private static void handleGlacialMeteorInput(ServerPlayer player, IHieData data) {
         if (data.getMeteorPhase() == 0) {
-            if (data.getCdV() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_5_V)) return;
+            if (data.getCdV() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 4))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 4);
             data.setMeteorPhase(1);
             data.setMeteorTicks(0);
             data.setMeteorChargeRatio(0.0F);
@@ -806,7 +812,7 @@ public final class HieSkillManager {
                 sl.playSound(null, launchOrigin.x, launchOrigin.y, launchOrigin.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 2.4F, 0.56F);
 
                 addAbsoluteZero(player, 16.0F + ratio * 10.0F);
-                data.setCdV(scaledCooldown(CD_V, isInsideOwnDomain(player, data)));
+                data.setCdV(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 4), isInsideOwnDomain(player, data)));
             }
             if (t >= endTick) {
                 data.setMeteorPhase(0);
@@ -841,7 +847,8 @@ public final class HieSkillManager {
             return;
         }
 
-        if (!YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_6_R)) return;
+        if (!YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 5))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 5);
         ServerLevel sl = player.serverLevel();
         BlockPos g = findGround(sl, player.blockPosition());
         data.setAbsoluteZero(0.0F);
@@ -1098,7 +1105,7 @@ public final class HieSkillManager {
                 }
             } else if (colT >= ICE_AGE_COLLAPSE_DURATION) {
                 data.setIceAgeCollapseTicks(0);
-                data.setCdR(scaledCooldown(CD_R, false));
+                data.setCdR(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 5), false));
                 YonkoCombatCore.applyPostCastGcd(player);
                 HieCapabilityEvents.syncToAll(player);
             }
@@ -1114,7 +1121,8 @@ public final class HieSkillManager {
             stopGlacialGlide(player, data, true);
             return;
         }
-        if (data.getCdF() > 0 || !YonkoCombatCore.tryStartSkill(player, YonkoCombatCore.COST_SLOT_7_F)) return;
+        if (data.getCdF() > 0 || !YonkoCombatCore.tryStartSkill(player, SkillBalanceConfig.getManaCost(3, 6))) return;
+        SkillBalanceConfig.setActiveSkill(player, 3, 6);
         data.setGlideActive(true);
         data.setGlideTicks(0);
         data.setGlideJumpCd(0);
@@ -1163,7 +1171,7 @@ public final class HieSkillManager {
         setGlideStepHeight(player, false);
 
         if (applyDriftFinish) {
-            data.setCdF(scaledCooldown(CD_F, isInsideOwnDomain(player, data)));
+            data.setCdF(scaledCooldown(SkillBalanceConfig.getCooldownTicks(3, 6), isInsideOwnDomain(player, data)));
             ServerLevel sl = player.serverLevel();
             Vec3 pos = player.position();
             BlockPos g = findGround(sl, player.blockPosition());
